@@ -1,0 +1,785 @@
+import {
+  LAYOUTS, buildPages, defaultProject, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
+  parseCoords, randomSeed, saveLocal, type LayoutId, type MapZoom, type Page, type Project, type Row,
+} from '../model';
+import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
+import { FONT_SETS, type FontSetId } from '../fonts';
+import { FORMAT_PRESETS, geometry, pixelSize } from '../formats';
+import { drawGuides, renderPage } from '../render/page';
+import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
+import { drawMotif } from '../motifs/draw';
+import { renderAllZip, renderPageFile, type FileType } from '../export/exporter';
+import { downloadBlob } from '../export/binary';
+import { blobToDataUrl, blobToImage, dataUrlToBlob, deletePhoto, loadPhotoBlob, paletteFromImage, prepareFile, savePhoto } from '../photos';
+import { clear, h, toast } from './dom';
+
+type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' };
+
+export class App {
+  project: Project;
+  sel: Sel = { kind: 'overview' };
+  photos = new Map<string, HTMLImageElement>();
+  showGuides = true;
+  fileType: FileType = 'png';
+  busy = false;
+
+  private root: HTMLElement;
+  private tableBody!: HTMLTableSectionElement;
+  private inspector!: HTMLElement;
+  private canvas!: HTMLCanvasElement;
+  private stage!: HTMLElement;
+  private pageLabel!: HTMLElement;
+  private infoLine!: HTMLElement;
+  private saveState!: HTMLElement;
+  private formatBox!: HTMLElement;
+  private picker!: HTMLDialogElement;
+  private raf = 0;
+  private saveTimer = 0;
+  private thumbCache = new Map<string, string>();
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+    this.project = loadLocal() ?? defaultProject();
+    if (this.project.rows[0]) this.sel = { kind: 'row', id: this.project.rows[0].id };
+    this.build();
+    this.loadPhotos();
+    this.refreshAll();
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    new ResizeObserver(() => this.requestPreview()).observe(this.stage);
+  }
+
+  // ------------------------------------------------------------------ Grundgerüst
+
+  private build(): void {
+    clear(this.root);
+    this.formatBox = h('div', { class: 'format' });
+    this.saveState = h('span', { class: 'save-state', title: 'Wird automatisch in diesem Browser gespeichert' }, '✓ gespeichert');
+    const fileInput = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onchange: (e: Event) => this.importJson(e) }) as HTMLInputElement;
+    const header = h('header', { class: 'topbar' },
+      h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'Cartolina'), h('span', { class: 'sub' }, 'Kapitelseiten fürs Fotobuch · offline')),
+      this.formatBox,
+      h('div', { class: 'actions' },
+        h('select', { class: 'ft', title: 'Dateityp für den Export', onchange: (e: Event) => (this.fileType = (e.target as HTMLSelectElement).value as FileType) },
+          h('option', { value: 'png' }, 'PNG'), h('option', { value: 'jpg' }, 'JPG')),
+        h('button', { class: 'primary', onclick: () => this.exportCurrent(), title: 'Aktuelle Seite in voller Auflösung (300 dpi) speichern' }, '⬇ Seite exportieren'),
+        h('button', { class: 'primary', onclick: () => this.exportAll(), title: 'Alle Seiten (inkl. Übersicht) als ZIP speichern' }, '⬇ Alle als ZIP'),
+        h('div', { class: 'menu' },
+          h('button', { onclick: (e: Event) => (e.currentTarget as HTMLElement).parentElement!.classList.toggle('open') }, 'Reiseplan ▾'),
+          h('div', { class: 'menu-list' },
+            h('button', { onclick: () => this.exportJson() }, 'Reiseplan speichern (JSON) …'),
+            h('button', { onclick: () => fileInput.click() }, 'Reiseplan laden (JSON) …'),
+            h('button', { onclick: () => this.resetProject() }, 'Auf Beispiel-Reise zurücksetzen'),
+          ),
+          fileInput,
+        ),
+        this.saveState,
+      ),
+    );
+
+    this.tableBody = h('tbody');
+    const table = h('table', { class: 'plan' },
+      h('thead', {}, h('tr', {},
+        h('th', { class: 'c-day', title: 'Tag der Reise' }, 'Tag'),
+        h('th', { class: 'c-place' }, 'Titel / Ort'),
+        h('th', { class: 'c-date' }, 'Datum'),
+        h('th', { class: 'c-sub' }, 'Untertitel'),
+        h('th', { class: 'c-country' }, 'Land'),
+        h('th', { class: 'c-coords', title: 'Breite, Länge – z. B. 44.10, 9.82' }, 'Koordinaten'),
+        h('th', { class: 'c-motifs' }, 'Motive'),
+        h('th', { class: 'c-layout' }, 'Layout'),
+      )),
+      this.tableBody,
+    );
+    const tools = h('div', { class: 'table-tools' },
+      h('button', { onclick: () => this.addRow(), title: 'Neue Zeile unter der ausgewählten' }, '＋ Zeile'),
+      h('button', { onclick: () => this.duplicateRow(), title: 'Ausgewählte Zeile duplizieren' }, '⧉ Duplizieren'),
+      h('button', { onclick: () => this.deleteRow(), title: 'Ausgewählte Zeile löschen' }, '✕ Löschen'),
+      h('span', { class: 'sep' }),
+      h('button', { onclick: () => this.moveRow(-1), title: 'Zeile nach oben' }, '↑'),
+      h('button', { onclick: () => this.moveRow(1), title: 'Zeile nach unten' }, '↓'),
+      h('button', { onclick: () => this.sortByDay(), title: 'Alle Zeilen nach Tag sortieren' }, 'Nach Tag sortieren'),
+      h('span', { class: 'grow' }),
+      h('span', { class: 'kbd-hint' }, h('kbd', {}, 'Alt'), '+', h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' Zeile wechseln'),
+    );
+    this.inspector = h('div', { class: 'inspector' });
+    const left = h('section', { class: 'left' }, tools, h('div', { class: 'table-wrap' }, table), this.inspector);
+
+    this.canvas = h('canvas', { class: 'preview' });
+    this.stage = h('div', { class: 'stage' }, this.canvas);
+    this.pageLabel = h('span', { class: 'page-label' });
+    this.infoLine = h('div', { class: 'info-line' });
+    const right = h('section', { class: 'right' },
+      h('div', { class: 'preview-bar' },
+        h('button', { onclick: () => this.step(-1), title: 'Vorherige Seite (Alt+↑)' }, '◀'),
+        this.pageLabel,
+        h('button', { onclick: () => this.step(1), title: 'Nächste Seite (Alt+↓)' }, '▶'),
+        h('span', { class: 'grow' }),
+        h('label', { class: 'chk', title: 'Rot = Beschnitt (wird abgeschnitten), Blau = Sicherheitsabstand' },
+          h('input', { type: 'checkbox', checked: this.showGuides, onchange: (e: Event) => { this.showGuides = (e.target as HTMLInputElement).checked; this.requestPreview(); } }),
+          ' Sicherheitsrand zeigen'),
+        h('label', { class: 'chk', title: 'Feine Papierstruktur auf allen Seiten' },
+          h('input', { type: 'checkbox', checked: this.project.paperTexture, onchange: (e: Event) => { this.project.paperTexture = (e.target as HTMLInputElement).checked; this.changed(); } }),
+          ' Papierstruktur'),
+        h('button', { onclick: () => this.select({ kind: 'motifs' }), title: 'Alle Motive auf einer Seite ansehen' }, 'Motiv-Übersicht'),
+      ),
+      this.stage,
+      this.infoLine,
+    );
+    this.picker = h('dialog', { class: 'picker' });
+    this.root.append(header, h('main', {}, left, right), this.picker, h('div', { id: 'toast' }));
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll('.menu.open').forEach((m) => { if (!m.contains(e.target as Node)) m.classList.remove('open'); });
+    });
+  }
+
+  // ------------------------------------------------------------------ Zustand
+
+  get pages(): Page[] {
+    return buildPages(this.project);
+  }
+
+  selectedRow(): Row | null {
+    const s = this.sel;
+    return s.kind === 'row' ? this.project.rows.find((r) => r.id === s.id) ?? null : null;
+  }
+
+  currentPage(): Page {
+    if (this.sel.kind === 'motifs') return { kind: 'motifs' };
+    if (this.sel.kind === 'overview') return { kind: 'overview' };
+    const id = this.sel.id;
+    return this.pages.find((p) => p.kind === 'day' && p.rows.some((r) => r.id === id)) ?? { kind: 'overview' };
+  }
+
+  /** Nach jeder Änderung: speichern + Vorschau aktualisieren. */
+  changed(opts: { table?: boolean; inspector?: boolean } = {}): void {
+    if (opts.table) this.renderTable();
+    if (opts.inspector) this.renderInspector();
+    this.requestPreview();
+    this.saveState.textContent = '… speichert';
+    clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => {
+      const ok = saveLocal(this.project);
+      this.saveState.textContent = ok ? '✓ gespeichert' : '⚠ nicht gespeichert';
+      this.saveState.title = ok ? 'Wird automatisch in diesem Browser gespeichert' : 'Der Browser erlaubt keinen Speicher – bitte „Reiseplan speichern (JSON)“ nutzen.';
+    }, 400);
+  }
+
+  refreshAll(): void {
+    this.renderFormat();
+    this.renderTable();
+    this.renderInspector();
+    this.requestPreview();
+  }
+
+  select(s: Sel): void {
+    this.sel = s;
+    this.renderTable();
+    this.renderInspector();
+    this.requestPreview();
+  }
+
+  /** Vorherige/nächste Zeile (inkl. Übersicht ganz oben). */
+  step(d: number): void {
+    const ids: Sel[] = [{ kind: 'overview' }, ...this.project.rows.map((r) => ({ kind: 'row', id: r.id }) as Sel)];
+    const s = this.sel;
+    let idx = s.kind === 'overview' || s.kind === 'motifs' ? 0 : ids.findIndex((x) => x.kind === 'row' && x.id === s.id);
+    idx = Math.max(0, Math.min(ids.length - 1, idx + d));
+    this.select(ids[idx]);
+    const tr = this.tableBody.querySelector('tr.selected');
+    tr?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    const tag = (e.target as HTMLElement).tagName;
+    const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      this.step(e.key === 'ArrowUp' ? -1 : 1);
+    } else if (!editing && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      e.preventDefault();
+      this.step(e.key === 'PageUp' ? -1 : 1);
+    } else if (e.altKey && (e.key === 'w' || e.key === 'W')) {
+      e.preventDefault();
+      this.reroll();
+    } else if (e.key === 'Escape' && this.picker.open) {
+      this.picker.close();
+    }
+  }
+
+  // ------------------------------------------------------------------ Format
+
+  private renderFormat(): void {
+    const f = this.project.format;
+    const box = this.formatBox;
+    clear(box);
+    const num = (val: number, step: number, min: number, onchange: (v: number) => void, w = '4.2em') =>
+      h('input', { type: 'number', value: val, step, min, style: { width: w }, onchange: (e: Event) => { const v = parseFloat((e.target as HTMLInputElement).value); if (isFinite(v) && v >= min) onchange(v); } });
+    append(box,
+      h('label', { title: 'Gängige CEWE-Fotobuchformate (ungefähre Maße)' }, 'Format ',
+        h('select', {
+          onchange: (e: Event) => {
+            const id = (e.target as HTMLSelectElement).value;
+            const p = FORMAT_PRESETS.find((x) => x.id === id)!;
+            f.presetId = id;
+            if (id !== 'custom') { f.widthCm = p.w; f.heightCm = p.h; }
+            this.renderFormat();
+            this.changed();
+          },
+        }, FORMAT_PRESETS.map((p) => h('option', { value: p.id, selected: p.id === f.presetId }, p.name)))),
+      h('label', {}, num(f.widthCm, 0.1, 5, (v) => { f.widthCm = v; f.presetId = 'custom'; this.renderFormat(); this.changed(); }), ' × ',
+        num(f.heightCm, 0.1, 5, (v) => { f.heightCm = v; f.presetId = 'custom'; this.renderFormat(); this.changed(); }), ' cm'),
+      h('label', { class: 'chk', title: 'Zwei Seiten nebeneinander (Breite × 2)' },
+        h('input', { type: 'checkbox', checked: f.spread, onchange: (e: Event) => { f.spread = (e.target as HTMLInputElement).checked; this.renderFormat(); this.changed(); } }), ' Doppelseite'),
+      f.spread ? h('select', { title: 'Auf welcher Seite steht der Text?', onchange: (e: Event) => { f.spreadTextSide = (e.target as HTMLSelectElement).value as 'left' | 'right'; this.changed(); } },
+        h('option', { value: 'right', selected: f.spreadTextSide === 'right' }, 'Text rechts'),
+        h('option', { value: 'left', selected: f.spreadTextSide === 'left' }, 'Text links')) : null,
+      h('label', { title: 'Zugabe, die beim Binden abgeschnitten wird' }, 'Beschnitt ', num(f.bleedMm, 0.5, 0, (v) => { f.bleedMm = v; this.changed(); }, '3.4em'), ' mm'),
+      h('label', { title: 'Wichtige Inhalte bleiben innerhalb dieses Abstands' }, 'Rand ', num(f.safeMm, 0.5, 0, (v) => { f.safeMm = v; this.changed(); }, '3.4em'), ' mm'),
+      h('span', { class: 'hint', title: 'Die Formate sind Richtwerte. Bitte die exakten Seitenmaße in der CEWE-Software nachsehen.' }, 'ⓘ Maße in CEWE prüfen'),
+    );
+  }
+
+  // ------------------------------------------------------------------ Tabelle
+
+  private renderTable(): void {
+    const body = this.tableBody;
+    clear(body);
+    const ov = h('tr', { class: 'overview-row' + (this.sel.kind === 'overview' ? ' selected' : ''), onclick: () => this.select({ kind: 'overview' }) },
+      h('td', { class: 'c-day' }, '★'),
+      h('td', { colspan: 7 }, h('b', {}, this.project.overview.title || 'Übersicht'), ' – Übersichtsseite mit Karte der ganzen Reise'),
+    );
+    body.append(ov);
+    const rows = this.project.rows;
+    rows.forEach((r, i) => {
+      const sel = this.sel.kind === 'row' && this.sel.id === r.id;
+      const tr = h('tr', { class: (sel ? 'selected' : '') + (r.mergeWithPrev ? ' merged' : ''), 'data-id': r.id });
+      tr.addEventListener('focusin', () => { if (!(this.sel.kind === 'row' && this.sel.id === r.id)) this.selectQuiet(r.id); });
+      tr.addEventListener('click', (e) => { if ((e.target as HTMLElement).tagName === 'TD') this.select({ kind: 'row', id: r.id }); });
+      const text = (key: 'place' | 'date' | 'subtitle' | 'country', ph = '') =>
+        h('input', {
+          type: 'text', value: r[key], placeholder: ph,
+          oninput: (e: Event) => { r[key] = (e.target as HTMLInputElement).value; this.changed(); if (key === 'place') this.updatePageLabel(); },
+          onchange: () => { if (key === 'place') this.renderInspector(); },
+        });
+      const coords = h('input', {
+        type: 'text', value: r.lat != null ? `${r.lat}, ${r.lon}` : '', placeholder: 'z. B. 44.10, 9.82',
+        title: 'Breite, Länge (Dezimalgrad). Leer lassen, wenn unbekannt.',
+        onchange: (e: Event) => {
+          const inp = e.target as HTMLInputElement;
+          const c = parseCoords(inp.value);
+          if (inp.value.trim() && c.lat == null) { inp.classList.add('invalid'); toast('Koordinaten nicht erkannt – Format: 44.10, 9.82'); return; }
+          inp.classList.remove('invalid');
+          r.lat = c.lat; r.lon = c.lon;
+          this.changed({ inspector: true });
+        },
+      });
+      const motifs = h('td', { class: 'c-motifs' },
+        h('button', { class: 'motif-btn', title: 'Motive auswählen', onclick: () => { this.select({ kind: 'row', id: r.id }); this.openPicker(r); } },
+          r.motifs.length ? r.motifs.slice(0, 4).map((m) => h('img', { src: this.thumb(m, r), alt: MOTIF_MAP[m]?.name ?? m, title: MOTIF_MAP[m]?.name ?? m })) : '＋',
+          r.motifs.length > 4 ? h('span', { class: 'more' }, `+${r.motifs.length - 4}`) : null),
+      );
+      const layout = h('select', { onchange: (e: Event) => { r.layout = (e.target as HTMLSelectElement).value as LayoutId; this.changed({ inspector: true }); } },
+        LAYOUTS.map((l) => h('option', { value: l.id, selected: l.id === r.layout }, l.name)));
+      tr.append(
+        h('td', { class: 'c-day' }, r.mergeWithPrev ? h('span', { class: 'merge-mark', title: 'Mit vorheriger Zeile auf einer Seite' }, '↳') : null,
+          h('input', { type: 'number', min: 0, value: r.day, oninput: (e: Event) => { r.day = parseInt((e.target as HTMLInputElement).value) || 0; this.changed(); this.updatePageLabel(); } })),
+        h('td', { class: 'c-place' }, text('place', 'Ort / Titel')),
+        h('td', { class: 'c-date' }, text('date', 'z. B. 12.08.')),
+        h('td', { class: 'c-sub' }, text('subtitle')),
+        h('td', { class: 'c-country' }, text('country')),
+        h('td', { class: 'c-coords' }, coords),
+        motifs,
+        h('td', { class: 'c-layout' }, layout),
+      );
+      if (r.note && /\[ORT\]/.test(r.note)) tr.title = r.note;
+      body.append(tr);
+      void i;
+    });
+  }
+
+  /** Auswahl ändern, ohne die Tabelle neu aufzubauen (damit der Cursor im Feld bleibt). */
+  private selectQuiet(id: string): void {
+    this.sel = { kind: 'row', id };
+    this.tableBody.querySelectorAll('tr').forEach((tr) => tr.classList.toggle('selected', tr.getAttribute('data-id') === id));
+    this.renderInspector();
+    this.requestPreview();
+  }
+
+  private thumb(id: string, r: { palette: PaletteId; colors: Partial<Colors> }): string {
+    const colors = resolveColors(r.palette, r.colors);
+    const key = `${id}|${JSON.stringify(colors)}`;
+    let url = this.thumbCache.get(key);
+    if (!url) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d')!;
+      g.fillStyle = colors.bg;
+      g.fillRect(0, 0, 64, 64);
+      drawMotif(g, id, 32, 32, 58, { colors, weight: 1.4 });
+      url = c.toDataURL();
+      this.thumbCache.set(key, url);
+    }
+    return url;
+  }
+
+  // ------------------------------------------------------------------ Zeilen bearbeiten
+
+  private insertAt(): number {
+    const r = this.selectedRow();
+    return r ? this.project.rows.indexOf(r) + 1 : this.project.rows.length;
+  }
+
+  addRow(): void {
+    const prev = this.selectedRow() ?? this.project.rows[this.project.rows.length - 1];
+    const r: Row = {
+      id: newId(), day: (prev?.day ?? 0) + 1, place: '', date: '', subtitle: '', country: prev?.country ?? 'Italien', region: '',
+      lat: null, lon: null, motifs: ['pin'], layout: 'postkarte', palette: prev?.palette ?? 'meer', colors: {}, fontSet: prev?.fontSet ?? 'elegant',
+      seed: randomSeed(), mergeWithPrev: false, mapZoom: 'region', showMap: true, showCoords: true, photoId: null, photoFocusX: 0.5, photoFocusY: 0.5, note: '',
+    };
+    this.project.rows.splice(this.insertAt(), 0, r);
+    this.sel = { kind: 'row', id: r.id };
+    this.changed({ table: true, inspector: true });
+    setTimeout(() => (this.tableBody.querySelector(`tr[data-id="${r.id}"] .c-place input`) as HTMLInputElement | null)?.focus(), 0);
+  }
+
+  duplicateRow(): void {
+    const r = this.selectedRow();
+    if (!r) return toast('Bitte zuerst eine Zeile auswählen.');
+    const copy: Row = { ...JSON.parse(JSON.stringify(r)), id: newId(), mergeWithPrev: false, seed: randomSeed() };
+    this.project.rows.splice(this.insertAt(), 0, copy);
+    this.sel = { kind: 'row', id: copy.id };
+    this.changed({ table: true, inspector: true });
+  }
+
+  deleteRow(): void {
+    const r = this.selectedRow();
+    if (!r) return toast('Bitte zuerst eine Zeile auswählen.');
+    if (!confirm(`Zeile „Tag ${r.day} · ${r.place || 'ohne Titel'}“ wirklich löschen?`)) return;
+    const i = this.project.rows.indexOf(r);
+    this.project.rows.splice(i, 1);
+    if (r.photoId && !this.project.rows.some((x) => x.photoId === r.photoId)) deletePhoto(r.photoId);
+    const next = this.project.rows[Math.min(i, this.project.rows.length - 1)];
+    if (next && next.mergeWithPrev && i === 0) next.mergeWithPrev = false;
+    this.sel = next ? { kind: 'row', id: next.id } : { kind: 'overview' };
+    this.changed({ table: true, inspector: true });
+  }
+
+  moveRow(d: number): void {
+    const r = this.selectedRow();
+    if (!r) return;
+    const rows = this.project.rows;
+    const i = rows.indexOf(r), j = i + d;
+    if (j < 0 || j >= rows.length) return;
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+    if (rows[0]) rows[0].mergeWithPrev = false;
+    this.changed({ table: true });
+  }
+
+  sortByDay(): void {
+    this.project.rows = this.project.rows
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => a.r.day - b.r.day || a.i - b.i)
+      .map((x) => x.r);
+    if (this.project.rows[0]) this.project.rows[0].mergeWithPrev = false;
+    this.changed({ table: true });
+    toast('Nach Tag sortiert.');
+  }
+
+  reroll(): void {
+    const r = this.selectedRow();
+    if (r) r.seed = randomSeed();
+    else if (this.sel.kind === 'overview') this.project.overview.seed = randomSeed();
+    this.changed({ inspector: true });
+  }
+
+  // ------------------------------------------------------------------ Inspektor
+
+  private renderInspector(): void {
+    const box = this.inspector;
+    clear(box);
+    if (this.sel.kind === 'motifs') {
+      box.append(h('h3', {}, 'Motiv-Übersicht'), h('p', { class: 'muted' }, `Alle ${MOTIFS.length} Motive auf einer Seite. Mit „Seite exportieren“ als Bild speichern. Farben = Palette der Übersichtsseite.`));
+      return;
+    }
+    if (this.sel.kind === 'overview') return this.renderOverviewInspector(box);
+    const r = this.selectedRow();
+    if (!r) return;
+    const page = this.currentPage();
+    const idx = this.project.rows.indexOf(r);
+    const prev = this.project.rows[idx - 1];
+    const lay = LAYOUTS.find((l) => l.id === r.layout);
+    append(box,
+      h('div', { class: 'insp-head' },
+        h('h3', {}, `Tag ${r.day} · ${r.place || 'ohne Titel'}`),
+        h('div', { class: 'seed' },
+          h('button', { class: 'dice', onclick: () => this.reroll(), title: 'Neue Variante (Alt+W). Gleiche Nummer = gleiches Ergebnis.' }, '🎲 Neu würfeln'),
+          h('label', { title: 'Varianten-Nummer – reproduzierbar' }, 'Nr. ', h('input', { type: 'number', value: r.seed, style: { width: '6em' }, onchange: (e: Event) => { r.seed = parseInt((e.target as HTMLInputElement).value) || 0; this.changed(); } })),
+        ),
+      ),
+      r.note ? h('p', { class: 'note' }, '📝 ', r.note) : null,
+      page.kind === 'day' && page.rows.length > 1 && page.rows[0].id !== r.id
+        ? h('p', { class: 'note merged-note' }, `🔗 Diese Zeile steht auf der gemeinsamen Seite „${pageTitle(page.rows)}“. Layout, Farben, Schrift und Variante werden in der ersten Zeile („${page.rows[0].place}“) eingestellt.`)
+        : null,
+      section('Layout',
+        h('div', { class: 'layout-grid' }, LAYOUTS.map((l) => h('button', {
+          class: 'layout-btn' + (l.id === r.layout ? ' active' : ''), title: l.hint,
+          onclick: () => { r.layout = l.id; this.changed({ table: true, inspector: true }); },
+        }, l.name))),
+        h('p', { class: 'muted' }, lay?.hint ?? ''),
+      ),
+      section('Schrift-Set', this.fontSetButtons(r.fontSet, (v) => { r.fontSet = v; this.changed({ inspector: true }); })),
+      section('Farbpalette', ...this.paletteEditor(r, () => this.changed({ table: true, inspector: true }))),
+      section('Motive',
+        h('div', { class: 'chips' }, r.motifs.map((m, i) => h('span', { class: 'chip' + (i === 0 ? ' main' : '') },
+          h('img', { src: this.thumb(m, r) }),
+          h('span', {}, (i === 0 ? 'Hauptmotiv: ' : '') + (MOTIF_MAP[m]?.name ?? m)),
+          i > 0 ? h('button', { title: 'Nach vorne (Hauptmotiv)', onclick: () => { r.motifs.splice(i, 1); r.motifs.splice(i - 1, 0, m); this.changed({ table: true, inspector: true }); } }, '◀') : null,
+          h('button', { title: 'Entfernen', onclick: () => { r.motifs.splice(i, 1); this.changed({ table: true, inspector: true }); } }, '✕'),
+        ))),
+        h('button', { onclick: () => this.openPicker(r) }, '＋ Motive auswählen …'),
+      ),
+      section('Ort & Karte',
+        row2(h('label', {}, 'Region (für Stempel/Editorial)'), h('input', { type: 'text', value: r.region, placeholder: 'z. B. Ligurien', oninput: (e: Event) => { r.region = (e.target as HTMLInputElement).value; this.changed(); } })),
+        row2(h('label', {}, 'Notiz (nur für dich)'), h('input', { type: 'text', value: r.note, oninput: (e: Event) => { r.note = (e.target as HTMLInputElement).value; this.changed(); } })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: r.showMap, onchange: (e: Event) => { r.showMap = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Mini-Karte zeigen (Editorial, Skizzenbuch, Doppelseite)'),
+        row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(r.mapZoom, (z) => { r.mapZoom = z; this.changed(); })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: r.showCoords, onchange: (e: Event) => { r.showCoords = (e.target as HTMLInputElement).checked; this.changed(); } }),
+          ' Koordinaten als Schmuckzeile', r.lat != null ? h('span', { class: 'muted' }, ` („${formatCoords(r.lat, r.lon)}“)`) : h('span', { class: 'muted' }, ' (keine Koordinaten eingetragen)')),
+      ),
+      section('Foto (optional)', ...this.photoEditor(r)),
+      section('Seite',
+        prev ? h('label', { class: 'chk', title: 'z. B. Tag 5: Carrara & Lucca auf einer Seite' },
+          h('input', { type: 'checkbox', checked: r.mergeWithPrev, onchange: (e: Event) => { r.mergeWithPrev = (e.target as HTMLInputElement).checked; this.changed({ table: true, inspector: true }); } }),
+          ` Mit vorheriger Zeile („${prev.place || 'ohne Titel'}“) auf einer gemeinsamen Seite`) : null,
+        h('p', { class: 'muted' }, page.kind === 'day' && page.rows.length > 1
+          ? `Gemeinsame Seite: „${pageTitle(page.rows)}“ – Layout, Farben und Schrift kommen von der ersten Zeile.`
+          : `Dateiname: ${pageFileName(page, this.project)}`),
+      ),
+    );
+  }
+
+  private renderOverviewInspector(box: HTMLElement): void {
+    const o = this.project.overview;
+    box.append(
+      h('div', { class: 'insp-head' },
+        h('h3', {}, 'Übersichtsseite „' + (o.title || 'Unsere Reise') + '“'),
+        h('div', { class: 'seed' }, h('button', { class: 'dice', onclick: () => this.reroll() }, '🎲 Neu würfeln')),
+      ),
+      section('Texte',
+        row2(h('label', {}, 'Titel'), h('input', { type: 'text', value: o.title, oninput: (e: Event) => { o.title = (e.target as HTMLInputElement).value; this.changed(); this.updatePageLabel(); } })),
+        row2(h('label', {}, 'Untertitel'), h('input', { type: 'text', value: o.subtitle, oninput: (e: Event) => { o.subtitle = (e.target as HTMLInputElement).value; this.changed(); } })),
+      ),
+      section('Karte',
+        row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(o.mapZoom, (z) => { o.mapZoom = z; this.changed(); })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
+        h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),
+      ),
+      section('Schrift-Set', this.fontSetButtons(o.fontSet, (v) => { o.fontSet = v; this.changed({ inspector: true }); })),
+      section('Farbpalette', ...this.paletteEditor(o, () => this.changed({ inspector: true }))),
+    );
+  }
+
+  private fontSetButtons(cur: FontSetId, set: (v: FontSetId) => void): HTMLElement {
+    return h('div', { class: 'fontsets' }, (Object.keys(FONT_SETS) as FontSetId[]).map((id) => {
+      const fs = FONT_SETS[id];
+      return h('button', { class: 'fontset' + (id === cur ? ' active' : ''), title: fs.hint, onclick: () => set(id) },
+        h('span', { style: { fontFamily: `"${fs.roles.script.family}"`, fontSize: '1.6em', fontWeight: String(fs.roles.script.weight) } }, 'Lucca'),
+        h('span', { style: { fontFamily: `"${fs.roles.caps.family}"`, letterSpacing: '0.25em', fontSize: '0.75em', fontWeight: String(fs.roles.caps.weight) } }, 'TAG 5'),
+        h('span', { class: 'fs-name' }, fs.name),
+      );
+    }));
+  }
+
+  private paletteEditor(t: { palette: PaletteId; colors: Partial<Colors> }, onChange: () => void): HTMLElement[] {
+    const colors = resolveColors(t.palette, t.colors);
+    const swatches = h('div', { class: 'palettes' }, (Object.keys(PALETTES) as PaletteId[]).map((id) => {
+      const p = PALETTES[id].colors;
+      return h('button', {
+        class: 'pal' + (id === t.palette ? ' active' : ''), title: PALETTES[id].name,
+        onclick: () => { t.palette = id; t.colors = {}; onChange(); },
+      }, h('span', { class: 'pal-sw' }, (['bg', 'a1', 'a2', 'a3', 'a4', 'ink'] as ColorKey[]).map((k) => h('i', { style: { background: p[k] } }))), h('span', {}, PALETTES[id].name));
+    }));
+    const pickers = h('div', { class: 'colors' }, (Object.keys(COLOR_LABELS) as ColorKey[]).map((k) =>
+      h('label', { class: 'color' + (t.colors[k] ? ' changed' : '') },
+        h('input', { type: 'color', value: colors[k], onchange: (e: Event) => { t.colors = { ...t.colors, [k]: (e.target as HTMLInputElement).value }; onChange(); } }),
+        COLOR_LABELS[k])));
+    const fileIn = h('input', {
+      type: 'file', accept: 'image/*', style: { display: 'none' },
+      onchange: async (e: Event) => {
+        const f = (e.target as HTMLInputElement).files?.[0];
+        if (!f) return;
+        try {
+          const img = await blobToImage(f);
+          t.colors = paletteFromImage(img);
+          onChange();
+          toast('Farben aus dem Foto übernommen (nur lokal berechnet).');
+        } catch (err) {
+          toast('Foto konnte nicht gelesen werden.');
+        }
+      },
+    }) as HTMLInputElement;
+    const actions = h('div', { class: 'row-actions' },
+      h('button', { onclick: () => { t.colors = {}; onChange(); }, disabled: !Object.keys(t.colors).length }, 'Farben zurücksetzen'),
+      h('button', { onclick: () => fileIn.click(), title: 'Wählt die Farben aus einem eigenen Foto – alles bleibt auf diesem Computer.' }, '🖼 Palette aus Foto …'),
+      fileIn,
+    );
+    return [swatches, pickers, actions];
+  }
+
+  private photoEditor(r: Row): HTMLElement[] {
+    const img = r.photoId ? this.photos.get(r.photoId) : null;
+    const fileIn = h('input', {
+      type: 'file', accept: 'image/*', style: { display: 'none' },
+      onchange: async (e: Event) => {
+        const f = (e.target as HTMLInputElement).files?.[0];
+        if (!f) return;
+        toast('Foto wird vorbereitet …', 0);
+        try {
+          const blob = await prepareFile(f);
+          const id = 'foto_' + newId();
+          const image = await blobToImage(blob);
+          this.photos.set(id, image);
+          await savePhoto(id, blob);
+          const old = r.photoId;
+          r.photoId = id;
+          if (old && !this.project.rows.some((x) => x.photoId === old)) deletePhoto(old);
+          if (r.layout !== 'fotoBanner') r.layout = 'fotoBanner';
+          this.changed({ table: true, inspector: true });
+          toast('Foto übernommen – es bleibt nur in diesem Browser.');
+        } catch (err) {
+          toast('Foto konnte nicht geladen werden.');
+        }
+      },
+    }) as HTMLInputElement;
+    const els: HTMLElement[] = [
+      h('p', { class: 'muted' }, 'Für das Layout „Foto-Banner“. Das Foto wird nur hier im Browser verarbeitet und nie hochgeladen.'),
+      h('div', { class: 'row-actions' },
+        h('button', { onclick: () => fileIn.click() }, img ? 'Anderes Foto …' : '📷 Foto wählen …'),
+        img ? h('button', { onclick: () => { const id = r.photoId; r.photoId = null; if (id && !this.project.rows.some((x) => x.photoId === id)) deletePhoto(id); this.changed({ inspector: true }); } }, 'Foto entfernen') : null,
+        fileIn,
+      ),
+    ];
+    if (img) {
+      els.push(h('div', { class: 'photo-row' },
+        h('img', { class: 'photo-thumb', src: img.src }),
+        h('div', {},
+          h('label', {}, 'Ausschnitt waagrecht', h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: r.photoFocusX, oninput: (e: Event) => { r.photoFocusX = +(e.target as HTMLInputElement).value; this.changed(); } })),
+          h('label', {}, 'Ausschnitt senkrecht', h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: r.photoFocusY, oninput: (e: Event) => { r.photoFocusY = +(e.target as HTMLInputElement).value; this.changed(); } })),
+        )));
+    } else if (r.photoId) {
+      els.push(h('p', { class: 'muted' }, 'Das gespeicherte Foto ist in diesem Browser nicht verfügbar – bitte neu wählen.'));
+    }
+    return els;
+  }
+
+  // ------------------------------------------------------------------ Motiv-Auswahl
+
+  private openPicker(r: Row): void {
+    const d = this.picker;
+    const render = () => {
+      clear(d);
+      d.append(
+        h('div', { class: 'picker-head' },
+          h('h3', {}, `Motive für „${r.place || 'ohne Titel'}“`),
+          h('span', { class: 'muted' }, 'Klicken zum Hinzufügen/Entfernen. Das erste Motiv ist das Hauptmotiv.'),
+          h('button', { class: 'primary', onclick: () => d.close() }, 'Fertig'),
+        ),
+        h('div', { class: 'picker-body' }, MOTIF_CATEGORIES.map((cat) => h('div', {},
+          h('h4', {}, cat),
+          h('div', { class: 'picker-grid' }, MOTIFS.filter((m) => m.cat === cat).map((m) => {
+            const pos = r.motifs.indexOf(m.id);
+            return h('button', {
+              class: 'pick' + (pos >= 0 ? ' on' : ''),
+              onclick: () => {
+                if (pos >= 0) r.motifs.splice(pos, 1); else r.motifs.push(m.id);
+                this.changed({ table: true, inspector: true });
+                render();
+              },
+            }, pos >= 0 ? h('span', { class: 'badge' }, pos === 0 ? '★' : String(pos + 1)) : null, h('img', { src: this.thumb(m.id, r) }), h('span', {}, m.name));
+          })),
+        ))),
+      );
+    };
+    render();
+    if (!d.open) d.showModal();
+  }
+
+  // ------------------------------------------------------------------ Vorschau
+
+  requestPreview(): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(() => this.renderPreview());
+  }
+
+  private updatePageLabel(): void {
+    const pages = this.pages;
+    const page = this.currentPage();
+    const idx = page.kind === 'motifs' ? -1 : pages.findIndex((p) => p === page || (p.kind === 'day' && page.kind === 'day' && p.rows[0].id === page.rows[0].id) || (p.kind === 'overview' && page.kind === 'overview'));
+    const title = page.kind === 'overview' ? this.project.overview.title || 'Übersicht' : page.kind === 'motifs' ? 'Motiv-Übersicht' : `Tag ${page.rows[0].day} · ${pageTitle(page.rows) || 'ohne Titel'}`;
+    this.pageLabel.textContent = idx >= 0 ? `Seite ${idx + 1} von ${pages.length}: ${title}` : title;
+  }
+
+  private renderPreview(): void {
+    const page = this.currentPage();
+    this.updatePageLabel();
+    const g = geometry(this.project.format);
+    const stage = this.stage.getBoundingClientRect();
+    const pad = 28;
+    const availW = Math.max(100, stage.width - pad * 2), availH = Math.max(100, stage.height - pad * 2);
+    const k = Math.min(availW / g.fullW, availH / g.fullH);
+    const cssW = g.fullW * k, cssH = g.fullH * k;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
+    this.canvas.style.width = `${cssW}px`;
+    this.canvas.style.height = `${cssH}px`;
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
+    const ctx = this.canvas.getContext('2d')!;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, pw, ph);
+    const pxPerMm = pw / g.fullW;
+    try {
+      renderPage(ctx, page, this.project, { pxPerMm, preview: true, photos: this.photos });
+      if (this.showGuides) drawGuides(ctx, this.project, pxPerMm);
+    } catch (e) {
+      console.error(e);
+      toast('Fehler beim Zeichnen: ' + (e as Error).message);
+    }
+    const px = pixelSize(this.project.format);
+    const f = this.project.format;
+    this.infoLine.textContent =
+      `${f.spread ? 'Doppelseite ' : ''}${(g.trimW / 10).toLocaleString('de-DE')} × ${(g.trimH / 10).toLocaleString('de-DE')} cm` +
+      ` + ${f.bleedMm.toLocaleString('de-DE')} mm Beschnitt · Export: ${px.w} × ${px.h} px bei 300 dpi` +
+      (this.showGuides ? ' · rot gestrichelt = Schnittkante, blau = Sicherheitsabstand' : '');
+    void pw; void ph;
+  }
+
+  // ------------------------------------------------------------------ Export
+
+  private async exportCurrent(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const page = this.currentPage();
+    toast('Seite wird in 300 dpi erzeugt …', 0);
+    try {
+      const f = await renderPageFile(page, this.project, this.photos, this.fileType);
+      downloadBlob(new Blob([f.data], { type: this.fileType === 'png' ? 'image/png' : 'image/jpeg' }), f.name);
+      toast(`Gespeichert: ${f.name} (${f.w} × ${f.h} px, 300 dpi)`, 4000);
+    } catch (e) {
+      toast('Export fehlgeschlagen: ' + (e as Error).message, 6000);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async exportAll(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const blob = await renderAllZip(this.project, this.photos, this.fileType, (d, t, name) => toast(d < t ? `Seite ${d + 1} von ${t}: ${name} …` : 'ZIP wird erstellt …', 0));
+      downloadBlob(blob, 'Kapitelseiten.zip');
+      toast('Alle Seiten als ZIP gespeichert.', 4000);
+    } catch (e) {
+      toast('Export fehlgeschlagen: ' + (e as Error).message, 6000);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ JSON
+
+  private async exportJson(): Promise<void> {
+    const photos: Record<string, string> = {};
+    for (const r of this.project.rows) {
+      if (r.photoId && !photos[r.photoId]) {
+        const b = await loadPhotoBlob(r.photoId);
+        if (b) photos[r.photoId] = await blobToDataUrl(b);
+      }
+    }
+    const data = { ...this.project, photos };
+    downloadBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), 'Reiseplan.json');
+    toast('Reiseplan gespeichert' + (Object.keys(photos).length ? ' (inkl. Fotos).' : '.'));
+  }
+
+  private async importJson(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      const raw = JSON.parse(await f.text());
+      const p = normalizeProject(raw);
+      if (raw.photos && typeof raw.photos === 'object') {
+        for (const [id, url] of Object.entries(raw.photos as Record<string, string>)) {
+          if (typeof url !== 'string' || !url.startsWith('data:image/')) continue;
+          const blob = await dataUrlToBlob(url);
+          await savePhoto(id, blob);
+          this.photos.set(id, await blobToImage(blob));
+        }
+      }
+      this.project = p;
+      this.sel = p.rows[0] ? { kind: 'row', id: p.rows[0].id } : { kind: 'overview' };
+      this.build();
+      this.refreshAll();
+      this.changed();
+      toast('Reiseplan geladen.');
+    } catch (err) {
+      toast('Datei konnte nicht gelesen werden: ' + (err as Error).message, 5000);
+    }
+  }
+
+  private resetProject(): void {
+    if (!confirm('Den Beispiel-Reiseplan wiederherstellen? Deine Änderungen gehen verloren (vorher ggf. als JSON speichern).')) return;
+    this.project = defaultProject();
+    this.sel = { kind: 'row', id: this.project.rows[0].id };
+    this.build();
+    this.refreshAll();
+    this.changed();
+  }
+
+  private async loadPhotos(): Promise<void> {
+    const ids = Array.from(new Set(this.project.rows.map((r) => r.photoId).filter(Boolean))) as string[];
+    for (const id of ids) {
+      const b = await loadPhotoBlob(id);
+      if (b) this.photos.set(id, await blobToImage(b));
+    }
+    if (ids.length) {
+      this.renderInspector();
+      this.requestPreview();
+    }
+  }
+
+  // ------------------------------------------------------------------ Test-Schnittstelle (für automatische Beispiel-Exporte)
+
+  async exportPageBase64(i: number): Promise<{ name: string; b64: string; w: number; h: number }> {
+    const pages = this.pages;
+    const page: Page = i < 0 ? { kind: 'motifs' } : pages[i];
+    const f = await renderPageFile(page, this.project, this.photos, 'png');
+    let bin = '';
+    for (let k = 0; k < f.data.length; k += 0x8000) bin += String.fromCharCode(...f.data.subarray(k, k + 0x8000));
+    return { name: f.name, b64: btoa(bin), w: f.w, h: f.h };
+  }
+}
+
+// ---------- kleine UI-Bausteine ----------
+
+function append(el: HTMLElement, ...children: (Node | null | false | undefined)[]): void {
+  for (const c of children) if (c) el.append(c);
+}
+
+function section(title: string, ...children: (HTMLElement | null)[]): HTMLElement {
+  return h('fieldset', { class: 'sec' }, h('legend', {}, title), ...children);
+}
+
+function row2(a: HTMLElement, b: HTMLElement): HTMLElement {
+  return h('div', { class: 'row2' }, a, b);
+}
+
+function zoomSelect(cur: MapZoom, set: (z: MapZoom) => void): HTMLElement {
+  return h('select', { onchange: (e: Event) => set((e.target as HTMLSelectElement).value as MapZoom) },
+    h('option', { value: 'region', selected: cur === 'region' }, 'Region (Ligurien/Toskana)'),
+    h('option', { value: 'land', selected: cur === 'land' }, 'Ganz Italien'),
+    h('option', { value: 'auto', selected: cur === 'auto' }, 'Automatisch (Route)'));
+}

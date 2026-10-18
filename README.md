@@ -1,0 +1,19 @@
+# Cartolina
+
+Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · Cinque Terre“. Vorausgefüllt ist eine 11-tägige Reise durch Ligurien und die Toskana.
+
+- Läuft komplett **offline**: keine CDNs, keine Online-Schriften, keine Karten- oder KI-Dienste. Eine Content-Security-Policy mit `connect-src 'none'` blockiert Netzwerkzugriffe.
+- 9 Layouts, 65 selbst gezeichnete Motive, Mini-Karte (Natural Earth), 8 Farbpaletten, 3 Schrift-Sets.
+- Export als PNG mit 300 dpi oder alle Seiten als ZIP.
+
+## Schnellstart
+
+- **Windows:** Doppelklick auf `Start.bat`. Voraussetzung ist [Node.js](https://nodejs.org/de).
+- **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen.
+- **Entwicklung:** `npm install`, dann `npm run dev`. Die Offline-Einzeldatei erzeugst du mit `npm run build`.
+
+Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md). Beispiel-Exporte liegen in [`Beispiele/`](Beispiele/).
+
+## Lizenzen
+
+Die Schriften kommen von Google Fonts (SIL OFL 1.1, Special Elite unter Apache 2.0). Die Länderumrisse stammen von Natural Earth (Public Domain). Details stehen in [assets/LIZENZEN.md](assets/LIZENZEN.md).

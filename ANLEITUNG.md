@@ -1,0 +1,113 @@
+# Cartolina – Anleitung
+
+Mit Cartolina gestaltest du Kapitelseiten für dein CEWE-Fotobuch, zum Beispiel „Tag 3 · Cinque Terre“. Die App läuft komplett auf deinem Computer, ohne Internet.
+
+---
+
+## 1. Starten
+
+**Variante A – mit Start.bat (empfohlen)**
+
+1. Doppelklick auf **`Start.bat`**.
+2. Beim allerersten Start werden Programmteile installiert. Nur dafür braucht es einmalig Internet, das dauert etwa eine Minute.
+3. Der Browser öffnet sich mit `http://127.0.0.1:5173`. Diese Adresse liegt auf deinem eigenen Rechner, nicht im Internet.
+4. Zum Beenden das schwarze Fenster schließen.
+
+**Variante B – eine einzige Datei, ganz ohne Programm im Hintergrund**
+
+- Doppelklick auf **`dist/Cartolina.html`**. Fertig.
+- Diese Datei kannst du auch auf einen USB-Stick kopieren.
+- Nach Änderungen am Programmcode erzeugst du sie mit `npm run build` neu.
+
+> Hinweis: Variante A und B speichern ihren Stand getrennt, weil der Browser sie wie zwei verschiedene Webseiten behandelt. Zum Umziehen nutzt du **Reiseplan ▾ → Reiseplan speichern (JSON)** und in der anderen Variante **Reiseplan laden**.
+
+---
+
+## 2. Reiseplan bearbeiten
+
+Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
+
+- **Zeile auswählen:** in die Zeile klicken. Mit **Alt + ↑ / ↓** (oder Bild↑/Bild↓) springst du zur vorigen oder nächsten Zeile.
+- **Felder:** Tag, Titel/Ort, Datum, Untertitel und Land tippst du direkt in die Tabelle.
+- **Koordinaten:** im Format `44.10, 9.82` (Breite, Länge). Einen Ort findest du zum Beispiel in einer Karten-App per Rechtsklick → Koordinaten kopieren. Leer lassen geht auch, dann fehlt der Ort nur auf der Karte.
+- **Platzhalter:** Unterkunft, Fluss, Klamm und Kiesstrand sind als „[ORT]“ markiert, das steht in der gelben Notiz. Trag dort Name und Koordinaten ein, dann erscheinen sie auch auf den Karten.
+- **Knöpfe über der Tabelle:** ＋ Zeile, Duplizieren, Löschen, ↑ ↓ (verschieben), Nach Tag sortieren.
+- Alles wird **automatisch im Browser gespeichert** (oben rechts „✓ gespeichert“).
+
+### Unten im Detailbereich (für die ausgewählte Zeile)
+
+| Bereich | Was du einstellst |
+|---|---|
+| **🎲 Neu würfeln** | Neue Variante desselben Layouts (Alt + W). Die Nummer daneben macht das Ergebnis wiederholbar. |
+| **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip |
+| **Schrift-Set** | Elegant · Modern · Verspielt |
+| **Farbpalette** | 8 Paletten, jede Farbe einzeln änderbar, oder **🖼 Palette aus Foto** |
+| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 65 Motiven. Das erste Motiv ist das Hauptmotiv, die weiteren sind Begleitmotive. Mit ◀ rückt ein Motiv nach vorne. |
+| **Ort & Karte** | Region (z. B. „Ligurien“), Mini-Karte an/aus, Ausschnitt (Region, Italien, automatisch), Koordinaten-Schmuckzeile |
+| **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
+| **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |
+
+**Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
+
+**Motiv-Übersicht:** Der Knopf über der Vorschau zeigt alle Motive auf einer Seite. Auch diese Seite lässt sich exportieren.
+
+---
+
+## 3. Seitenformat
+
+Oben links wählst du das **CEWE-Format** (z. B. „Groß Panorama 28 × 21 cm“) oder gibst eigene Maße in cm ein.
+
+- **Doppelseite:** zwei Seiten nebeneinander. Text und Motiv stehen auf einer Hälfte, die Karte auf der anderen.
+- **Beschnitt** (Standard 3 mm): Zugabe am Rand, die beim Binden abgeschnitten wird.
+- **Rand** (Sicherheitsabstand): Wichtige Inhalte bleiben innerhalb.
+- In der Vorschau zeigt die **rote** gestrichelte Linie die Schnittkante und die **blaue** den Sicherheitsabstand. Die Linien erscheinen nur in der Vorschau, nicht im Export.
+
+> ⚠️ Die Formate sind Richtwerte. **Bitte die genauen Seitenmaße in der CEWE-Software prüfen** (Buchformat bzw. Seitengröße) und hier eintragen.
+
+---
+
+## 4. Exportieren
+
+- **⬇ Seite exportieren:** speichert die aktuelle Seite in voller Auflösung (**300 dpi**, Auflösung in der Datei hinterlegt). Beispiel für 28 × 21 cm: 3378 × 2551 Pixel.
+- **⬇ Alle als ZIP:** alle Seiten inklusive Übersicht in einer ZIP-Datei.
+- **Dateinamen:** `00_Unsere-Reise.png`, `Tag03_Cinque-Terre.png`, `Tag05_Carrara-Lucca.png` …
+- **PNG / JPG:** PNG ist verlustfrei (empfohlen), JPG ist kleiner.
+- Die Dateien landen im **Download-Ordner** deines Browsers.
+
+Beispiel-Exporte deiner Reise liegen im Ordner **`Beispiele/`**.
+
+---
+
+## 5. PNGs in CEWE einfügen
+
+In der **CEWE Fotowelt**-Software. Je nach Version heißen die Menüpunkte leicht anders.
+
+1. Die exportierten PNGs wie normale Fotos in CEWE hinzufügen (Ordner im Fotobereich auswählen).
+2. Die Kapitelseite im Buch öffnen.
+3. **Als Hintergrund (empfohlen):** Das Bild auf die Seite ziehen, dann Rechtsklick → **„Als Hintergrund verwenden“**. Alternativ unter *Hintergründe → eigene Hintergründe* hinzufügen. Das Bild füllt so die ganze Seite inklusive Beschnitt.
+4. **Oder als Bild:** Auf die Seite ziehen und den Bildrahmen bis über die Seitenränder aufziehen, also bis in den Beschnitt.
+5. Bei Doppelseiten den Hintergrund über beide Seiten legen. Die Bindung liegt genau in der Mitte, dort steht bewusst kein Text.
+6. Kurz prüfen: CEWE zeigt an, ob die Bildqualität reicht. Mit 300 dpi sollte das immer passen.
+
+---
+
+## 6. Datenschutz
+
+- Die App baut **keine Internetverbindung** auf. Eine Content-Security-Policy im Programm (`connect-src 'none'`) blockiert Netzwerkzugriffe zusätzlich.
+- Keine Online-Schriften, keine Karten-Dienste, keine KI-Dienste, keine Statistik.
+- **Eigene Fotos** werden nur im Browser verarbeitet und nie hochgeladen. Sie liegen im lokalen Speicher deines Browsers (IndexedDB). In die JSON-Datei kommen sie nur, wenn du „Reiseplan speichern“ wählst.
+- Einmalig beim Einrichten wurden öffentliche, frei lizenzierte Daten ins Projekt gelegt (Lizenzen siehe `assets/LIZENZEN.md`):
+  - **Schriften:** Google Fonts. Alle stehen unter der SIL Open Font License, nur Special Elite unter der Apache-Lizenz 2.0.
+  - **Länderumrisse:** Natural Earth 1:50m, Public Domain.
+
+---
+
+## 7. Hilfe bei Problemen
+
+| Problem | Lösung |
+|---|---|
+| „Node.js wurde nicht gefunden“ | Auf https://nodejs.org/de die **LTS**-Version installieren, danach Start.bat erneut starten. |
+| Fenster schließt sich sofort / Fehler bei der Installation | Beim ersten Start Internet prüfen. Danach wird kein Internet mehr gebraucht. |
+| „Port 5173 is already in use“ | Cartolina läuft schon, also das andere schwarze Fenster schließen oder einfach den Browser-Tab nutzen. |
+| Vorschau bleibt leer | Seite neu laden (F5). |
+| Foto nach Neustart weg | Manche Browser löschen lokale Daten beim Schließen. Dann den Reiseplan als JSON speichern, Fotos sind dort enthalten. |

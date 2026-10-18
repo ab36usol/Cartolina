@@ -1,0 +1,7 @@
+# Zeilenenden einheitlich halten; Batch-Dateien brauchen unter Windows CRLF
+* text=auto
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.ttf binary
+dist/Cartolina.html -diff

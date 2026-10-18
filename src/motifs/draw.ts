@@ -1,0 +1,232 @@
+import { MOTIF_MAP, type El, type FillKey, type Motif } from './library';
+import { type Colors, hexToRgb, isDark, mix, rgba } from '../palettes';
+
+export interface MotifStyle {
+  colors: Colors;
+  /** Linienstärke-Faktor (1 = Standard) */
+  weight?: number;
+  /** Farbflächen leicht versetzt (Risographie-Look) */
+  offset?: number;
+  /** Handgezeichnet: Linien doppelt mit leichtem Versatz */
+  sketch?: boolean;
+  /** Einfarbig (z. B. Stempel): alle Linien in dieser Farbe, Flächen nur als Tönung */
+  mono?: string;
+  /** Linienfarbe überschreiben */
+  ink?: string;
+  /** Rahmen bei Szenen-Motiven weglassen */
+  noFrame?: boolean;
+  alpha?: number;
+}
+
+const pathCache = new Map<string, Path2D>();
+function path(d: string): Path2D {
+  let p = pathCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    pathCache.set(d, p);
+  }
+  return p;
+}
+
+function hsl(hex: string): [number, number, number] {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+const leafCache = new Map<string, string>();
+/** Blattgrün passend zur Palette: grünster Akzent, sonst ein harmonisiertes Salbeigrün. */
+export function leafColor(c: Colors): string {
+  const key = `${c.a1}${c.a2}${c.a3}${c.a4}${c.bg}`;
+  const hit = leafCache.get(key);
+  if (hit) return hit;
+  let best: string | null = null;
+  let bestScore = Infinity;
+  for (const k of ['a1', 'a2', 'a3', 'a4'] as const) {
+    const [h, s, l] = hsl(c[k]);
+    if (h >= 62 && h <= 170 && s > 0.18 && l > 0.18 && l < 0.72) {
+      const score = Math.abs(h - 100) + Math.abs(l - 0.42) * 60;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c[k];
+      }
+    }
+  }
+  const res = best ?? mix(mix('#6C8C4E', c.a1, 0.12), c.bg, isDark(c.bg) ? 0.25 : 0.05);
+  leafCache.set(key, res);
+  return res;
+}
+
+const waterCache = new Map<string, string>();
+/** Wasserblau passend zur Palette: blauester Akzent, sonst ein harmonisiertes Meerblau. */
+export function waterColor(c: Colors): string {
+  const key = `${c.a1}${c.a2}${c.a3}${c.a4}${c.bg}`;
+  const hit = waterCache.get(key);
+  if (hit) return hit;
+  let best: string | null = null;
+  let bestScore = Infinity;
+  for (const k of ['a1', 'a2', 'a3', 'a4'] as const) {
+    const [h, s, l] = hsl(c[k]);
+    if (h >= 172 && h <= 235 && s > 0.2 && l > 0.25 && l < 0.7) {
+      const score = Math.abs(h - 200) + Math.abs(l - 0.45) * 60;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c[k];
+      }
+    }
+  }
+  const res = best ?? mix(mix('#3D88AE', c.a1, 0.1), c.bg, isDark(c.bg) ? 0.2 : 0.05);
+  waterCache.set(key, res);
+  return res;
+}
+
+export function motifColor(key: FillKey, c: Colors): string {
+  switch (key) {
+    case 'leaf': return leafColor(c);
+    case 'water': return waterColor(c);
+    case 'water2': return mix(waterColor(c), isDark(c.bg) ? c.ink : '#ffffff', 0.45);
+    case 'bg': return c.bg;
+    case 'ink': return c.ink;
+    case 'soft': return mix(c.bg, c.ink, isDark(c.bg) ? 0.3 : 0.16);
+    case 'light': return isDark(c.bg) ? mix(c.bg, c.ink, 0.5) : mix(c.bg, '#ffffff', 0.6);
+    default: return c[key];
+  }
+}
+
+export const BASE_STROKE = 2.3;
+
+/**
+ * Zeichnet ein Motiv zentriert bei (cx, cy) mit Kantenlänge size (in der aktuellen Einheit, z. B. mm).
+ */
+export function drawMotif(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  cx: number,
+  cy: number,
+  size: number,
+  style: MotifStyle,
+  rotationDeg = 0,
+): void {
+  const m = MOTIF_MAP[id];
+  if (!m) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);
+  const k = size / 100;
+  ctx.scale(k, k);
+  ctx.translate(-50, -50);
+  if (m.flip) {
+    ctx.translate(100, 0);
+    ctx.scale(-1, 1);
+  }
+  if (style.alpha != null) ctx.globalAlpha *= style.alpha;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const lw = BASE_STROKE * (style.weight ?? 1);
+
+  const framed = m.frame === 'circle';
+  if (framed) {
+    ctx.save();
+    const clip = path('M50,4a46,46 0 1,0 0.001,0Z');
+    ctx.clip(clip);
+  }
+  for (const el of m.els) drawEl(ctx, el, m, style, lw);
+  if (framed) {
+    ctx.restore();
+    if (!style.noFrame) {
+      ctx.strokeStyle = style.mono ?? style.ink ?? style.colors.ink;
+      ctx.lineWidth = lw * 1.1;
+      ctx.beginPath();
+      ctx.arc(50, 50, 46, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawEl(ctx: CanvasRenderingContext2D, el: El, m: Motif, st: MotifStyle, lw: number) {
+  const c = st.colors;
+  ctx.save();
+  if (el.rot) {
+    const [deg, rx, ry] = el.rot;
+    ctx.translate(rx, ry);
+    ctx.rotate((deg * Math.PI) / 180);
+    ctx.translate(-rx, -ry);
+  }
+  if (el.op != null) ctx.globalAlpha *= el.op;
+
+  if (el.text != null) {
+    drawTextEl(ctx, el, st, m);
+    ctx.restore();
+    return;
+  }
+  if (!el.d) {
+    ctx.restore();
+    return;
+  }
+  const p = path(el.d);
+  if (el.f) {
+    let fill: string | null = motifColor(el.f, c);
+    if (st.mono) {
+      if (el.f === 'ink') fill = st.mono;
+      else if (el.f === 'bg' || el.f === 'light') fill = null;
+      else fill = rgba(st.mono, el.f === 'soft' ? 0.12 : 0.22);
+    }
+    if (fill) {
+      ctx.fillStyle = fill;
+      const off = st.offset && el.f !== 'bg' && el.f !== 'light' && el.f !== 'ink' ? st.offset : 0;
+      if (off) {
+        ctx.save();
+        ctx.translate(off, off * 0.8);
+        ctx.fill(p);
+        ctx.restore();
+      } else ctx.fill(p);
+    }
+  }
+  const sKey = el.s === undefined ? 'ink' : el.s;
+  if (sKey) {
+    let col = sKey === 'ink' ? st.ink ?? c.ink : motifColor(sKey, c);
+    if (st.mono) col = sKey === 'light' || sKey === 'bg' ? rgba(st.mono, 0.0) : st.mono;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw * (el.w ?? 1);
+    if (el.dash) ctx.setLineDash(el.dash);
+    ctx.stroke(p);
+    if (st.sketch && !el.dash) {
+      ctx.globalAlpha *= 0.55;
+      ctx.lineWidth *= 0.55;
+      ctx.translate(0.7, -0.5);
+      ctx.stroke(p);
+    }
+  }
+  ctx.restore();
+}
+
+function drawTextEl(ctx: CanvasRenderingContext2D, el: El, st: MotifStyle, m: Motif) {
+  const size = el.size ?? 10;
+  ctx.font = `${el.weight ?? 700} ${size}px "${el.font ?? 'Josefin Sans'}"`;
+  ctx.fillStyle = st.mono ?? motifColor(el.f ?? 'ink', st.colors);
+  ctx.textBaseline = 'alphabetic';
+  const text = el.text ?? '';
+  const tr = (el.tracking ?? 0) * size;
+  const chars = Array.from(text);
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + tr * (chars.length - 1);
+  // Bei gespiegelten Motiven Text wieder lesbar machen
+  ctx.save();
+  if (m.flip) {
+    ctx.translate(el.x ?? 50, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-(el.x ?? 50), 0);
+  }
+  let x = (el.x ?? 50) - total / 2;
+  chars.forEach((ch, i) => {
+    ctx.fillText(ch, x, el.y ?? 50);
+    x += widths[i] + tr;
+  });
+  ctx.restore();
+}

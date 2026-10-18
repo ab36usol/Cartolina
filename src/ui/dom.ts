@@ -1,0 +1,37 @@
+type Attrs = Record<string, any>;
+type Child = Node | string | number | null | undefined | false;
+
+/** Kleiner DOM-Helfer: h('div', { class: 'x', onclick: fn }, kinder…) */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...children: (Child | Child[])[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'value') (el as any).value = v;
+    else if (k === 'checked') (el as any).checked = !!v;
+    else if (k === 'selected') (el as any).selected = !!v;
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+export function clear(el: HTMLElement): void {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+let toastTimer = 0;
+export function toast(msg: string, ms = 2600): void {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  if (ms > 0) toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
+}

@@ -1,0 +1,17 @@
+{
+  "name": "cartolina",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lokale Web-App für Kapitelseiten im Fotobuch (offline, ohne Internet)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --open"
+  },
+  "devDependencies": {
+    "typescript": "5.4.5",
+    "vite": "4.5.14",
+    "vite-plugin-singlefile": "0.13.5"
+  }
+}

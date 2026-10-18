@@ -1,0 +1,260 @@
+import type { Colors, PaletteId } from './palettes';
+import type { FontSetId } from './fonts';
+import { DEFAULT_FORMAT, type PageFormat } from './formats';
+
+export type LayoutId =
+  | 'postkarte' | 'grosseZahl' | 'stempel' | 'editorial' | 'skizzenbuch'
+  | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip';
+
+export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
+  { id: 'postkarte', name: 'Postkarte', hint: 'Ort groß in Schreibschrift, „TAG 3“ gesperrt mit Linien, Motiv darüber' },
+  { id: 'grosseZahl', name: 'Große Zahl', hint: 'Riesige Tageszahl in zarter Farbe, Ort überlappend' },
+  { id: 'stempel', name: 'Reisepass-Stempel', hint: 'Doppelter Kreis, Text im Bogen, Stempeltextur' },
+  { id: 'editorial', name: 'Editorial', hint: 'Magazin-Stil, große Serif-Kursive, Mini-Karte' },
+  { id: 'skizzenbuch', name: 'Skizzenbuch', hint: 'Handschrift, Aquarell-Kleckse, gestrichelte Route' },
+  { id: 'fotoBanner', name: 'Foto-Banner', hint: 'Eigenes Foto als Hintergrund mit Verlauf (ohne Foto: gezeichnete Landschaft)' },
+  { id: 'krimi', name: 'Krimi', hint: 'Noir-Stil, Schreibmaschine, Akte „STRENG GEHEIM“' },
+  { id: 'unterwasser', name: 'Unterwasser', hint: 'Blautöne, Luftblasen, Quallen' },
+  { id: 'roadtrip', name: 'Roadtrip', hint: 'Straße quer über die Seite, Ortsschild-Optik' },
+];
+
+export type MapZoom = 'auto' | 'land' | 'region';
+
+export interface Row {
+  id: string;
+  day: number;
+  place: string;
+  date: string;
+  subtitle: string;
+  country: string;
+  region: string;
+  lat: number | null;
+  lon: number | null;
+  motifs: string[];
+  layout: LayoutId;
+  palette: PaletteId;
+  colors: Partial<Colors>;
+  fontSet: FontSetId;
+  seed: number;
+  /** Mit der vorherigen Zeile auf einer gemeinsamen Seite zusammenfassen */
+  mergeWithPrev: boolean;
+  mapZoom: MapZoom;
+  showMap: boolean;
+  showCoords: boolean;
+  /** ID eines lokal gespeicherten Fotos (IndexedDB) */
+  photoId: string | null;
+  photoFocusX: number;
+  photoFocusY: number;
+  note: string;
+}
+
+export interface OverviewSettings {
+  title: string;
+  subtitle: string;
+  palette: PaletteId;
+  colors: Partial<Colors>;
+  fontSet: FontSetId;
+  seed: number;
+  mapZoom: MapZoom;
+  showMotifs: boolean;
+}
+
+export interface Project {
+  version: 1;
+  format: PageFormat;
+  paperTexture: boolean;
+  overview: OverviewSettings;
+  rows: Row[];
+}
+
+let idCounter = 0;
+export function newId(): string {
+  idCounter++;
+  return `r${Date.now().toString(36)}${idCounter.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+}
+
+export function randomSeed(): number {
+  return Math.floor(Math.random() * 1_000_000);
+}
+
+function row(p: Partial<Row> & Pick<Row, 'day' | 'place' | 'subtitle' | 'motifs' | 'layout' | 'palette'>): Row {
+  return {
+    id: newId(),
+    date: '',
+    country: 'Italien',
+    region: '',
+    lat: null,
+    lon: null,
+    colors: {},
+    fontSet: 'elegant',
+    seed: 1000 + p.day * 37 + p.place.length,
+    mergeWithPrev: false,
+    mapZoom: 'region',
+    showMap: true,
+    showCoords: true,
+    photoId: null,
+    photoFocusX: 0.5,
+    photoFocusY: 0.5,
+    note: '',
+    ...p,
+  };
+}
+
+/** Vorausgefüllter Reiseplan: Ligurien & Toskana, 11 Tage. [ORT] = bitte noch eintragen. */
+export function defaultRows(): Row[] {
+  return [
+    row({ day: 1, place: 'Anreise', subtitle: 'Mit dem Auto nach Italien', motifs: ['auto', 'serpentinen', 'schild_italia'], layout: 'roadtrip', palette: 'olive', fontSet: 'modern', mapZoom: 'land' }),
+    row({ day: 2, place: 'La Spezia', subtitle: 'Stadt am Golf der Poeten', motifs: ['hafen', 'leuchtturm', 'palme', 'fassade'], layout: 'postkarte', palette: 'meer', region: 'Ligurien', lat: 44.1025, lon: 9.8241 }),
+    row({ day: 3, place: 'Cinque Terre', subtitle: 'Wanderung durch die fünf Dörfer', motifs: ['haeuser_steilkueste', 'wanderweg', 'wanderschuh', 'weinterrassen'], layout: 'skizzenbuch', palette: 'bunt', fontSet: 'verspielt', region: 'Ligurien', lat: 44.135, lon: 9.6834, note: 'Koordinaten: Vernazza' }),
+    row({ day: 4, place: 'Pool-Tag', subtitle: 'Einfach mal entspannen', motifs: ['pool', 'liegestuhl', 'sonnenschirm', 'sonnenbrille', 'drink'], layout: 'grosseZahl', palette: 'zitrone', fontSet: 'modern', note: 'Unterkunft = [ORT]' }),
+    row({ day: 5, place: 'Carrara', subtitle: 'Marmor-Steinbrüche', motifs: ['steinbruch', 'marmorblock', 'hammer_meissel', 'skulptur'], layout: 'stempel', palette: 'marmor', region: 'Toskana', lat: 44.0793, lon: 10.0977 }),
+    row({ day: 5, place: 'Lucca', subtitle: 'Mittelalterliche Toskana-Stadt', motifs: ['torre_guinigi', 'stadtmauer', 'fahrrad', 'anfiteatro'], layout: 'editorial', palette: 'terracotta', region: 'Toskana', lat: 43.8429, lon: 10.5027 }),
+    row({ day: 6, place: 'Fluss & Joggen', subtitle: 'Morgenlauf und Flussbaden', motifs: ['fluss_steine', 'laufschuh', 'sonnenaufgang', 'schwimmer'], layout: 'fotoBanner', palette: 'meer', fontSet: 'modern', note: 'Fluss = [ORT]' }),
+    row({ day: 7, place: 'Krimidinner', subtitle: "Wer war's?", motifs: ['fingerabdruck', 'lupe', 'kerzenleuchter', 'weinglas', 'fragezeichen', 'maske'], layout: 'krimi', palette: 'noir', note: 'Unterkunft = [ORT]', showMap: false }),
+    row({ day: 8, place: 'Genua', subtitle: 'Hafenstadt mit Aquarium', motifs: ['qualle', 'lanterna', 'fisch', 'delfin', 'hafen'], layout: 'unterwasser', palette: 'unterwasser', region: 'Ligurien', lat: 44.4056, lon: 8.9463 }),
+    row({ day: 9, place: 'Klamm', subtitle: 'Flusswanderung durch die Schlucht', motifs: ['felsschlucht', 'wasserfall', 'haengebruecke', 'wanderstoecke'], layout: 'skizzenbuch', palette: 'olive', fontSet: 'verspielt', note: 'Klamm = [ORT]' }),
+    row({ day: 10, place: 'Kiesstrand', subtitle: 'Wanderung ans Meer', motifs: ['steinmaennchen', 'wellen', 'strandtuch', 'bucht'], layout: 'editorial', palette: 'meer', note: 'Kiesstrand = [ORT]' }),
+    row({ day: 11, place: 'Abreise', subtitle: 'Arrivederci Italia', motifs: ['auto_heim', 'sonnenuntergang', 'koffer', 'schild_arrivederci'], layout: 'roadtrip', palette: 'terracotta', fontSet: 'modern', mapZoom: 'land' }),
+  ];
+}
+
+export function defaultProject(): Project {
+  return {
+    version: 1,
+    format: { ...DEFAULT_FORMAT },
+    paperTexture: true,
+    overview: {
+      title: 'Unsere Reise',
+      subtitle: 'Ligurien & Toskana · 11 Tage',
+      palette: 'meer',
+      colors: {},
+      fontSet: 'elegant',
+      seed: 4711,
+      mapZoom: 'auto',
+      showMotifs: true,
+    },
+    rows: defaultRows(),
+  };
+}
+
+// ---------- Seiten aus Zeilen bilden ----------
+
+export interface DayPage {
+  kind: 'day';
+  rows: Row[];
+}
+export interface OverviewPage {
+  kind: 'overview';
+}
+export interface MotifSheetPage {
+  kind: 'motifs';
+}
+export type Page = DayPage | OverviewPage | MotifSheetPage;
+
+export function buildPages(p: Project): Page[] {
+  const pages: Page[] = [{ kind: 'overview' }];
+  let cur: DayPage | null = null;
+  for (const r of p.rows) {
+    if (cur && r.mergeWithPrev) cur.rows.push(r);
+    else {
+      cur = { kind: 'day', rows: [r] };
+      pages.push(cur);
+    }
+  }
+  return pages;
+}
+
+// ---------- Speichern / Laden ----------
+
+const STORAGE_KEY = 'cartolina.projekt.v1';
+
+export function saveLocal(p: Project): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    return true;
+  } catch (e) {
+    console.warn('Speichern im Browser nicht möglich:', e);
+    return false;
+  }
+}
+
+export function loadLocal(): Project | null {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (!s) return null;
+    return normalizeProject(JSON.parse(s));
+  } catch (e) {
+    console.warn('Gespeicherter Stand nicht lesbar:', e);
+    return null;
+  }
+}
+
+/** Füllt fehlende Felder auf (z. B. bei älteren oder importierten Dateien). */
+export function normalizeProject(raw: any): Project {
+  const d = defaultProject();
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.rows)) throw new Error('Keine gültige Reiseplan-Datei.');
+  const rows: Row[] = raw.rows.map((r: any) => {
+    const base = row({
+      day: Number(r.day) || 1,
+      place: String(r.place ?? ''),
+      subtitle: String(r.subtitle ?? ''),
+      motifs: Array.isArray(r.motifs) ? r.motifs.map(String) : [],
+      layout: r.layout ?? 'postkarte',
+      palette: r.palette ?? 'meer',
+    });
+    return { ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {} } as Row;
+  });
+  return {
+    version: 1,
+    format: { ...d.format, ...(raw.format ?? {}) },
+    paperTexture: raw.paperTexture ?? true,
+    overview: { ...d.overview, ...(raw.overview ?? {}) },
+    rows,
+  };
+}
+
+// ---------- Hilfen ----------
+
+export function formatCoords(lat: number | null, lon: number | null, digits = 2): string {
+  if (lat == null || lon == null) return '';
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(digits)}° ${ns} · ${Math.abs(lon).toFixed(digits)}° ${ew}`;
+}
+
+export function parseCoords(s: string): { lat: number | null; lon: number | null } {
+  const t = s.trim();
+  if (!t) return { lat: null, lon: null };
+  const nums = t.replace(/,(?=\d)/g, '.').match(/-?\d+(?:\.\d+)?/g);
+  if (!nums || nums.length < 2) return { lat: null, lon: null };
+  let lat = parseFloat(nums[0]);
+  let lon = parseFloat(nums[1]);
+  if (/S/i.test(t.split(/[·;]/)[0] ?? '')) lat = -Math.abs(lat);
+  if (/W\b/i.test(t)) lon = -Math.abs(lon);
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return { lat: null, lon: null };
+  return { lat, lon };
+}
+
+const UMLAUT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+
+export function slug(s: string): string {
+  return s
+    .replace(/[äöüÄÖÜß]/g, (c) => UMLAUT[c])
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' ')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'Seite';
+}
+
+export function pageTitle(rows: Row[]): string {
+  const names = rows.map((r) => r.place.trim()).filter(Boolean);
+  if (names.length <= 1) return names[0] ?? '';
+  return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+}
+
+export function pageFileName(page: Page, project: Project): string {
+  if (page.kind === 'overview') return `00_${slug(project.overview.title || 'Unsere Reise')}.png`;
+  if (page.kind === 'motifs') return 'Motiv-Uebersicht.png';
+  const day = page.rows[0].day;
+  return `Tag${String(day).padStart(2, '0')}_${slug(page.rows.map((r) => r.place).join(' '))}.png`;
+}
