@@ -1,7 +1,7 @@
 import { cx, pick, rnd, type RC } from '../core';
 import { drawText, ruledText, arcText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';
-import { drawMotif, occupyRect } from '../../motifs/draw';
+import { drawMotif, occupyRect, trackElement } from '../../motifs/draw';
 import { mix, rgba } from '../../palettes';
 import { dayText, frameLines, motifCluster, motifList, ornament, softInk, spreadCompanion, textMetrics, type ClusterVariant, type OrnamentKind } from './common';
 
@@ -68,17 +68,17 @@ export function renderPostkarte(rc: RC): void {
   y += mDay.asc;
   ruledText(ctx, dayText(rc), textX, y, F.caps, capsSize, { color: c.ink, lineLen: u * 9, gap: u * 2.4, lw: u * 0.22, double: r() < 0.4 });
   y += gap * 1.2 + mTitle.asc;
-  drawText(ctx, info.title, textX, y, F.script, titleSize, { align: 'center', color: c.ink });
+  drawText(ctx, info.title, textX, y, F.script, titleSize, { key: 'titel', align: 'center', color: c.ink });
   y += mTitle.desc + gap;
   if (info.subtitle) {
     y += mSub.asc;
-    drawText(ctx, info.subtitle, textX, y, F.italic, subSize, { align: 'center', color: softInk(rc, 0.15) });
+    drawText(ctx, info.subtitle, textX, y, F.italic, subSize, { key: 'untertitel', align: 'center', color: softInk(rc, 0.15) });
     y += mSub.desc + gap * 1.1;
   }
   ornament(ctx, textX, y, u * 16, mix(c.a1, c.ink, 0.2), u * 0.22, orn);
   if (info.coords) {
     y += gap + coordsSize;
-    drawText(ctx, info.coords, textX, y, F.caps, coordsSize, { align: 'center', color: softInk(rc, 0.35), tracking: 0.25 });
+    drawText(ctx, info.coords, textX, y, F.caps, coordsSize, { key: 'koordinaten', align: 'center', color: softInk(rc, 0.35), tracking: 0.25 });
   }
 
   if (frame === 'stamp') drawStampCorner(rc);
@@ -95,6 +95,7 @@ function drawStampCorner(rc: RC): void {
   const x = trim.x + half - m - w, y = trim.y + m;
   const rot = rnd(r, -4, 5) * (Math.PI / 180);
   occupyRect(ctx, x - w * 3.6, y - w * 0.1, w * 4.7, h * 1.6);
+  trackElement(ctx, 'obj', 'briefmarke', 'Briefmarke', { x, y, w, h }, () => {
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
   ctx.rotate(rot);
@@ -132,9 +133,11 @@ function drawStampCorner(rc: RC): void {
   drawText(ctx, 'ITALIA', 0, h / 2 - inner - h * 0.06, F.caps, w * 0.085, { align: 'center', color: c.ink, tracking: 0.3, upper: true });
   drawText(ctx, '1,30 €', w / 2 - inner - w * 0.04, -h / 2 + inner + w * 0.12, { family: 'Josefin Sans', weight: 700 }, w * 0.08, { align: 'right', color: c.ink });
   ctx.restore();
+  });
 
   // Poststempel überlappend
   const pcx = x - w * 0.05, pcy = y + h * 0.78, pr = w * 0.48;
+  trackElement(ctx, 'obj', 'poststempel', 'Poststempel', { x: pcx - pr * 3.45, y: pcy - pr, w: pr * 4.45, h: pr * 2 }, () => {
   ctx.save();
   ctx.globalAlpha = 0.72;
   const col = mix(c.ink, c.bg, 0.15);
@@ -164,4 +167,5 @@ function drawStampCorner(rc: RC): void {
     ctx.stroke();
   }
   ctx.restore();
+  });
 }

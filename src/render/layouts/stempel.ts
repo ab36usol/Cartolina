@@ -1,7 +1,7 @@
 import { cx, pick, rnd, type Box, type RC } from '../core';
 import { arcText, drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, withLayer } from '../texture';
-import { drawMotif, occupyRect } from '../../motifs/draw';
+import { drawMotif, occupyRect, trackElement } from '../../motifs/draw';
 import { mix, rgba } from '../../palettes';
 import { motifList, ornament, softInk, spreadCompanion, star, textMetrics } from './common';
 
@@ -34,7 +34,8 @@ export function renderStempel(rc: RC): void {
 
   // Zweiter Stempel (rechteckig) – darunter liegend
   const sec = pick(r, ['rect', 'oval', 'rect'] as const);
-  stampLayer(rc, scx - R * 0.55 * (landscape ? 1 : -1), scy + R * 0.95, R * 1.15, rnd(r, 8, 18), (g, x, y) => {
+  const s2x = scx - R * 0.55 * (landscape ? 1 : -1), s2y = scy + R * 0.95;
+  stampLayer(rc, s2x, s2y, R * 1.15, rnd(r, 8, 18), (g, x, y) => {
     g.strokeStyle = secondColor;
     g.fillStyle = secondColor;
     const w = R * 1.0, h = R * 0.52;
@@ -50,7 +51,7 @@ export function renderStempel(rc: RC): void {
     }
     drawText(g, `Tag ${String(info.day).padStart(2, '0')}`, x, y + h * 0.12, { family: 'Bebas Neue', weight: 400, tracking: 0.12, upper: true }, h * 0.42, { align: 'center', color: secondColor });
     drawText(g, info.date || info.country || 'Italia', x, y + h * 0.36, { family: 'Josefin Sans', weight: 700, tracking: 0.2, upper: true }, h * 0.13, { align: 'center', color: secondColor, maxW: w * 0.8 });
-  }, rc.seed + 3);
+  }, rc.seed + 3, 'stempel2', 'Zweitstempel', { x: s2x - R * 0.55, y: s2y - R * 0.32, w: R * 1.1, h: R * 0.64 });
 
   // Hauptstempel
   occupyRect(ctx, scx - R, scy - R, R * 2, R * 2);
@@ -70,8 +71,8 @@ export function renderStempel(rc: RC): void {
     arcText(g, bottom, x, y, R * 0.68, Math.PI / 2, { family: 'Josefin Sans', weight: 700 }, R * 0.12, { tracking: 0.2, bottom: true, maxAngle: Math.PI * 0.75 });
     star(g, x - R * 0.76, y, R * 0.055, 5);
     star(g, x + R * 0.76, y, R * 0.055, 5);
-    drawMotif(g, motifs[0], x, y, R * 1.0, { colors: c, mono: stampColor, noFrame: true, weight: 1.3 });
-  }, rc.seed);
+    drawMotif(g, motifs[0], x, y, R * 1.0, { colors: c, mono: stampColor, noFrame: true, weight: 1.3, untracked: true });
+  }, rc.seed, 'stempel', 'Reisepass-Stempel', { x: scx - R, y: scy - R, w: R * 2, h: R * 2 });
 
   // Titel
   const tx = landscape ? box.x + box.w * 0.73 : cx(box);
@@ -80,19 +81,19 @@ export function renderStempel(rc: RC): void {
   const ts = fitSize(ctx, info.title, F.script, landscape ? box.h * 0.2 : box.h * 0.13, tw);
   const mt = textMetrics(ctx, info.title, F.script, ts);
   const cs = u * 3.1;
-  drawText(ctx, info.day ? `Tag ${info.day}` : '', tx, y, F.caps, cs, { align: 'center', color: c.ink });
+  drawText(ctx, info.day ? `Tag ${info.day}` : '', tx, y, F.caps, cs, { key: 'tag', align: 'center', color: c.ink });
   y += u * 4 + mt.asc;
-  drawText(ctx, info.title, tx, y, F.script, ts, { align: 'center', color: c.ink });
+  drawText(ctx, info.title, tx, y, F.script, ts, { key: 'titel', align: 'center', color: c.ink });
   y += mt.desc + u * 3.5;
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, F.italic, u * 4.6, tw);
     const ms = textMetrics(ctx, info.subtitle, F.italic, ss);
     y += ms.asc;
-    drawText(ctx, info.subtitle, tx, y, F.italic, ss, { align: 'center', color: softInk(rc, 0.15) });
+    drawText(ctx, info.subtitle, tx, y, F.italic, ss, { key: 'untertitel', align: 'center', color: softInk(rc, 0.15) });
     y += ms.desc + u * 4;
   }
   ornament(ctx, tx, y, u * 18, stampColor, u * 0.22, 'star');
-  if (info.coords) drawText(ctx, info.coords, tx, y + u * 6, F.caps, u * 2.1, { align: 'center', color: softInk(rc, 0.35), tracking: 0.25 });
+  if (info.coords) drawText(ctx, info.coords, tx, y + u * 6, F.caps, u * 2.1, { key: 'koordinaten', align: 'center', color: softInk(rc, 0.35), tracking: 0.25 });
 
   // kleine Begleitmotive als zarte Stempel-Silhouetten
   if (landscape) {
@@ -125,7 +126,11 @@ function guilloche(rc: RC): void {
 }
 
 /** Zeichnet einen gedrehten Stempel in eine eigene Ebene, raut sie auf und legt sie „multiplizierend“ auf. */
-function stampLayer(rc: RC, x: number, y: number, half: number, rotDeg: number, draw: (g: CanvasRenderingContext2D, x: number, y: number) => void, seed: number): void {
+function stampLayer(rc: RC, x: number, y: number, half: number, rotDeg: number, draw: (g: CanvasRenderingContext2D, x: number, y: number) => void, seed: number, key: string, label: string, rect: Box): void {
+  trackElement(rc.ctx, 'obj', key, label, rect, () => stampLayerRaw(rc, x, y, half, rotDeg, draw, seed));
+}
+
+function stampLayerRaw(rc: RC, x: number, y: number, half: number, rotDeg: number, draw: (g: CanvasRenderingContext2D, x: number, y: number) => void, seed: number): void {
   const b: Box = { x: x - half * 1.15, y: y - half * 1.15, w: half * 2.3, h: half * 2.3 };
   const { ctx } = rc;
   ctx.save();

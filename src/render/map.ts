@@ -4,7 +4,7 @@ import type { MapZoom, Row } from '../model';
 import { isDark, mix, rgba } from '../palettes';
 import { drawText, measure } from './text';
 import { fixedFont } from '../fonts';
-import { occupyRect, waterColor } from '../motifs/draw';
+import { occupyRect, trackElement, waterColor } from '../motifs/draw';
 
 interface Country {
   id: string;
@@ -49,6 +49,8 @@ export interface MapOpts {
   monoColor?: string;
   lineScale?: number;
   numbered?: boolean;
+  /** nicht als eigenes verschiebbares Element erfassen (Teil einer größeren Gruppe) */
+  noGroup?: boolean;
 }
 
 function routePoints(rows: Row[]): Row[] {
@@ -89,8 +91,17 @@ export function makeProjection(box: Box, b: [number, number, number, number]): {
   return { proj: (lon, lat) => [box.x + (lon - minX) * kx * s, box.y + (maxY - lat) * s], scale: s };
 }
 
-/** Zeichnet die Karte und liefert die Projektion (für zusätzliche Markierungen). */
+/** Zeichnet die Karte (als verschiebbares Element) und liefert die Projektion. */
 export function drawMap(rc: RC, o: MapOpts): Proj {
+  if (o.noGroup) return drawMapInner(rc, o);
+  let proj: Proj | null = null;
+  trackElement(rc.ctx, 'obj', 'karte', 'Karte', o.box, () => {
+    proj = drawMapInner(rc, o);
+  });
+  return proj ?? makeProjection(o.box, computeBounds(o)).proj;
+}
+
+function drawMapInner(rc: RC, o: MapOpts): Proj {
   const { ctx, colors: c } = rc;
   const box = o.box;
   const style = o.style ?? (isDark(c.bg) ? 'dark' : 'clean');

@@ -1,7 +1,7 @@
 import { rnd, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { erodeStamp, fillBg, linear, paperGrain, withLayer } from '../texture';
-import { drawMotif, leafColor, occupyRect } from '../../motifs/draw';
+import { drawMotif, leafColor, occupyRect, trackElement } from '../../motifs/draw';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
 import { motifList, softInk, spreadCompanion, textMetrics } from './common';
@@ -97,6 +97,7 @@ export function renderRoadtrip(rc: RC): void {
   const sx = landscape ? box.x + box.w * 0.7 : box.x + box.w * 0.48;
   const sy = landscape ? box.y + box.h * 0.12 : box.y + box.h * 0.36;
   const green = '#1F6E43';
+  trackElement(ctx, 'obj', 'wegweiser', 'Wegweiser', { x: sx, y: sy, w: sw, h: horizon + full.h * 0.06 - sy }, () => {
   ctx.save();
   ctx.fillStyle = mix(c.ink, c.bg, 0.3);
   ctx.fillRect(sx + sw * 0.18, sy + sh * 0.9, sw * 0.035, horizon + full.h * 0.06 - sy - sh * 0.9);
@@ -125,6 +126,7 @@ export function renderRoadtrip(rc: RC): void {
     arrow(ctx, sx + sw * 0.84, yy - sw * 0.028, sw * 0.06, isReturn && name !== 'Casa' ? Math.PI : dir, '#ffffff');
   });
   ctx.restore();
+  });
 
   // Titel
   const tx = landscape ? box.x + box.w * 0.02 : box.x + box.w / 2;
@@ -133,12 +135,12 @@ export function renderRoadtrip(rc: RC): void {
   const ts = fitSize(ctx, info.title, F.script, landscape ? box.h * 0.2 : box.h * 0.12, tw);
   const mt = textMetrics(ctx, info.title, F.script, ts);
   const ty = box.y + box.h * (landscape ? 0.08 : 0.04) + u * 5 + mt.asc;
-  if (landscape) drawText(ctx, info.day ? `Tag ${info.day}` : '', tx, ty - mt.asc - u * 3, F.caps, u * 3.2, { color: c.ink });
+  if (landscape) drawText(ctx, info.day ? `Tag ${info.day}` : '', tx, ty - mt.asc - u * 3, F.caps, u * 3.2, { key: 'tag', color: c.ink });
   else ruledText(ctx, info.day ? `Tag ${info.day}` : '', tx, ty - mt.asc - u * 3, F.caps, u * 3.2, { color: c.ink, lineLen: u * 9, gap: u * 2.4, lw: u * 0.22 });
-  drawText(ctx, info.title, tx, ty, F.script, ts, { align, color: c.ink });
+  drawText(ctx, info.title, tx, ty, F.script, ts, { key: 'titel', align, color: c.ink });
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, F.italic, u * 5, tw);
-    drawText(ctx, info.subtitle, tx + (landscape ? u * 0.5 : 0), ty + mt.desc + u * 6.5, F.italic, ss, { align, color: softInk(rc, 0.12) });
+    drawText(ctx, info.subtitle, tx + (landscape ? u * 0.5 : 0), ty + mt.desc + u * 6.5, F.italic, ss, { key: 'untertitel', align, color: softInk(rc, 0.12) });
   }
 
   // Ortsschild „ITALIA“ (bei Abreise rot durchgestrichen)
@@ -148,7 +150,7 @@ export function renderRoadtrip(rc: RC): void {
   const oy = landscape ? box.y + box.h * 0.48 : box.y + box.h * 0.5;
   const signLayerBox = { x: ox - ow * 0.1, y: oy - oh * 0.2, w: ow * 1.2, h: oh * 2.6 };
   occupyRect(ctx, ox, oy, ow, oh * 2.2);
-  withLayer(rc, signLayerBox, (g) => {
+  trackElement(ctx, 'obj', 'ortsschild', 'Ortsschild „ITALIA“', { x: ox, y: oy, w: ow, h: oh * 2.25 }, () => withLayer(rc, signLayerBox, (g) => {
     g.fillStyle = mix(c.ink, c.bg, 0.3);
     g.fillRect(ox + ow * 0.47, oy + oh, ow * 0.06, oh * 1.25);
     g.fillStyle = '#FBFAF6';
@@ -167,13 +169,15 @@ export function renderRoadtrip(rc: RC): void {
       g.lineTo(ox + ow * 0.9, oy + oh * 0.15);
       g.stroke();
     }
-  }, (cv) => erodeStamp(cv, rc.seed + 21, 0.15));
+  }, (cv) => erodeStamp(cv, rc.seed + 21, 0.15)));
 
   // Kilometerstein
   const kx = landscape ? box.x + box.w * 0.48 : box.x + box.w * 0.84;
   const ky = landscape ? box.y + box.h * 0.66 : box.y + box.h * 0.6;
   occupyRect(ctx, kx - u * 5, ky - u * 13, u * 10, u * 13);
-  milestone(ctx, kx, ky, u * (landscape ? 9 : 10), isReturn ? String(routeKm(allRows.slice(0, idx))) : '0', c);
+  const ks = u * (landscape ? 9 : 10);
+  trackElement(ctx, 'obj', 'kilometerstein', 'Kilometerstein', { x: kx - ks / 2, y: ky - ks * 1.3, w: ks, h: ks * 1.3 }, () =>
+    milestone(ctx, kx, ky, ks, isReturn ? String(routeKm(allRows.slice(0, idx))) : '0', c));
 
   // kleine Begleitmotive am Straßenrand
   const extras = motifs.filter((m) => m !== car).slice(0, 2);

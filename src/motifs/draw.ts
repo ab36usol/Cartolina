@@ -7,14 +7,21 @@ import type { MotifEdit } from '../model';
 // („leuchtturm#0“, „leuchtturm#1“ …). Manuelle Korrekturen werden darüber angewendet und
 // die tatsächliche Lage wird für die Trefferprüfung in der Vorschau festgehalten.
 
+export type ElementKind = 'motif' | 'text' | 'obj';
+
 export interface Placement {
   key: string;
+  /** Motiv-ID bzw. 'text' / Objektname */
   id: string;
-  /** Transformation zum Zeitpunkt des Zeichnens, in Seiten-mm (Ursprung = Schnittkante oben links) */
+  kind: ElementKind;
+  label: string;
+  /** Transformation des Elternelements in Seiten-mm (Ursprung = Schnittkante oben links) */
   m: DOMMatrix;
+  /** Mittelpunkt und Ausdehnung (lokal, inkl. Anpassung) */
   cx: number;
   cy: number;
-  size: number;
+  w: number;
+  h: number;
   rot: number;
 }
 
@@ -34,6 +41,8 @@ interface Tracker {
   contentIds: Set<string>;
   /** Belegte Bereiche in Seiten-mm (Texte, Karten, Schilder …) */
   occupied: Rect[];
+  /** > 0: Texte gehören zu einer Gruppe und werden nicht einzeln erfasst */
+  suppress: number;
 }
 
 let tracker: Tracker | null = null;
@@ -45,7 +54,7 @@ export function registerBase(ctx: CanvasRenderingContext2D): void {
 }
 
 export function beginTracking(edits: Record<string, MotifEdit>, unit: number): void {
-  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [] };
+  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0 };
 }
 
 let lastContent = new Set<string>();
@@ -81,10 +90,51 @@ export function occupyRect(ctx: CanvasRenderingContext2D, x: number, y: number, 
   tracker.occupied.push({ x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 });
 }
 
-/** Seitenbereich eines gezeichneten Motivs (achsparallel, ohne Innenabstand). */
+/** Eckpunkte eines Elements in Seiten-mm. */
+export function placementCorners(pl: Placement, pad = 1): DOMPoint[] {
+  const w2 = (pl.w / 2) * pad, h2 = (pl.h / 2) * pad, a = (pl.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]].map(([x, y]) => pl.m.transformPoint(new DOMPoint(pl.cx + x * c - y * s, pl.cy + x * s + y * c)));
+}
+
+/**
+ * Macht einen beliebigen Zeichenblock (Text, Schild, Stempel, Karte …) verschieb-, skalier- und drehbar.
+ * rect = Ausdehnung in den aktuellen Zeichenkoordinaten. Die Kennung bleibt stabil: key#n.
+ */
+export function trackElement(ctx: CanvasRenderingContext2D, kind: 'text' | 'obj', key: string | undefined, label: string, rect: Rect, draw: () => void): void {
+  const tr = tracker;
+  if (!tr || (kind === 'text' && tr.suppress > 0)) {
+    draw();
+    return;
+  }
+  const base = key ?? (kind === 'text' ? 'text' : 'objekt');
+  const n = tr.counts.get(base) ?? 0;
+  tr.counts.set(base, n + 1);
+  const k = `${base}#${n}`;
+  const e = tr.edits[k];
+  if (e?.hidden) return;
+  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+  const s = e?.s ?? 1, r = e?.r ?? 0;
+  const ox = (e?.dx ?? 0) * tr.unit, oy = (e?.dy ?? 0) * tr.unit;
+  tr.placed.push({ key: k, id: base, kind, label, m: toPageMatrix(ctx), cx: cx + ox, cy: cy + oy, w: rect.w * s, h: rect.h * s, rot: r });
+  ctx.save();
+  if (e) {
+    ctx.translate(cx + ox, cy + oy);
+    if (r) ctx.rotate((r * Math.PI) / 180);
+    if (s !== 1) ctx.scale(s, s);
+    ctx.translate(-cx, -cy);
+  }
+  if (kind === 'obj') tr.suppress++;
+  try {
+    draw();
+  } finally {
+    if (kind === 'obj') tr.suppress--;
+    ctx.restore();
+  }
+}
+
+/** Seitenbereich eines gezeichneten Elements (achsparallel, Motive ohne Innenabstand). */
 export function placementRect(pl: Placement, pad = 0.82): Rect {
-  const h2 = (pl.size / 2) * pad, a = (pl.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-  const pts = [[-h2, -h2], [h2, -h2], [h2, h2], [-h2, h2]].map(([x, y]) => pl.m.transformPoint(new DOMPoint(pl.cx + x * c - y * s, pl.cy + x * s + y * c)));
+  const pts = placementCorners(pl, pl.kind === 'motif' ? pad : 1);
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const x0 = Math.min(...xs), y0 = Math.min(...ys);
   return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
@@ -207,6 +257,7 @@ export function drawMotif(
 ): void {
   const m = MOTIF_MAP[id];
   if (!m) return;
+  if (tracker && style.untracked) tracker.contentIds.add(id);
   if (tracker && !style.untracked) {
     const n = tracker.counts.get(id) ?? 0;
     tracker.counts.set(id, n + 1);
@@ -218,10 +269,9 @@ export function drawMotif(
       cx += e.dx * tracker.unit;
       cy += e.dy * tracker.unit;
       size *= e.s;
+      rotationDeg += e.r ?? 0;
     }
-    const base = bases.get(ctx);
-    const mat = base ? base.inverse().multiply(ctx.getTransform()) : ctx.getTransform();
-    tracker.placed.push({ key, id, m: mat, cx, cy, size, rot: rotationDeg });
+    tracker.placed.push({ key, id, kind: 'motif', label: m.name, m: toPageMatrix(ctx), cx, cy, w: size, h: size, rot: rotationDeg });
   }
   ctx.save();
   ctx.translate(cx, cy);

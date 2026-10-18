@@ -1,7 +1,7 @@
 import { cx, pick, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { fillBg, paperGrain } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, trackElement } from '../../motifs/draw';
 import { fontStr } from '../../fonts';
 import { mix } from '../../palettes';
 import { motifList, ornament, softInk, spreadCompanion, textMetrics } from './common';
@@ -32,6 +32,7 @@ export function renderGrosseZahl(rc: RC): void {
   const numX = landscape ? box.x + m.w / 2 + box.w * 0.02 : cx(box);
   const numBase = landscape ? box.y + (box.h + m.asc) / 2 : box.y + box.h * 0.06 + m.asc;
 
+  trackElement(ctx, 'obj', 'zahl', 'Große Zahl', { x: numX - m.w / 2, y: numBase - m.asc, w: m.w, h: m.asc + Math.max(0, m.desc) }, () => {
   ctx.save();
   ctx.font = fontStr(spec, size);
   ctx.textAlign = 'center';
@@ -47,6 +48,7 @@ export function renderGrosseZahl(rc: RC): void {
     ctx.fillText(num, numX, numBase);
   }
   ctx.restore();
+  });
 
   // Text-Spalte
   const tx = landscape ? box.x + m.w * 0.62 + box.w * 0.02 : cx(box);
@@ -60,7 +62,8 @@ export function renderGrosseZahl(rc: RC): void {
   const capsSize = u * 3.2;
   const tagY = titleBase - mt.asc - u * 5;
   if (landscape) {
-    drawText(ctx, info.day ? 'Tag' : '', tx + u * 0.5, tagY, F.caps, capsSize, { color: c.ink });
+    trackElement(ctx, 'obj', 'tag', '„TAG“ mit Linie', { x: tx, y: tagY - capsSize * 1.1, w: Math.min(tw, u * 60), h: capsSize * 1.5 }, () => {
+    drawText(ctx, info.day ? 'Tag' : '', tx + u * 0.5, tagY, F.caps, capsSize, { key: 'tag', color: c.ink });
     ctx.save();
     ctx.strokeStyle = c.ink;
     ctx.lineWidth = u * 0.22;
@@ -70,22 +73,23 @@ export function renderGrosseZahl(rc: RC): void {
     ctx.lineTo(tx + Math.min(tw, u * 60), tagY - capsSize * 0.36);
     ctx.stroke();
     ctx.restore();
+    });
   } else {
     ruledText(ctx, info.day ? 'Tag' : '', tx, tagY, F.caps, capsSize, { color: c.ink, lineLen: u * 10, gap: u * 2.4, lw: u * 0.22 });
   }
 
-  drawText(ctx, info.title, tx, titleBase, F.script, titleSize, { align, color: c.ink, stroke: { color: c.bg, width: titleSize * 0.06 } });
+  drawText(ctx, info.title, tx, titleBase, F.script, titleSize, { key: 'titel', align, color: c.ink, stroke: { color: c.bg, width: titleSize * 0.06 } });
   let y = titleBase + mt.desc + u * 4;
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, F.italic, u * 4.8, tw);
     const ms = textMetrics(ctx, info.subtitle, F.italic, ss);
     y += ms.asc;
-    drawText(ctx, info.subtitle, tx + (landscape ? u * 0.5 : 0), y, F.italic, ss, { align, color: softInk(rc, 0.12) });
+    drawText(ctx, info.subtitle, tx + (landscape ? u * 0.5 : 0), y, F.italic, ss, { key: 'untertitel', align, color: softInk(rc, 0.12) });
     y += ms.desc + u * 4;
   }
   if (landscape) ornament(ctx, tx + u * 8.5, y, u * 16, mix(c.a1, c.ink, 0.2), u * 0.22, 'diamond');
   else ornament(ctx, tx, y, u * 16, mix(c.a1, c.ink, 0.2), u * 0.22, 'diamond');
-  if (info.coords) drawText(ctx, info.coords, landscape ? tx + u * 0.5 : tx, y + u * 6, F.caps, u * 2.1, { align, color: softInk(rc, 0.35), tracking: 0.25 });
+  if (info.coords) drawText(ctx, info.coords, landscape ? tx + u * 0.5 : tx, y + u * 6, F.caps, u * 2.1, { key: 'koordinaten', align, color: softInk(rc, 0.35), tracking: 0.25 });
 
   // Motive
   const msize = landscape ? Math.min(box.h * 0.3, box.w * 0.22) : box.h * 0.2;

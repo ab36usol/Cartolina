@@ -1,7 +1,7 @@
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain, watercolor } from '../texture';
-import { drawMotif, occupyRect } from '../../motifs/draw';
+import { drawMotif, occupyRect, trackElement } from '../../motifs/draw';
 import { MOTIF_MAP } from '../../motifs/library';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
@@ -85,14 +85,15 @@ export function renderSkizzenbuch(rc: RC): void {
   const ty = landscape ? box.y + box.h * 0.42 : box.y + box.h * 0.78;
   const tw = landscape ? box.w * 0.44 : box.w * 0.9;
   const rot = rnd(r, -4, -1.5) * (Math.PI / 180);
+  trackElement(ctx, 'obj', 'titel', 'Titel (handschriftlich)', { x: tx - tw / 2, y: ty - u * 17, w: tw, h: u * 29 + box.h * (landscape ? 0.18 : 0.12) }, () => {
   ctx.save();
   ctx.translate(tx, ty);
   ctx.rotate(rot);
   const dayLine = [info.day ? `Tag ${info.day}` : '', info.date].filter(Boolean).join(' · ');
-  drawText(ctx, dayLine, 0, -u * 13, HAND, u * 6, { align: 'center', color: c.a4 });
+  drawText(ctx, dayLine, 0, -u * 13, HAND, u * 6, { key: 'tag', align: 'center', color: c.a4 });
   const ts = fitSize(ctx, info.title, HAND, landscape ? box.h * 0.22 : box.h * 0.13, tw);
   const mt = textMetrics(ctx, info.title, HAND, ts);
-  drawText(ctx, info.title, 0, mt.asc * 0.55, HAND, ts, { align: 'center', color: c.ink });
+  drawText(ctx, info.title, 0, mt.asc * 0.55, HAND, ts, { key: 'titel', align: 'center', color: c.ink });
   // Unterstreichung (Pinselstrich)
   const uw = Math.min(mt.w, tw) * 0.9;
   ctx.strokeStyle = rgba(c.a1, 0.75);
@@ -104,9 +105,10 @@ export function renderSkizzenbuch(rc: RC): void {
   ctx.stroke();
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, HAND_LIGHT, u * 6.2, tw);
-    drawText(ctx, info.subtitle, 0, mt.asc * 0.55 + mt.desc + u * 9, HAND_LIGHT, ss, { align: 'center', color: rgba(c.ink, 0.85) });
+    drawText(ctx, info.subtitle, 0, mt.asc * 0.55 + mt.desc + u * 9, HAND_LIGHT, ss, { key: 'untertitel', align: 'center', color: rgba(c.ink, 0.85) });
   }
   ctx.restore();
+  });
 
   // Mini-Karte als eingeklebtes Kärtchen
   if (info.rows[0]?.showMap !== false && hasCoords(rc)) {
@@ -115,6 +117,7 @@ export function renderSkizzenbuch(rc: RC): void {
     const cxp = landscape ? box.x + box.w - cw * 0.55 : box.x + cw * 0.6;
     const cyp = landscape ? box.y + box.h - ch * 0.62 : box.y + ch * 0.62;
     const crot = rnd(r, 3, 7) * (landscape ? 1 : -1);
+    trackElement(ctx, 'obj', 'karte', 'Kartenkärtchen', { x: cxp - cw / 2, y: cyp - ch / 2, w: cw, h: ch }, () => {
     ctx.save();
     ctx.translate(cxp, cyp);
     ctx.rotate((crot * Math.PI) / 180);
@@ -125,9 +128,10 @@ export function renderSkizzenbuch(rc: RC): void {
     ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
     const inner: Box = { x: -cw / 2 + u * 1.2, y: -ch / 2 + u * 1.2, w: cw - u * 2.4, h: ch - u * 2.4 };
     const { route, doneUntil, current } = routeFor(rc);
-    drawMap(rc, { box: inner, zoom: info.rows[0].mapZoom, route, doneUntil, current, style: 'sketch', frame: 'none', showLabels: true, pinColor: c.a4 });
+    drawMap(rc, { box: inner, zoom: info.rows[0].mapZoom, route, doneUntil, current, style: 'sketch', frame: 'none', showLabels: true, pinColor: c.a4, noGroup: true });
     tape(ctx, 0, -ch / 2, cw * 0.38, u * 3.4, rgba(c.a2, 0.55), -3);
     ctx.restore();
+    });
   } else {
     tape(ctx, mx - ms * 0.42, my - ms * 0.48, ms * 0.3, u * 3.4, rgba(c.a2, 0.5), -28);
     tape(ctx, mx + ms * 0.44, my - ms * 0.46, ms * 0.3, u * 3.4, rgba(c.a3, 0.45), 32);

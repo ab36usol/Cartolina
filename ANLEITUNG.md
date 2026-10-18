@@ -47,24 +47,34 @@ Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
 | **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
 | **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |
 
-### Motive von Hand anordnen (Drag & Drop)
+### Elemente von Hand anordnen (Drag & Drop)
 
-Die zufällige Anordnung ist nur der Ausgangspunkt. In der **Vorschau rechts** kannst du jedes Motiv selbst platzieren:
+Die zufällige Anordnung ist nur der Ausgangspunkt. In der **Vorschau rechts** kannst du fast alles auf der Seite selbst platzieren, **verkleinern/vergrößern und drehen**:
+
+- Motive und Begleitmotive
+- Titel, Untertitel, „TAG 3“ samt Linien, Koordinaten und andere Texte
+- Ortsschild, Wegweiser, Kilometerstein, Briefmarke, Poststempel, Reisepass-Stempel
+- Akte, Stempel „STRENG GEHEIM“, Polaroid
+- große Tageszahl, Karten, Legende, Ornamente
 
 | Aktion | Wirkung |
 |---|---|
-| Motiv **anklicken und ziehen** | verschieben |
+| Element **anklicken und ziehen** | verschieben |
 | an einer **Ecke** des blauen Rahmens ziehen | Größe ändern |
-| **Mausrad** über einem Motiv | Größe ändern |
+| **Mausrad** über einem Element | Größe ändern |
+| am **runden Anfasser** über dem Rahmen ziehen | drehen (mit ⇧ in 15°-Schritten) |
+| Taste **R** / **⇧ + R** | um 5° drehen |
 | **Pfeiltasten** (mit ⇧ in größeren Schritten) | fein verschieben |
-| **Entf** | ausblenden (unter „Motive anordnen“ wieder einblendbar) |
-| **Doppelklick** | dieses Motiv zurücksetzen |
+| **Entf** | ausblenden (unter „Elemente anordnen“ wieder einblendbar) |
+| **Doppelklick** | dieses Element zurücksetzen |
 | **Strg + Z** | letzten Schritt rückgängig machen |
 
-Im Detailbereich unter **„Motive anordnen“** findest du einen Größen-Schieber für das ausgewählte Motiv und den Knopf **„Alle Anpassungen zurücksetzen“**.
+Liegen Elemente übereinander, wird beim Klicken das **kleinste** gewählt. Ein Motiv auf der Akte greifst du also direkt, die Akte selbst an einer freien Stelle.
+
+Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Größe** und **Drehung** des gewählten Elements sowie **„Alle Anpassungen zurücksetzen“**.
 
 - Deine Anpassungen werden gespeichert und erscheinen genauso im Export.
-- Sie passen sich an, wenn du das Seitenformat wechselst.
+- Titel und Texte behalten ihre Anpassung auch dann, wenn du den Text in der Tabelle änderst.
 - **„Neu würfeln“** oder ein **anderes Layout** setzen die Anpassungen dieser Seite zurück. Vorher fragt die App nach.
 
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.

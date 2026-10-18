@@ -1,7 +1,7 @@
 import type { Box, RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, trackElement } from '../../motifs/draw';
 import { MOTIF_MAP } from '../../motifs/library';
 import { mix, rgba } from '../../palettes';
 import { drawMap } from '../map';
@@ -43,13 +43,14 @@ export function renderOverview(rc: RC): void {
   const ts = fitSize(ctx, ov.title, F.script, titleBox.h * 0.62, titleBox.w);
   const mt = textMetrics(ctx, ov.title, F.script, ts);
   const tb = titleBox.y + titleBox.h * 0.12 + mt.asc;
-  drawText(ctx, ov.title, tcx, tb, F.script, ts, { align: 'center', color: c.ink });
-  if (ov.subtitle) drawText(ctx, ov.subtitle, tcx, tb + mt.desc + u * 5, F.caps, u * 2.6, { align: 'center', color: softInk(rc, 0.2), maxW: titleBox.w });
+  drawText(ctx, ov.title, tcx, tb, F.script, ts, { key: 'titel', align: 'center', color: c.ink });
+  if (ov.subtitle) drawText(ctx, ov.subtitle, tcx, tb + mt.desc + u * 5, F.caps, u * 2.6, { key: 'untertitel', align: 'center', color: softInk(rc, 0.2), maxW: titleBox.w });
   ornament(ctx, tcx, tb + mt.desc + u * 9.5, u * 18, mix(c.a1, c.ink, 0.2), u * 0.22, 'leaf');
 
   // Karte
+  trackElement(ctx, 'obj', 'karte', 'Karte mit Stationen', mapBox, () => {
   const proj = drawMap(rc, {
-    box: mapBox, zoom: ov.mapZoom, route: stations, frame: 'rect', showLabels: true, showFuture: false,
+    box: mapBox, zoom: ov.mapZoom, route: stations, frame: 'rect', showLabels: true, showFuture: false, noGroup: true,
   });
 
   // Nummern + Motive mit einfacher Kollisionsvermeidung
@@ -106,8 +107,10 @@ export function renderOverview(rc: RC): void {
   for (const { r, p } of pts) numberBadge(ctx, p[0], p[1], R, String(r.day), c.a4, mix(c.bg, '#ffffff', 0.7), c.ink, u);
   ctx.restore();
 
+  });
+
   // Legende
-  drawLegend(rc, legendBox, rows, landscape);
+  trackElement(ctx, 'obj', 'legende', 'Legende', legendBox, () => drawLegend(rc, legendBox, rows, landscape));
 }
 
 function drawLegend(rc: RC, b: Box, rows: Row[], landscape: boolean): void {

@@ -25,7 +25,11 @@ export interface MotifEdit {
   dx: number;
   dy: number;
   s: number;
+  /** Drehung in Grad */
+  r?: number;
   hidden?: boolean;
+  /** Anzeigename (für ausgeblendete Elemente) */
+  label?: string;
 }
 
 export interface Row {

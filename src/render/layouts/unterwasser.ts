@@ -106,12 +106,12 @@ export function renderUnterwasser(rc: RC): void {
   const light = mix(c.ink, '#ffffff', 0.3);
   const glow = { color: rgba(c.a2, 0.65), blur: u * 2 * rc.pxPerMm };
   ruledText(ctx, info.day ? `Tag ${info.day}` : '', tx, base - mt.asc - u * 5, F.caps, u * 3.2, { color: light, lineLen: u * 9, gap: u * 2.4, lw: u * 0.22 });
-  drawText(ctx, info.title, tx, base, F.script, ts, { align: 'center', color: light, shadow: glow });
+  drawText(ctx, info.title, tx, base, F.script, ts, { key: 'titel', align: 'center', color: light, shadow: glow });
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, F.italic, u * 5, tw);
-    drawText(ctx, info.subtitle, tx, base + mt.desc + u * 7, F.italic, ss, { align: 'center', color: rgba(light, 0.9) });
+    drawText(ctx, info.subtitle, tx, base + mt.desc + u * 7, F.italic, ss, { key: 'untertitel', align: 'center', color: rgba(light, 0.9) });
   }
-  if (info.coords) drawText(ctx, info.coords, tx, base + mt.desc + u * 14, F.caps, u * 2.1, { align: 'center', color: softInk(rc, 0.3), tracking: 0.25 });
+  if (info.coords) drawText(ctx, info.coords, tx, base + mt.desc + u * 14, F.caps, u * 2.1, { key: 'koordinaten', align: 'center', color: softInk(rc, 0.3), tracking: 0.25 });
   spreadCompanion(rc, { style: { colors: c }, mapStyle: 'dark' });
 }
 

@@ -61,7 +61,7 @@ export function renderFotoBanner(rc: RC): void {
   else base = textBox.y + textBox.h - u * (info.subtitle ? 12 : 4) - mt.desc;
   const capsY = base - mt.asc - u * 4.5;
   const day = info.day ? `Tag ${info.day}` : '';
-  drawText(ctx, day, tx, capsY, F.caps, u * 3.2, { align, color: light, shadow });
+  drawText(ctx, day, tx, capsY, F.caps, u * 3.2, { key: 'tag', align, color: light, shadow });
   if (align === 'left' && day) {
     const dw = textMetrics(ctx, day, F.caps, u * 3.2).w * (1 + (F.caps.tracking ?? 0) * 0.8);
     ctx.strokeStyle = light;
@@ -71,13 +71,13 @@ export function renderFotoBanner(rc: RC): void {
     ctx.lineTo(tx + dw + u * 18, capsY - u * 1.1);
     ctx.stroke();
   }
-  drawText(ctx, info.title, tx, base, titleSpec, ts, { align, color: light, shadow });
+  drawText(ctx, info.title, tx, base, titleSpec, ts, { key: 'titel', align, color: light, shadow });
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, F.italic, u * 5, tw);
-    drawText(ctx, info.subtitle, tx + (align === 'left' ? u * 0.4 : 0), base + mt.desc + u * 7, F.italic, ss, { align, color: light, shadow });
+    drawText(ctx, info.subtitle, tx + (align === 'left' ? u * 0.4 : 0), base + mt.desc + u * 7, F.italic, ss, { key: 'untertitel', align, color: light, shadow });
   }
   if (info.coords) {
-    drawText(ctx, info.coords, textBox.x + textBox.w, textBox.y + u * 2.5, F.caps, u * 2, { align: 'right', color: rgba(light, 0.85), tracking: 0.25, shadow });
+    drawText(ctx, info.coords, textBox.x + textBox.w, textBox.y + u * 2.5, F.caps, u * 2, { key: 'koordinaten', align: 'right', color: rgba(light, 0.85), tracking: 0.25, shadow });
   }
   // kleines Motiv als Signet
   if (!rc.photo) return;

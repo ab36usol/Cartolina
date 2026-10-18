@@ -7,7 +7,7 @@ import { FONT_SETS, type FontSetId } from '../fonts';
 import { FORMAT_PRESETS, geometry, pixelSize } from '../formats';
 import { drawGuides, editsFor, motifUnit, renderPage } from '../render/page';
 import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
-import { drawMotif, type Placement } from '../motifs/draw';
+import { drawMotif, placementCorners, type Placement } from '../motifs/draw';
 import { renderAllZip, renderPageFile, type FileType } from '../export/exporter';
 import { downloadBlob } from '../export/binary';
 import { blobToDataUrl, blobToImage, dataUrlToBlob, deletePhoto, loadPhotoBlob, paletteFromImage, prepareFile, savePhoto } from '../photos';
@@ -42,7 +42,7 @@ export class App {
   private pxPerMm = 1;
   private selKey: string | null = null;
   private hoverKey: string | null = null;
-  private drag: null | { mode: 'move' | 'resize'; key: string; start: { x: number; y: number }; startEdit: MotifEdit; center: { x: number; y: number }; m: DOMMatrix; moved: boolean } = null;
+  private drag: null | { mode: 'move' | 'resize' | 'rotate'; key: string; start: { x: number; y: number }; startEdit: MotifEdit; center: { x: number; y: number }; m: DOMMatrix; moved: boolean } = null;
   private undo: { target: Record<string, MotifEdit>; snap: string }[] = [];
   private wheelTimer = 0;
   private thumbCache = new Map<string, string>();
@@ -236,6 +236,15 @@ export class App {
         ed.dx += loc.x;
         ed.dy += loc.y;
         this.editsChanged(false);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        const t = this.editsTarget();
+        if (!t) return;
+        if (!e.repeat) this.pushUndo(t);
+        const ed = this.editOf(this.selKey, true)!;
+        ed.r = ((ed.r ?? 0) + (e.shiftKey ? -5 : 5) + 540) % 360 - 180;
+        this.editsChanged(false);
+        this.drawOverlay();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         this.setHidden(this.selKey, true);
@@ -447,7 +456,7 @@ export class App {
   private confirmResetEdits(): boolean {
     const t = this.editsTarget();
     if (!t || !Object.keys(t).length) return true;
-    if (!confirm('Auf dieser Seite hast du Motive von Hand verschoben. Bei einer neuen Variante bzw. einem anderen Layout werden diese Anpassungen zurückgesetzt. Fortfahren?')) return false;
+    if (!confirm('Auf dieser Seite hast du Elemente von Hand verschoben. Bei einer neuen Variante bzw. einem anderen Layout werden diese Anpassungen zurückgesetzt. Fortfahren?')) return false;
     this.pushUndo(t);
     for (const k of Object.keys(t)) delete t[k];
     this.selKey = null;
@@ -732,7 +741,7 @@ export class App {
       `${f.spread ? 'Doppelseite ' : ''}${(g.trimW / 10).toLocaleString('de-DE')} × ${(g.trimH / 10).toLocaleString('de-DE')} cm` +
       ` + ${f.bleedMm.toLocaleString('de-DE')} mm Beschnitt · Export: ${px.w} × ${px.h} px bei 300 dpi` +
       (this.showGuides ? ' · rot gestrichelt = Schnittkante, blau = Sicherheitsabstand' : '') +
-      (this.placements.length ? ' · Motive mit der Maus verschieben' : '');
+      (this.placements.length ? ' · Elemente mit der Maus verschieben, skalieren, drehen' : '');
     this.drawOverlay();
     void pw; void ph;
   }
@@ -769,7 +778,7 @@ export class App {
     const t = this.editsTarget();
     if (t) {
       for (const [k, e] of Object.entries(t)) {
-        if (!e.hidden && Math.abs(e.dx) < 1e-6 && Math.abs(e.dy) < 1e-6 && Math.abs(e.s - 1) < 1e-6) delete t[k];
+        if (!e.hidden && Math.abs(e.dx) < 1e-6 && Math.abs(e.dy) < 1e-6 && Math.abs(e.s - 1) < 1e-6 && Math.abs(e.r ?? 0) < 0.01) delete t[k];
       }
     }
     this.changed(full ? { inspector: true } : {});
@@ -780,11 +789,13 @@ export class App {
     if (!t) return;
     this.pushUndo(t);
     const e = this.editOf(key, true)!;
-    if (hidden) e.hidden = true;
-    else delete e.hidden;
+    if (hidden) {
+      e.hidden = true;
+      e.label = this.placements.find((p) => p.key === key)?.label ?? e.label;
+    } else delete e.hidden;
     if (hidden && this.selKey === key) this.selKey = null;
     this.editsChanged(true);
-    if (hidden) toast('Motiv ausgeblendet – im Detailbereich wieder einblendbar (oder Strg+Z).');
+    if (hidden) toast('Ausgeblendet – im Detailbereich wieder einblendbar (oder Strg+Z).');
   }
 
   private resetEdit(key: string): void {
@@ -805,8 +816,18 @@ export class App {
   }
 
   private corners(pl: Placement): DOMPoint[] {
-    const h2 = pl.size / 2, a = (pl.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-    return [[-h2, -h2], [h2, -h2], [h2, h2], [-h2, h2]].map(([x, y]) => pl.m.transformPoint(new DOMPoint(pl.cx + x * c - y * s, pl.cy + x * s + y * c)));
+    return placementCorners(pl);
+  }
+
+  /** Dreh-Anfasser: kurz oberhalb der oberen Kante (in Seiten-mm). */
+  private rotHandle(pl: Placement): { x: number; y: number; top: { x: number; y: number } } {
+    const cs = placementCorners(pl);
+    const top = { x: (cs[0].x + cs[1].x) / 2, y: (cs[0].y + cs[1].y) / 2 };
+    const c = pl.m.transformPoint(new DOMPoint(pl.cx, pl.cy));
+    const dx = top.x - c.x, dy = top.y - c.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const off = (26 * (window.devicePixelRatio || 1)) / this.pxPerMm;
+    return { x: top.x + (dx / len) * off, y: top.y + (dy / len) * off, top };
   }
 
   private inside(pl: Placement, p: { x: number; y: number }): boolean {
@@ -814,17 +835,27 @@ export class App {
     const a = (-pl.rot * Math.PI) / 180;
     const dx = q.x - pl.cx, dy = q.y - pl.cy;
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
-    return Math.abs(lx) <= pl.size * 0.46 && Math.abs(ly) <= pl.size * 0.46;
+    const mx = pl.kind === 'motif' ? pl.w * 0.46 : pl.w / 2 + 0.8;
+    const my = pl.kind === 'motif' ? pl.h * 0.46 : pl.h / 2 + 0.8;
+    return Math.abs(lx) <= mx && Math.abs(ly) <= my;
   }
 
-  private hit(p: { x: number; y: number }): { pl: Placement; mode: 'move' | 'resize' } | null {
+  private hit(p: { x: number; y: number }): { pl: Placement; mode: 'move' | 'resize' | 'rotate' } | null {
     const handleMm = (9 * (window.devicePixelRatio || 1)) / this.pxPerMm;
     const sel = this.placements.find((x) => x.key === this.selKey);
-    if (sel) for (const c of this.corners(sel)) if (Math.hypot(c.x - p.x, c.y - p.y) <= handleMm) return { pl: sel, mode: 'resize' };
-    // ausgewähltes Motiv hat Vorrang (z. B. wenn es hinter einem anderen liegt)
-    if (sel && this.inside(sel, p)) return { pl: sel, mode: 'move' };
-    for (let i = this.placements.length - 1; i >= 0; i--) if (this.inside(this.placements[i], p)) return { pl: this.placements[i], mode: 'move' };
-    return null;
+    if (sel) {
+      const rh = this.rotHandle(sel);
+      if (Math.hypot(rh.x - p.x, rh.y - p.y) <= handleMm * 1.1) return { pl: sel, mode: 'rotate' };
+      for (const c of this.corners(sel)) if (Math.hypot(c.x - p.x, c.y - p.y) <= handleMm) return { pl: sel, mode: 'resize' };
+    }
+    // Das kleinste Element unter der Maus gewinnt (bei gleicher Größe das oberste) –
+    // so lassen sich Motive/Texte auf großen Flächen (Akte, Karte, Schild) gezielt greifen.
+    let best: Placement | null = null;
+    for (const pl of this.placements) {
+      if (!this.inside(pl, p)) continue;
+      if (!best || pl.w * pl.h <= best.w * best.h * 1.02) best = pl;
+    }
+    return best ? { pl: best, mode: 'move' } : null;
   }
 
   private bindOverlay(): void {
@@ -860,7 +891,7 @@ export class App {
       if (!d) {
         const hit = this.hit(p);
         const key = hit?.pl.key ?? null;
-        ov.style.cursor = hit ? (hit.mode === 'resize' ? 'nwse-resize' : 'move') : 'default';
+        ov.style.cursor = hit ? (hit.mode === 'resize' ? 'nwse-resize' : hit.mode === 'rotate' ? 'grab' : 'move') : 'default';
         if (key !== this.hoverKey) {
           this.hoverKey = key;
           this.drawOverlay();
@@ -873,10 +904,18 @@ export class App {
         const unit = motifUnit(this.project);
         ed.dx = d.startEdit.dx + loc.x / unit;
         ed.dy = d.startEdit.dy + loc.y / unit;
-      } else {
+      } else if (d.mode === 'resize') {
         const r0 = Math.hypot(d.start.x - d.center.x, d.start.y - d.center.y) || 1;
         const r1 = Math.hypot(p.x - d.center.x, p.y - d.center.y);
         ed.s = Math.max(0.15, Math.min(6, d.startEdit.s * (r1 / r0)));
+      } else {
+        const a0 = Math.atan2(d.start.y - d.center.y, d.start.x - d.center.x);
+        const a1 = Math.atan2(p.y - d.center.y, p.x - d.center.x);
+        let r = (d.startEdit.r ?? 0) + ((a1 - a0) * 180) / Math.PI;
+        r = ((((r + 180) % 360) + 360) % 360) - 180;
+        if (e.shiftKey) r = Math.round(r / 15) * 15;
+        ed.r = Math.abs(r) < 0.5 ? 0 : r;
+        ov.style.cursor = 'grabbing';
       }
       d.moved = true;
       this.requestPreview();
@@ -904,7 +943,7 @@ export class App {
       const hit = this.hit(this.eventMm(e));
       if (hit) {
         this.resetEdit(hit.pl.key);
-        toast('Motiv auf Ausgangsposition zurückgesetzt.');
+        toast('Auf Ausgangsposition zurückgesetzt.');
       }
     });
     ov.addEventListener('wheel', (e) => {
@@ -957,12 +996,30 @@ export class App {
         g.strokeRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
       }
       const ed = this.editsTarget()?.[pl.key];
-      const label = `${MOTIF_MAP[pl.id]?.name ?? pl.id} · ${Math.round((ed?.s ?? 1) * 100)} %`;
+      const rh = this.rotHandle(pl);
+      const [hx, hy] = toPx(new DOMPoint(rh.x, rh.y));
+      const [tx, ty] = toPx(new DOMPoint(rh.top.x, rh.top.y));
+      g.strokeStyle = '#2f6f8f';
+      g.lineWidth = 1.5 * dpr;
+      g.beginPath();
+      g.moveTo(tx, ty);
+      g.lineTo(hx, hy);
+      g.stroke();
+      g.beginPath();
+      g.arc(hx, hy, 7 * dpr, 0, Math.PI * 2);
+      g.fillStyle = '#ffffff';
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(hx, hy, 3.6 * dpr, -Math.PI * 0.9, Math.PI * 0.55);
+      g.stroke();
+      const rot = Math.round(ed?.r ?? 0);
+      const label = `${pl.label} · ${Math.round((ed?.s ?? 1) * 100)} %${rot ? ` · ${rot}°` : ''}`;
       const top = cs.reduce((a, c) => (c[1] < a[1] ? c : a));
       g.font = `${12 * dpr}px "Segoe UI", sans-serif`;
       const w = g.measureText(label).width + 12 * dpr;
       const lx = Math.min(Math.max(0, top[0] - w / 2), ov.width - w);
-      const ly = top[1] - 28 * dpr < 0 ? Math.max(...cs.map((c) => c[1])) + 8 * dpr : top[1] - 28 * dpr;
+      const ly = Math.max(...cs.map((c) => c[1])) + 8 * dpr + 20 * dpr > ov.height ? Math.max(0, top[1] - 28 * dpr) : Math.max(...cs.map((c) => c[1])) + 8 * dpr;
       g.fillStyle = '#2f6f8f';
       g.fillRect(lx, ly, w, 20 * dpr);
       g.fillStyle = '#fff';
@@ -983,15 +1040,18 @@ export class App {
     const sel = selKey ? this.placements.find((p) => p.key === selKey) : null;
     const selEdit = selKey ? t[selKey] : undefined;
     const nameOf = (key: string) => {
+      const pl = this.placements.find((p) => p.key === key);
       const [id, n] = key.split('#');
+      const base = pl?.label ?? t[key]?.label ?? MOTIF_MAP[id]?.name ?? id;
       const many = this.placements.filter((p) => p.id === id).length > 1 || +n > 0;
-      return (MOTIF_MAP[id]?.name ?? id) + (many ? ` (${+n + 1})` : '');
+      return base + (many && pl?.kind === 'motif' ? ` (${+n + 1})` : '');
     };
     const pct = h('span', { class: 'pct' }, `${Math.round((selEdit?.s ?? 1) * 100)} %`);
-    return section('Motive anordnen',
-      h('p', { class: 'muted' }, 'In der Vorschau rechts: ', h('b', {}, 'ziehen'), ' = verschieben, ', h('b', {}, 'Ecken ziehen'), ' oder ', h('b', {}, 'Mausrad'),
-        ' = Größe, ', h('b', {}, 'Doppelklick'), ' = zurücksetzen, ', h('kbd', {}, 'Entf'), ' = ausblenden, Pfeiltasten = fein schieben (mit ', h('kbd', {}, '⇧'), ' gröber), ',
-        h('kbd', {}, 'Strg'), '+', h('kbd', {}, 'Z'), ' = rückgängig.'),
+    const deg = h('span', { class: 'pct' }, `${Math.round(selEdit?.r ?? 0)}°`);
+    return section('Elemente anordnen',
+      h('p', { class: 'muted' }, 'Motive, Texte, Schilder, Stempel, Karten … in der Vorschau rechts: ', h('b', {}, 'ziehen'), ' = verschieben, ', h('b', {}, 'Ecken'), ' oder ', h('b', {}, 'Mausrad'),
+        ' = Größe, ', h('b', {}, 'runder Anfasser'), ' oder ', h('kbd', {}, 'R'), ' = drehen (mit ', h('kbd', {}, '⇧'), ' in 15°-Schritten), ', h('b', {}, 'Doppelklick'), ' = zurücksetzen, ',
+        h('kbd', {}, 'Entf'), ' = ausblenden, Pfeiltasten = fein schieben, ', h('kbd', {}, 'Strg'), '+', h('kbd', {}, 'Z'), ' = rückgängig.'),
       sel
         ? h('div', { class: 'arrange-sel' },
             h('b', {}, nameOf(sel.key)),
@@ -1007,10 +1067,22 @@ export class App {
                 },
               }),
               pct),
+            h('label', {}, 'Drehung ',
+              h('input', {
+                type: 'range', min: -180, max: 180, step: 1, value: Math.round(selEdit?.r ?? 0),
+                onpointerdown: () => this.pushUndo(t),
+                oninput: (e: Event) => {
+                  const v = +(e.target as HTMLInputElement).value;
+                  this.editOf(sel.key, true)!.r = v;
+                  deg.textContent = `${v}°`;
+                  this.editsChanged(false);
+                },
+              }),
+              deg),
             h('button', { onclick: () => this.resetEdit(sel.key), disabled: !selEdit }, 'Zurücksetzen'),
             h('button', { onclick: () => this.setHidden(sel.key, true) }, 'Ausblenden'),
           )
-        : h('p', { class: 'muted' }, 'Kein Motiv ausgewählt – klicke in der Vorschau auf ein Motiv.'),
+        : h('p', { class: 'muted' }, 'Nichts ausgewählt – klicke in der Vorschau auf ein Motiv, einen Text oder ein Schild.'),
       hidden.length
         ? h('div', { class: 'row-actions' }, h('span', { class: 'muted' }, 'Ausgeblendet:'),
             hidden.map(([k]) => h('button', { onclick: () => this.setHidden(k, false), title: 'Wieder einblenden' }, '👁 ' + nameOf(k))))
@@ -1023,7 +1095,7 @@ export class App {
             for (const k of Object.keys(t)) delete t[k];
             this.selKey = null;
             this.editsChanged(true);
-            toast('Alle Motive wieder an ihrer Ausgangsposition.');
+            toast('Alle Elemente wieder an ihrer Ausgangsposition.');
           },
         }, `Alle Anpassungen zurücksetzen${edited.length ? ` (${edited.length})` : ''}`),
       ),

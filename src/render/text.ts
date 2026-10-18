@@ -1,5 +1,5 @@
 import { fontStr, type FontSpec } from '../fonts';
-import { occupyRect } from '../motifs/draw';
+import { trackElement } from '../motifs/draw';
 
 export interface TextOpts {
   align?: 'left' | 'center' | 'right';
@@ -12,6 +12,8 @@ export interface TextOpts {
   stroke?: { color: string; width: number };
   shadow?: { color: string; blur: number; dx?: number; dy?: number };
   upper?: boolean;
+  /** Feste Kennung für Drag & Drop (z. B. 'titel'), damit Anpassungen auch bei geändertem Text bleiben */
+  key?: string;
 }
 
 function prep(text: string, spec: FontSpec, o: TextOpts): string {
@@ -37,7 +39,7 @@ export function fitSize(ctx: CanvasRenderingContext2D, text: string, spec: FontS
   return maxSize * (maxW / w);
 }
 
-/** Zeichnet Text (optional gesperrt) und liefert Breite und tatsächliche Größe. */
+/** Zeichnet Text (optional gesperrt) und liefert Breite und tatsächliche Größe. Jeder Text ist in der Vorschau verschiebbar. */
 export function drawText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -50,50 +52,54 @@ export function drawText(
   if (!text) return { w: 0, size };
   if (o.maxW) size = fitSize(ctx, text, spec, size, o.maxW, o);
   const t = prep(text, spec, o);
-  ctx.save();
-  ctx.font = fontStr(spec, size);
-  ctx.textBaseline = o.baseline ?? 'alphabetic';
-  if (o.color) ctx.fillStyle = o.color;
-  if (o.shadow) {
-    ctx.shadowColor = o.shadow.color;
-    ctx.shadowBlur = o.shadow.blur;
-    ctx.shadowOffsetX = o.shadow.dx ?? 0;
-    ctx.shadowOffsetY = o.shadow.dy ?? 0;
-  }
   const tr = (o.tracking ?? spec.tracking ?? 0) * size * (spec.scale ?? 1);
   const align = o.align ?? 'left';
-  if (!tr) {
-    ctx.textAlign = align;
-    if (o.stroke) {
-      ctx.strokeStyle = o.stroke.color;
-      ctx.lineWidth = o.stroke.width;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(t, x, y);
-    }
-    ctx.fillText(t, x, y);
-    const w = ctx.measureText(t).width;
-    const k = size * (spec.scale ?? 1);
-    occupyRect(ctx, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y - k * 0.82, w, k * 1.1);
-    ctx.restore();
-    return { w, size };
-  }
+  const baseline = o.baseline ?? 'alphabetic';
+  ctx.save();
+  ctx.font = fontStr(spec, size);
   const chars = Array.from(t);
-  const widths = chars.map((ch) => ctx.measureText(ch).width);
-  const total = widths.reduce((a, b) => a + b, 0) + tr * (chars.length - 1);
-  let px = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
-  ctx.textAlign = 'left';
-  chars.forEach((ch, i) => {
-    if (o.stroke) {
-      ctx.strokeStyle = o.stroke.color;
-      ctx.lineWidth = o.stroke.width;
-      ctx.strokeText(ch, px, y);
-    }
-    ctx.fillText(ch, px, y);
-    px += widths[i] + tr;
-  });
-  const k = size * (spec.scale ?? 1);
-  occupyRect(ctx, align === 'center' ? x - total / 2 : align === 'right' ? x - total : x, y - k * 0.82, total, k * 1.1);
+  const widths = tr ? chars.map((ch) => ctx.measureText(ch).width) : [];
+  const total = tr ? widths.reduce((a, b) => a + b, 0) + tr * (chars.length - 1) : ctx.measureText(t).width;
   ctx.restore();
+  const left = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+  const k = size * (spec.scale ?? 1);
+  const top = baseline === 'top' ? y : baseline === 'middle' ? y - k * 0.55 : y - k * 0.82;
+  const label = t.length > 28 ? t.slice(0, 26) + '…' : t;
+  trackElement(ctx, 'text', o.key, `„${label}“`, { x: left, y: top, w: total, h: k * 1.1 }, () => {
+    ctx.save();
+    ctx.font = fontStr(spec, size);
+    ctx.textBaseline = baseline;
+    if (o.color) ctx.fillStyle = o.color;
+    if (o.shadow) {
+      ctx.shadowColor = o.shadow.color;
+      ctx.shadowBlur = o.shadow.blur;
+      ctx.shadowOffsetX = o.shadow.dx ?? 0;
+      ctx.shadowOffsetY = o.shadow.dy ?? 0;
+    }
+    if (!tr) {
+      ctx.textAlign = align;
+      if (o.stroke) {
+        ctx.strokeStyle = o.stroke.color;
+        ctx.lineWidth = o.stroke.width;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(t, x, y);
+      }
+      ctx.fillText(t, x, y);
+    } else {
+      let px = left;
+      ctx.textAlign = 'left';
+      chars.forEach((ch, i) => {
+        if (o.stroke) {
+          ctx.strokeStyle = o.stroke.color;
+          ctx.lineWidth = o.stroke.width;
+          ctx.strokeText(ch, px, y);
+        }
+        ctx.fillText(ch, px, y);
+        px += widths[i] + tr;
+      });
+    }
+    ctx.restore();
+  });
   return { w: total, size };
 }
 
@@ -148,7 +154,7 @@ export function arcText(
   ctx.restore();
 }
 
-/** „—— TAG 3 ——“: Text mittig mit Linien links und rechts. */
+/** „—— TAG 3 ——“: Text mittig mit Linien links und rechts (als eine verschiebbare Gruppe). */
 export function ruledText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -156,34 +162,37 @@ export function ruledText(
   y: number,
   spec: FontSpec,
   size: number,
-  o: { color: string; lineLen: number; gap: number; lw: number; double?: boolean; tracking?: number; align?: 'center' | 'left' },
+  o: { color: string; lineLen: number; gap: number; lw: number; double?: boolean; tracking?: number; align?: 'center' | 'left'; key?: string },
 ): number {
   const w = measure(ctx, text, spec, size, { tracking: o.tracking });
+  if (!text) return 0;
   const left = o.align === 'left' ? x + o.lineLen + o.gap : x - w / 2;
-  drawText(ctx, text, left, y, spec, size, { color: o.color, tracking: o.tracking });
-  const midY = y - size * (spec.scale ?? 1) * 0.36;
-  ctx.save();
-  ctx.strokeStyle = o.color;
-  ctx.lineWidth = o.lw;
-  ctx.lineCap = 'round';
-  const seg = (x1: number, x2: number) => {
-    ctx.beginPath();
-    if (o.double) {
-      ctx.moveTo(x1, midY - o.lw * 1.4);
-      ctx.lineTo(x2, midY - o.lw * 1.4);
-      ctx.moveTo(x1, midY + o.lw * 1.4);
-      ctx.lineTo(x2, midY + o.lw * 1.4);
-    } else {
-      ctx.moveTo(x1, midY);
-      ctx.lineTo(x2, midY);
-    }
-    ctx.stroke();
-  };
-  // Tracking hängt rechts Leerraum an – optisch ausgleichen
-  const tr = (o.tracking ?? spec.tracking ?? 0) * size * (spec.scale ?? 1);
-  seg(left - o.gap - o.lineLen, left - o.gap);
-  seg(left + w + o.gap - tr * 0, left + w + o.gap + o.lineLen);
-  ctx.restore();
+  const k = size * (spec.scale ?? 1);
+  const rect = { x: left - o.gap - o.lineLen, y: y - k * 0.82, w: w + 2 * (o.gap + o.lineLen), h: k * 1.1 };
+  trackElement(ctx, 'obj', o.key ?? 'tag', `„${prep(text, spec, {})}“ mit Linien`, rect, () => {
+    drawText(ctx, text, left, y, spec, size, { color: o.color, tracking: o.tracking });
+    const midY = y - k * 0.36;
+    ctx.save();
+    ctx.strokeStyle = o.color;
+    ctx.lineWidth = o.lw;
+    ctx.lineCap = 'round';
+    const seg = (x1: number, x2: number) => {
+      ctx.beginPath();
+      if (o.double) {
+        ctx.moveTo(x1, midY - o.lw * 1.4);
+        ctx.lineTo(x2, midY - o.lw * 1.4);
+        ctx.moveTo(x1, midY + o.lw * 1.4);
+        ctx.lineTo(x2, midY + o.lw * 1.4);
+      } else {
+        ctx.moveTo(x1, midY);
+        ctx.lineTo(x2, midY);
+      }
+      ctx.stroke();
+    };
+    seg(left - o.gap - o.lineLen, left - o.gap);
+    seg(left + w + o.gap, left + w + o.gap + o.lineLen);
+    ctx.restore();
+  });
   return w;
 }
 

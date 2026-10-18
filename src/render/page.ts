@@ -181,7 +181,7 @@ function placeExtras(rc: RC, layout: string): void {
   if (!extras.length) return;
   const { ctx, u, colors: c } = rc;
   // Größe: wie die vorhandenen Begleitmotive
-  const sizes = st.placed.map((p) => p.size * Math.sqrt(Math.abs(p.m.a * p.m.d - p.m.b * p.m.c))).sort((a, b) => a - b);
+  const sizes = st.placed.filter((p) => p.kind === 'motif').map((p) => p.w * Math.sqrt(Math.abs(p.m.a * p.m.d - p.m.b * p.m.c))).sort((a, b) => a - b);
   const comp = sizes.length > 1 ? sizes[Math.floor((sizes.length - 1) / 2)] : u * 14;
   const s = Math.max(u * 9, Math.min(u * 20, comp));
   const style: MotifStyle =

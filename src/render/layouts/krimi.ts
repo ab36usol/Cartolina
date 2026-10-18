@@ -1,7 +1,7 @@
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, vignette, withLayer } from '../texture';
-import { drawMotif, occupyRect } from '../../motifs/draw';
+import { drawMotif, occupyRect, trackElement } from '../../motifs/draw';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
 import { motifList, spreadCompanion } from './common';
@@ -33,7 +33,7 @@ export function renderKrimi(rc: RC): void {
   const red = c.a1;
 
   // Großes Fragezeichen im Hintergrund
-  drawText(ctx, '?', box.x + box.w * (landscape ? 0.9 : 0.85), box.y + box.h * 0.62, TYPE, box.h * 0.75, { align: 'center', color: rgba(c.ink, 0.05) });
+  drawText(ctx, '?', box.x + box.w * (landscape ? 0.9 : 0.85), box.y + box.h * 0.62, TYPE, box.h * 0.75, { key: 'fragezeichen', align: 'center', color: rgba(c.ink, 0.05) });
 
   // Akte
   const fw = landscape ? box.w * 0.6 : box.w * 0.92;
@@ -41,6 +41,7 @@ export function renderKrimi(rc: RC): void {
   const fx = landscape ? box.x + box.w * 0.06 : box.x + (box.w - fw) / 2;
   const fy = landscape ? box.y + box.h * 0.08 : box.y + box.h * 0.06;
   const frot = rnd(r, -3.5, -1.5);
+  trackElement(ctx, 'obj', 'akte', 'Akte', { x: fx, y: fy - fh * 0.07, w: fw, h: fh * 1.07 }, () => {
   ctx.save();
   ctx.translate(fx + fw / 2, fy + fh / 2);
   ctx.rotate((frot * Math.PI) / 180);
@@ -91,10 +92,10 @@ export function renderKrimi(rc: RC): void {
   ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(pw - m, y); ctx.stroke();
   const ts = fitSize(ctx, info.title, TYPE, ph * 0.13, pw - 2 * m);
   y += ts * 1.05;
-  drawText(ctx, info.title, m, y, TYPE, ts, { color: typeCol });
+  drawText(ctx, info.title, m, y, TYPE, ts, { key: 'titel', color: typeCol });
   if (info.subtitle) {
     y += ts * 0.62;
-    drawText(ctx, info.subtitle, m, y, TYPE, ts * 0.42, { color: red, maxW: pw - 2 * m });
+    drawText(ctx, info.subtitle, m, y, TYPE, ts * 0.42, { key: 'untertitel', color: red, maxW: pw - 2 * m });
   }
   y += small * 2.4;
   const fields: [string, string][] = [
@@ -118,10 +119,12 @@ export function renderKrimi(rc: RC): void {
   paperClip(ctx, pw * 0.82, -ph * 0.03, u * 3.2, ph * 0.16);
   ctx.restore();
 
+  ctx.restore();
+  });
+
   // Stempel STRENG GEHEIM
   const sw = fw * 0.6, sh = fh * 0.12;
   const scx = fw * 0.55, scy = fh * 0.62;
-  ctx.restore();
 
   // Stempel als eigene Ebene (mit Textur) – in Seitenkoordinaten berechnen
   const ang = ((frot - 13) * Math.PI) / 180;
@@ -129,6 +132,7 @@ export function renderKrimi(rc: RC): void {
   const sx = fx + fw / 2 + (scx - fw / 2) * cosF - (scy - fh / 2) * sinF;
   const sy = fy + fh / 2 + (scx - fw / 2) * sinF + (scy - fh / 2) * cosF;
   const lb: Box = { x: sx - sw * 0.65, y: sy - sw * 0.4, w: sw * 1.3, h: sw * 0.8 };
+  trackElement(ctx, 'obj', 'geheim', 'Stempel „STRENG GEHEIM“', { x: sx - sw / 2, y: sy - sw * 0.2, w: sw, h: sw * 0.4 }, () => {
   ctx.save();
   ctx.globalAlpha = 0.9;
   withLayer(rc, lb, (g) => {
@@ -142,6 +146,7 @@ export function renderKrimi(rc: RC): void {
     drawText(g, 'STRENG GEHEIM', 0, sh * 0.2, { family: 'Bebas Neue', weight: 400, tracking: 0.12 }, sh * 0.62, { align: 'center', color: red, maxW: sw * 0.84 });
   }, (cv) => erodeStamp(cv, rc.seed + 11, 1.2));
   ctx.restore();
+  });
 
   // Lupe und Polaroid mit Beweisstück
   const side: Box = landscape
@@ -192,6 +197,7 @@ function paperClip(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 function polaroid(rc: RC, x: number, y: number, w: number, motif: string, rot: number, caption: string): void {
   const { ctx, colors: c, u } = rc;
   const h = w * 1.18;
+  trackElement(ctx, 'obj', 'polaroid', 'Polaroid', { x: x - w / 2, y: y - h / 2, w, h }, () => {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((rot * Math.PI) / 180);
@@ -219,4 +225,5 @@ function polaroid(rc: RC, x: number, y: number, w: number, motif: string, rot: n
   ctx.fillRect(-w * 0.2, -u * 1.6, w * 0.4, u * 3.2);
   ctx.restore();
   ctx.restore();
+  });
 }

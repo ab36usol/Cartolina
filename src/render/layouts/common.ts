@@ -1,6 +1,6 @@
 import type { Box, RC, Rng } from '../core';
 import { pick, rnd } from '../core';
-import { drawMotif, type MotifStyle } from '../../motifs/draw';
+import { drawMotif, type MotifStyle, trackElement } from '../../motifs/draw';
 import { MOTIF_MAP } from '../../motifs/library';
 import { fontStr, type FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
@@ -75,6 +75,10 @@ export function motifCluster(
 export type OrnamentKind = 'diamond' | 'dots' | 'star' | 'wave' | 'leaf' | 'line';
 
 export function ornament(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, color: string, lw: number, kind: OrnamentKind): void {
+  trackElement(ctx, 'obj', 'ornament', 'Ornament', { x: x - w / 2, y: y - w * 0.12, w, h: w * 0.24 }, () => ornamentRaw(ctx, x, y, w, color, lw, kind));
+}
+
+function ornamentRaw(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, color: string, lw: number, kind: OrnamentKind): void {
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;

@@ -1,7 +1,7 @@
 import { pick, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, trackElement } from '../../motifs/draw';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
 import { drawMap, routeFor } from '../map';
@@ -43,6 +43,7 @@ export function renderEditorial(rc: RC): void {
   paperGrain(rc);
 
   // Rubrikzeile
+  trackElement(ctx, 'obj', 'rubrik', 'Rubrikzeile', { x: colL.x, y: box.y, w: landscape ? colL.w : box.w, h: u * 6 }, () => {
   const ry = box.y + u * 2.6;
   const kap = info.day ? `Kapitel ${String(info.day).padStart(2, '0')}` : 'Kapitel';
   drawText(ctx, kap, colL.x, ry, caps, u * 2.2, { color: c.ink });
@@ -59,6 +60,8 @@ export function renderEditorial(rc: RC): void {
   ctx.moveTo(colL.x, ry + u * 2.9);
   ctx.lineTo(landscape ? colL.x + colL.w : box.x + box.w, ry + u * 2.9);
   ctx.stroke();
+
+  });
 
   // Titel (ggf. zweizeilig)
   const maxW = colL.w;
@@ -87,7 +90,7 @@ export function renderEditorial(rc: RC): void {
   }
   let y = blockTop + lm[0].asc;
   lines.forEach((l, i) => {
-    drawText(ctx, l, colL.x - tsize * 0.02, y, italic, tsize, { color: c.ink });
+    drawText(ctx, l, colL.x - tsize * 0.02, y, italic, tsize, { key: 'titel', color: c.ink });
     if (i < lines.length - 1) y += lineH;
   });
   y += lm[lm.length - 1].desc + u * 4;
@@ -100,11 +103,11 @@ export function renderEditorial(rc: RC): void {
   y += u * 7;
   if (info.subtitle) {
     const ss = fitSize(ctx, info.subtitle, serif, u * 5.4, maxW);
-    drawText(ctx, info.subtitle, colL.x, y, serif, ss, { color: c.ink });
+    drawText(ctx, info.subtitle, colL.x, y, serif, ss, { key: 'untertitel', color: c.ink });
     y += u * 6.5;
   }
   const meta = [info.date, info.coords].filter(Boolean).join('  ·  ');
-  if (meta) drawText(ctx, meta, colL.x, y, caps, u * 1.9, { color: softInk(rc, 0.3), maxW });
+  if (meta) drawText(ctx, meta, colL.x, y, caps, u * 1.9, { key: 'koordinaten', color: softInk(rc, 0.3), maxW });
 
   // Motiv-Vignette unten links
   const vs = landscape ? Math.min(box.h * 0.22, colL.w * 0.3) : Math.min(colR.h * 0.6, box.w * 0.3);
