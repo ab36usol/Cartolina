@@ -38,7 +38,10 @@ export interface Row {
   region: string;
   lat: number | null;
   lon: number | null;
+  /** Motive, die auf der Seite erscheinen (erstes = Hauptmotiv) */
   motifs: string[];
+  /** Passende Vorschläge, die man in der Motivauswahl mit einem Klick hinzufügen kann */
+  suggested: string[];
   layout: LayoutId;
   palette: PaletteId;
   colors: Partial<Colors>;
@@ -70,8 +73,11 @@ export interface OverviewSettings {
   motifEdits: Record<string, MotifEdit>;
 }
 
+export const PROJECT_VERSION = 2;
+
 export interface Project {
-  version: 1;
+  /** 1 = alte Version (alle Tabellen-Motive in einer Liste), 2 = sichtbare Motive + Vorschläge */
+  version: number;
   format: PageFormat;
   paperTexture: boolean;
   overview: OverviewSettings;
@@ -96,6 +102,7 @@ function row(p: Partial<Row> & Pick<Row, 'day' | 'place' | 'subtitle' | 'motifs'
     region: '',
     lat: null,
     lon: null,
+    suggested: [],
     colors: {},
     fontSet: 'elegant',
     seed: 1000 + p.day * 37 + p.place.length,
@@ -115,24 +122,24 @@ function row(p: Partial<Row> & Pick<Row, 'day' | 'place' | 'subtitle' | 'motifs'
 /** Vorausgefüllter Reiseplan: Ligurien & Toskana, 11 Tage. [ORT] = bitte noch eintragen. */
 export function defaultRows(): Row[] {
   return [
-    row({ day: 1, place: 'Anreise', subtitle: 'Mit dem Auto nach Italien', motifs: ['auto', 'serpentinen', 'schild_italia'], layout: 'roadtrip', palette: 'olive', fontSet: 'modern', mapZoom: 'land' }),
-    row({ day: 2, place: 'La Spezia', subtitle: 'Stadt am Golf der Poeten', motifs: ['hafen', 'leuchtturm', 'palme', 'fassade'], layout: 'postkarte', palette: 'meer', region: 'Ligurien', lat: 44.1025, lon: 9.8241 }),
-    row({ day: 3, place: 'Cinque Terre', subtitle: 'Wanderung durch die fünf Dörfer', motifs: ['haeuser_steilkueste', 'wanderweg', 'wanderschuh', 'weinterrassen'], layout: 'skizzenbuch', palette: 'bunt', fontSet: 'verspielt', region: 'Ligurien', lat: 44.135, lon: 9.6834, note: 'Koordinaten: Vernazza' }),
-    row({ day: 4, place: 'Pool-Tag', subtitle: 'Einfach mal entspannen', motifs: ['pool', 'liegestuhl', 'sonnenschirm', 'sonnenbrille', 'drink'], layout: 'grosseZahl', palette: 'zitrone', fontSet: 'modern', note: 'Unterkunft = [ORT]' }),
-    row({ day: 5, place: 'Carrara', subtitle: 'Marmor-Steinbrüche', motifs: ['steinbruch', 'marmorblock', 'hammer_meissel', 'skulptur'], layout: 'stempel', palette: 'marmor', region: 'Toskana', lat: 44.0793, lon: 10.0977 }),
-    row({ day: 5, place: 'Lucca', subtitle: 'Mittelalterliche Toskana-Stadt', motifs: ['torre_guinigi', 'stadtmauer', 'fahrrad', 'anfiteatro'], layout: 'editorial', palette: 'terracotta', region: 'Toskana', lat: 43.8429, lon: 10.5027 }),
-    row({ day: 6, place: 'Fluss & Joggen', subtitle: 'Morgenlauf und Flussbaden', motifs: ['fluss_steine', 'laufschuh', 'sonnenaufgang', 'schwimmer'], layout: 'fotoBanner', palette: 'meer', fontSet: 'modern', note: 'Fluss = [ORT]' }),
-    row({ day: 7, place: 'Krimidinner', subtitle: "Wer war's?", motifs: ['fingerabdruck', 'lupe', 'kerzenleuchter', 'weinglas', 'fragezeichen', 'maske'], layout: 'krimi', palette: 'noir', note: 'Unterkunft = [ORT]', showMap: false }),
-    row({ day: 8, place: 'Genua', subtitle: 'Hafenstadt mit Aquarium', motifs: ['qualle', 'lanterna', 'fisch', 'delfin', 'hafen'], layout: 'unterwasser', palette: 'unterwasser', region: 'Ligurien', lat: 44.4056, lon: 8.9463 }),
-    row({ day: 9, place: 'Klamm', subtitle: 'Flusswanderung durch die Schlucht', motifs: ['felsschlucht', 'wasserfall', 'haengebruecke', 'wanderstoecke'], layout: 'skizzenbuch', palette: 'olive', fontSet: 'verspielt', note: 'Klamm = [ORT]' }),
-    row({ day: 10, place: 'Kiesstrand', subtitle: 'Wanderung ans Meer', motifs: ['steinmaennchen', 'wellen', 'strandtuch', 'bucht'], layout: 'editorial', palette: 'meer', note: 'Kiesstrand = [ORT]' }),
-    row({ day: 11, place: 'Abreise', subtitle: 'Arrivederci Italia', motifs: ['auto_heim', 'sonnenuntergang', 'koffer', 'schild_arrivederci'], layout: 'roadtrip', palette: 'terracotta', fontSet: 'modern', mapZoom: 'land' }),
+    row({ day: 1, place: 'Anreise', subtitle: 'Mit dem Auto nach Italien', motifs: ['auto', 'serpentinen', 'schild_italia'], suggested: ['kompass', 'kamera', 'pin', 'fiat500'], layout: 'roadtrip', palette: 'olive', fontSet: 'modern', mapZoom: 'land' }),
+    row({ day: 2, place: 'La Spezia', subtitle: 'Stadt am Golf der Poeten', motifs: ['hafen', 'leuchtturm', 'palme'], suggested: ['fassade', 'boot', 'wellen', 'zitrone'], layout: 'postkarte', palette: 'meer', region: 'Ligurien', lat: 44.1025, lon: 9.8241 }),
+    row({ day: 3, place: 'Cinque Terre', subtitle: 'Wanderung durch die fünf Dörfer', motifs: ['haeuser_steilkueste', 'wanderweg', 'wanderschuh'], suggested: ['weinterrassen', 'zug', 'boot', 'trauben'], layout: 'skizzenbuch', palette: 'bunt', fontSet: 'verspielt', region: 'Ligurien', lat: 44.135, lon: 9.6834, note: 'Koordinaten: Vernazza' }),
+    row({ day: 4, place: 'Pool-Tag', subtitle: 'Einfach mal entspannen', motifs: ['pool', 'liegestuhl', 'sonnenschirm', 'sonnenbrille'], suggested: ['drink', 'sonne', 'gelato', 'zitrone'], layout: 'grosseZahl', palette: 'zitrone', fontSet: 'modern', note: 'Unterkunft = [ORT]' }),
+    row({ day: 5, place: 'Carrara', subtitle: 'Marmor-Steinbrüche', motifs: ['steinbruch', 'marmorblock', 'hammer_meissel', 'skulptur'], suggested: ['ape'], layout: 'stempel', palette: 'marmor', region: 'Toskana', lat: 44.0793, lon: 10.0977 }),
+    row({ day: 5, place: 'Lucca', subtitle: 'Mittelalterliche Toskana-Stadt', motifs: ['torre_guinigi', 'stadtmauer', 'fahrrad'], suggested: ['anfiteatro', 'turm_pisa', 'gelato', 'zypresse'], layout: 'editorial', palette: 'terracotta', region: 'Toskana', lat: 43.8429, lon: 10.5027 }),
+    row({ day: 6, place: 'Fluss & Joggen', subtitle: 'Morgenlauf und Flussbaden', motifs: ['fluss_steine'], suggested: ['laufschuh', 'sonnenaufgang', 'schwimmer'], layout: 'fotoBanner', palette: 'meer', fontSet: 'modern', note: 'Fluss = [ORT]' }),
+    row({ day: 7, place: 'Krimidinner', subtitle: "Wer war's?", motifs: ['fingerabdruck', 'lupe', 'kerzenleuchter'], suggested: ['weinglas', 'fragezeichen', 'maske', 'kristallkugel', 'tarotkarten', 'mond_sterne', 'raeucherstaebchen', 'esoterik_laden'], layout: 'krimi', palette: 'noir', note: 'Unterkunft = [ORT]', showMap: false }),
+    row({ day: 8, place: 'Genua', subtitle: 'Hafenstadt mit Aquarium', motifs: ['qualle', 'lanterna', 'fisch', 'delfin'], suggested: ['kathedrale', 'porta_soprana', 'castello', 'altstadt_gasse', 'dudelsackspieler', 'pesto_moerser', 'hafen'], layout: 'unterwasser', palette: 'unterwasser', region: 'Ligurien', lat: 44.4056, lon: 8.9463 }),
+    row({ day: 9, place: 'Klamm', subtitle: 'Flusswanderung durch die Schlucht', motifs: ['felsschlucht', 'wasserfall', 'haengebruecke'], suggested: ['wanderstoecke', 'wanderschuh'], layout: 'skizzenbuch', palette: 'olive', fontSet: 'verspielt', note: 'Klamm = [ORT]' }),
+    row({ day: 10, place: 'Kiesstrand', subtitle: 'Wanderung ans Meer', motifs: ['steinmaennchen', 'wellen', 'strandtuch'], suggested: ['bucht', 'kiesel', 'sonnenbrille'], layout: 'editorial', palette: 'meer', note: 'Kiesstrand = [ORT]' }),
+    row({ day: 11, place: 'Abreise', subtitle: 'Arrivederci Italia', motifs: ['auto_heim', 'sonnenuntergang', 'koffer'], suggested: ['schild_arrivederci', 'kamera', 'moka', 'chianti'], layout: 'roadtrip', palette: 'terracotta', fontSet: 'modern', mapZoom: 'land' }),
   ];
 }
 
 export function defaultProject(): Project {
   return {
-    version: 1,
+    version: PROJECT_VERSION,
     format: { ...DEFAULT_FORMAT },
     paperTexture: true,
     overview: {
@@ -215,10 +222,13 @@ export function normalizeProject(raw: any): Project {
       layout: r.layout ?? 'postkarte',
       palette: r.palette ?? 'meer',
     });
-    return { ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {}, motifEdits: r.motifEdits ?? {} } as Row;
+    return {
+      ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {}, motifEdits: r.motifEdits ?? {},
+      suggested: Array.isArray(r.suggested) ? r.suggested.map(String) : [],
+    } as Row;
   });
   return {
-    version: 1,
+    version: typeof raw.version === 'number' ? raw.version : 1,
     format: { ...d.format, ...(raw.format ?? {}) },
     paperTexture: raw.paperTexture ?? true,
     overview: { ...d.overview, ...(raw.overview ?? {}) },

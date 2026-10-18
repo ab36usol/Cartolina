@@ -12,6 +12,7 @@ import { renderAllZip, renderPageFile, type FileType } from '../export/exporter'
 import { downloadBlob } from '../export/binary';
 import { blobToDataUrl, blobToImage, dataUrlToBlob, deletePhoto, loadPhotoBlob, paletteFromImage, prepareFile, savePhoto } from '../photos';
 import { clear, h, toast } from './dom';
+import { migrateProject } from '../migrate';
 
 type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' };
 
@@ -49,6 +50,7 @@ export class App {
   constructor(root: HTMLElement) {
     this.root = root;
     this.project = loadLocal() ?? defaultProject();
+    if (migrateProject(this.project)) saveLocal(this.project);
     if (this.project.rows[0]) this.sel = { kind: 'row', id: this.project.rows[0].id };
     this.build();
     this.loadPhotos();
@@ -381,7 +383,7 @@ export class App {
     const prev = this.selectedRow() ?? this.project.rows[this.project.rows.length - 1];
     const r: Row = {
       id: newId(), day: (prev?.day ?? 0) + 1, place: '', date: '', subtitle: '', country: prev?.country ?? 'Italien', region: '',
-      lat: null, lon: null, motifs: ['pin'], layout: 'postkarte', palette: prev?.palette ?? 'meer', colors: {}, fontSet: prev?.fontSet ?? 'elegant',
+      lat: null, lon: null, motifs: ['pin'], suggested: [], layout: 'postkarte', palette: prev?.palette ?? 'meer', colors: {}, fontSet: prev?.fontSet ?? 'elegant',
       seed: randomSeed(), mergeWithPrev: false, mapZoom: 'region', showMap: true, showCoords: true, photoId: null, photoFocusX: 0.5, photoFocusY: 0.5, note: '', motifEdits: {},
     };
     this.project.rows.splice(this.insertAt(), 0, r);
@@ -497,6 +499,17 @@ export class App {
           h('button', { title: 'Entfernen', onclick: () => { r.motifs.splice(i, 1); this.changed({ table: true, inspector: true }); } }, '✕'),
         ))),
         h('button', { onclick: () => this.openPicker(r) }, '＋ Motive auswählen …'),
+        (() => {
+          const sug = (r.suggested ?? []).filter((id) => MOTIF_MAP[id] && !r.motifs.includes(id));
+          if (!sug.length) return null;
+          return h('div', { class: 'suggest' },
+            h('span', { class: 'muted' }, 'Vorschläge:'),
+            sug.map((id) => h('button', {
+              class: 'sug', title: 'Zur Seite hinzufügen – erscheint an einer freien Stelle',
+              onclick: () => { r.motifs.push(id); this.changed({ table: true, inspector: true }); },
+            }, h('img', { src: this.thumb(id, r) }), '＋ ', MOTIF_MAP[id].name)));
+        })(),
+        r.motifs.length > 3 ? h('p', { class: 'muted' }, 'Motive, für die das Layout keinen eigenen Platz hat, werden automatisch an freie Stellen gesetzt – einfach in der Vorschau zurechtschieben.') : null,
       ),
       this.arrangeSection(),
       section('Ort & Karte',
@@ -646,9 +659,10 @@ export class App {
           h('span', { class: 'muted' }, 'Klicken zum Hinzufügen/Entfernen. Das erste Motiv ist das Hauptmotiv.'),
           h('button', { class: 'primary', onclick: () => d.close() }, 'Fertig'),
         ),
-        h('div', { class: 'picker-body' }, MOTIF_CATEGORIES.map((cat) => h('div', {},
+        h('div', { class: 'picker-body' }, [{ cat: '★ Vorschläge für diesen Tag', list: (r.suggested ?? []).map((id) => MOTIF_MAP[id]).filter(Boolean) },
+          ...MOTIF_CATEGORIES.map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) }))].filter((g) => g.list.length).map(({ cat, list }) => h('div', {},
           h('h4', {}, cat),
-          h('div', { class: 'picker-grid' }, MOTIFS.filter((m) => m.cat === cat).map((m) => {
+          h('div', { class: 'picker-grid' }, list.map((m) => {
             const pos = r.motifs.indexOf(m.id);
             return h('button', {
               class: 'pick' + (pos >= 0 ? ' on' : ''),
@@ -1071,6 +1085,7 @@ export class App {
     try {
       const raw = JSON.parse(await f.text());
       const p = normalizeProject(raw);
+      migrateProject(p);
       if (raw.photos && typeof raw.photos === 'object') {
         for (const [id, url] of Object.entries(raw.photos as Record<string, string>)) {
           if (typeof url !== 'string' || !url.startsWith('data:image/')) continue;

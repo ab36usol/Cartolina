@@ -18,11 +18,22 @@ export interface Placement {
   rot: number;
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 interface Tracker {
   edits: Record<string, MotifEdit>;
   unit: number;
   placed: Placement[];
   counts: Map<string, number>;
+  /** Motive, die das Layout als Inhalt gezeigt hat (ohne reine Deko) */
+  contentIds: Set<string>;
+  /** Belegte Bereiche in Seiten-mm (Texte, Karten, Schilder …) */
+  occupied: Rect[];
 }
 
 let tracker: Tracker | null = null;
@@ -34,13 +45,49 @@ export function registerBase(ctx: CanvasRenderingContext2D): void {
 }
 
 export function beginTracking(edits: Record<string, MotifEdit>, unit: number): void {
-  tracker = { edits, unit, placed: [], counts: new Map() };
+  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [] };
 }
+
+let lastContent = new Set<string>();
 
 export function endTracking(): Placement[] {
   const p = tracker?.placed ?? [];
+  lastContent = tracker?.contentIds ?? new Set();
   tracker = null;
   return p;
+}
+
+/** Inhalts-Motive des zuletzt gerenderten Blatts (auch ausgeblendete). */
+export function lastContentIds(): Set<string> {
+  return lastContent;
+}
+
+export function trackerState(): { placed: Placement[]; occupied: Rect[]; contentIds: Set<string> } | null {
+  return tracker ? { placed: tracker.placed, occupied: tracker.occupied, contentIds: tracker.contentIds } : null;
+}
+
+function toPageMatrix(ctx: CanvasRenderingContext2D): DOMMatrix {
+  const base = bases.get(ctx);
+  return base ? base.inverse().multiply(ctx.getTransform()) : ctx.getTransform();
+}
+
+/** Meldet einen belegten Bereich (aktuelle Zeichenkoordinaten), damit Zusatzmotive ihn meiden. */
+export function occupyRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  if (!tracker) return;
+  const m = toPageMatrix(ctx);
+  const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => m.transformPoint(new DOMPoint(px, py)));
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  tracker.occupied.push({ x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 });
+}
+
+/** Seitenbereich eines gezeichneten Motivs (achsparallel, ohne Innenabstand). */
+export function placementRect(pl: Placement, pad = 0.82): Rect {
+  const h2 = (pl.size / 2) * pad, a = (pl.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const pts = [[-h2, -h2], [h2, -h2], [h2, h2], [-h2, h2]].map(([x, y]) => pl.m.transformPoint(new DOMPoint(pl.cx + x * c - y * s, pl.cy + x * s + y * c)));
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
 }
 
 export interface MotifStyle {
@@ -60,6 +107,8 @@ export interface MotifStyle {
   alpha?: number;
   /** Nicht für Drag & Drop erfassen */
   untracked?: boolean;
+  /** Reine Dekoration (z. B. Zypressenreihe): zählt nicht als gezeigtes Motiv der Seite */
+  decor?: boolean;
 }
 
 const pathCache = new Map<string, Path2D>();
@@ -162,6 +211,7 @@ export function drawMotif(
     const n = tracker.counts.get(id) ?? 0;
     tracker.counts.set(id, n + 1);
     const key = `${id}#${n}`;
+    if (!style.decor) tracker.contentIds.add(id);
     const e = tracker.edits[key];
     if (e) {
       if (e.hidden) return;

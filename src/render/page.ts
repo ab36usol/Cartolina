@@ -2,7 +2,9 @@ import { geometry } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
 import { formatCoords, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
-import { beginTracking, endTracking, registerBase, type Placement } from '../motifs/draw';
+import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect } from '../motifs/draw';
+import { MOTIF_MAP } from '../motifs/library';
+import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
 import { LAYOUT_RENDERERS, renderOverview, renderMotifSheet } from './layouts';
 
@@ -10,6 +12,8 @@ export interface RenderOpts {
   pxPerMm: number;
   preview: boolean;
   photos: Map<string, HTMLImageElement>;
+  /** Zusätzlich gewählte Motive nicht automatisch platzieren (nur für die Datenumstellung) */
+  noExtras?: boolean;
 }
 
 function uniq(arr: string[]): string[] {
@@ -113,6 +117,7 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
     else {
       const layout = page.rows[0].layout;
       (LAYOUT_RENDERERS[layout] ?? LAYOUT_RENDERERS.postkarte)(rc);
+      if (!o.noExtras) placeExtras(rc, layout);
     }
   } finally {
     ctx.restore();
@@ -163,4 +168,57 @@ export function drawGuides(ctx: CanvasRenderingContext2D, project: Project, pxPe
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/**
+ * Zusätzlich gewählte Motive, die das Layout selbst nicht zeigt, an freie Stellen setzen.
+ * Sie lassen sich anschließend wie alle Motive per Drag & Drop verschieben.
+ */
+function placeExtras(rc: RC, layout: string): void {
+  const st = trackerState();
+  if (!st) return;
+  const extras = rc.info.motifs.filter((id, i) => i > 0 && MOTIF_MAP[id] && !st.contentIds.has(id));
+  if (!extras.length) return;
+  const { ctx, u, colors: c } = rc;
+  // Größe: wie die vorhandenen Begleitmotive
+  const sizes = st.placed.map((p) => p.size * Math.sqrt(Math.abs(p.m.a * p.m.d - p.m.b * p.m.c))).sort((a, b) => a - b);
+  const comp = sizes.length > 1 ? sizes[Math.floor((sizes.length - 1) / 2)] : u * 14;
+  const s = Math.max(u * 9, Math.min(u * 20, comp));
+  const style: MotifStyle =
+    layout === 'skizzenbuch' ? { colors: c, sketch: true, weight: 0.9 }
+    : layout === 'stempel' ? { colors: c, mono: mix(c.ink, c.bg, 0.45), weight: 1.2 }
+    : layout === 'krimi' || layout === 'unterwasser' || layout === 'fotoBanner' ? { colors: c }
+    : { colors: c, offset: 1.2 };
+  const occ: Rect[] = [...st.occupied, ...st.placed.map((p) => placementRect(p))];
+  const areas: Box[] = [rc.box, ...(rc.other ? [rc.other] : [])];
+  const centers = st.placed.map((p) => p.m.transformPoint(new DOMPoint(p.cx, p.cy)));
+  const pad = s * 0.08;
+  const overlap = (a: Rect, b: Rect) => {
+    const w = Math.min(a.x + a.w, b.x + b.w + pad) - Math.max(a.x, b.x - pad);
+    const h = Math.min(a.y + a.h, b.y + b.h + pad) - Math.max(a.y, b.y - pad);
+    return w > 0 && h > 0 ? w * h : 0;
+  };
+  for (const id of extras) {
+    let best: { x: number; y: number; score: number } | null = null;
+    for (const a of areas) {
+      if (a.w < s || a.h < s) continue;
+      const step = s / 3;
+      for (let y = a.y + s / 2; y <= a.y + a.h - s / 2 + 0.01; y += step) {
+        for (let x = a.x + s / 2; x <= a.x + a.w - s / 2 + 0.01; x += step) {
+          const cand = { x: x - s * 0.45, y: y - s * 0.45, w: s * 0.9, h: s * 0.9 };
+          let ov = 0;
+          for (const o of occ) ov += overlap(cand, o);
+          let near = 0;
+          if (centers.length) near = Math.min(...centers.map((p) => Math.hypot(p.x - x, p.y - y))) / Math.hypot(a.w, a.h);
+          const score = (ov / (s * s)) * 1000 + near;
+          if (!best || score < best.score) best = { x, y, score };
+        }
+      }
+    }
+    if (!best) continue;
+    const rot = (rc.rng() - 0.5) * 10;
+    drawMotif(ctx, id, best.x, best.y, s, style, rot);
+    occ.push({ x: best.x - s * 0.41, y: best.y - s * 0.41, w: s * 0.82, h: s * 0.82 });
+    centers.push(new DOMPoint(best.x, best.y));
+  }
 }

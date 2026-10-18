@@ -1,7 +1,7 @@
 import { cx, pick, rnd, type RC } from '../core';
 import { drawText, ruledText, arcText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, occupyRect } from '../../motifs/draw';
 import { mix, rgba } from '../../palettes';
 import { dayText, frameLines, motifCluster, motifList, ornament, softInk, spreadCompanion, textMetrics, type ClusterVariant, type OrnamentKind } from './common';
 
@@ -94,6 +94,7 @@ function drawStampCorner(rc: RC): void {
   const half = rc.other && rc.project.format.spreadTextSide === 'left' ? trim.w / 2 : trim.w;
   const x = trim.x + half - m - w, y = trim.y + m;
   const rot = rnd(r, -4, 5) * (Math.PI / 180);
+  occupyRect(ctx, x - w * 3.6, y - w * 0.1, w * 4.7, h * 1.6);
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
   ctx.rotate(rot);

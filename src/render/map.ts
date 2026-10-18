@@ -4,7 +4,7 @@ import type { MapZoom, Row } from '../model';
 import { isDark, mix, rgba } from '../palettes';
 import { drawText, measure } from './text';
 import { fixedFont } from '../fonts';
-import { waterColor } from '../motifs/draw';
+import { occupyRect, waterColor } from '../motifs/draw';
 
 interface Country {
   id: string;
@@ -96,6 +96,7 @@ export function drawMap(rc: RC, o: MapOpts): Proj {
   const style = o.style ?? (isDark(c.bg) ? 'dark' : 'clean');
   const bounds = computeBounds(o);
   const { proj, scale } = makeProjection(box, bounds);
+  occupyRect(ctx, box.x, box.y, box.w, box.h);
   const spanDeg = box.w / scale; // sichtbare Breite in (breitenkorrigierten) Grad
   const lw = Math.min(box.w, box.h) * 0.004 * (o.lineScale ?? 1);
 

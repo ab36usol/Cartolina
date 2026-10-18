@@ -1,7 +1,7 @@
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, vignette, withLayer } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, occupyRect } from '../../motifs/draw';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
 import { motifList, spreadCompanion } from './common';
@@ -61,6 +61,7 @@ export function renderKrimi(rc: RC): void {
   ctx.fill();
   drawText(ctx, `Akte Nr. ${String(info.day || 0).padStart(2, '0')}`, fw * 0.06 + tabW / 2, -tabH * 0.3, TYPE_CAPS, tabH * 0.48, { align: 'center', color: typeCol });
   // Mappe
+  occupyRect(ctx, 0, -tabH, fw, fh + tabH);
   ctx.fillStyle = c.a2;
   ctx.fillRect(0, 0, fw, fh);
   ctx.strokeStyle = rgba('#000000', 0.18);
@@ -196,6 +197,7 @@ function polaroid(rc: RC, x: number, y: number, w: number, motif: string, rot: n
   ctx.rotate((rot * Math.PI) / 180);
   ctx.fillStyle = rgba('#000000', 0.4);
   ctx.fillRect(-w / 2 + u, -h / 2 + u * 1.4, w, h);
+  occupyRect(ctx, -w / 2, -h / 2, w, h);
   ctx.fillStyle = '#F4F1EA';
   ctx.fillRect(-w / 2, -h / 2, w, h);
   const iw = w * 0.86;

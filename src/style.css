@@ -160,3 +160,7 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 @media (max-width: 1250px) {
   main { grid-template-columns: 1fr; grid-template-rows: auto 70vh; overflow: auto; }
 }
+
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.sug { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px 2px 3px; border-style: dashed; }
+.sug img { width: 22px; height: 22px; border-radius: 50%; }

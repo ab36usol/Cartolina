@@ -1,7 +1,7 @@
 import { rnd, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { erodeStamp, fillBg, linear, paperGrain, withLayer } from '../texture';
-import { drawMotif, leafColor } from '../../motifs/draw';
+import { drawMotif, leafColor, occupyRect } from '../../motifs/draw';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
 import { motifList, softInk, spreadCompanion, textMetrics } from './common';
@@ -36,7 +36,7 @@ export function renderRoadtrip(rc: RC): void {
   // Zypressen-Reihe
   for (let i = 0; i < 9; i++) {
     const x = full.x + full.w * (0.04 + i * 0.05 + (isReturn ? 0.5 : 0));
-    drawMotif(ctx, 'zypresse', x, horizon + full.h * 0.01, full.h * 0.1, { colors: c, weight: 1.2 });
+    drawMotif(ctx, 'zypresse', x, horizon + full.h * 0.01, full.h * 0.1, { colors: c, weight: 1.2, decor: true });
   }
   paperGrain(rc);
 
@@ -101,6 +101,7 @@ export function renderRoadtrip(rc: RC): void {
   ctx.fillStyle = mix(c.ink, c.bg, 0.3);
   ctx.fillRect(sx + sw * 0.18, sy + sh * 0.9, sw * 0.035, horizon + full.h * 0.06 - sy - sh * 0.9);
   ctx.fillRect(sx + sw * 0.78, sy + sh * 0.9, sw * 0.035, horizon + full.h * 0.06 - sy - sh * 0.9);
+  occupyRect(ctx, sx, sy, sw, horizon + full.h * 0.06 - sy);
   roundRect(ctx, sx, sy, sw, sh, sw * 0.04);
   ctx.fillStyle = isReturn ? '#1D4E89' : green;
   ctx.fill();
@@ -146,6 +147,7 @@ export function renderRoadtrip(rc: RC): void {
   const ox = landscape ? box.x + box.w * 0.08 : box.x + box.w * 0.08;
   const oy = landscape ? box.y + box.h * 0.48 : box.y + box.h * 0.5;
   const signLayerBox = { x: ox - ow * 0.1, y: oy - oh * 0.2, w: ow * 1.2, h: oh * 2.6 };
+  occupyRect(ctx, ox, oy, ow, oh * 2.2);
   withLayer(rc, signLayerBox, (g) => {
     g.fillStyle = mix(c.ink, c.bg, 0.3);
     g.fillRect(ox + ow * 0.47, oy + oh, ow * 0.06, oh * 1.25);
@@ -170,6 +172,7 @@ export function renderRoadtrip(rc: RC): void {
   // Kilometerstein
   const kx = landscape ? box.x + box.w * 0.48 : box.x + box.w * 0.84;
   const ky = landscape ? box.y + box.h * 0.66 : box.y + box.h * 0.6;
+  occupyRect(ctx, kx - u * 5, ky - u * 13, u * 10, u * 13);
   milestone(ctx, kx, ky, u * (landscape ? 9 : 10), isReturn ? String(routeKm(allRows.slice(0, idx))) : '0', c);
 
   // kleine Begleitmotive am Straßenrand

@@ -42,7 +42,7 @@ Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
 | **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip |
 | **Schrift-Set** | Elegant · Modern · Verspielt |
 | **Farbpalette** | 8 Paletten, jede Farbe einzeln änderbar, oder **🖼 Palette aus Foto** |
-| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 65 Motiven. Das erste Motiv ist das Hauptmotiv, die weiteren sind Begleitmotive. Mit ◀ rückt ein Motiv nach vorne. |
+| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 82 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. |
 | **Ort & Karte** | Region (z. B. „Ligurien“), Mini-Karte an/aus, Ausschnitt (Region, Italien, automatisch), Koordinaten-Schmuckzeile |
 | **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
 | **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |

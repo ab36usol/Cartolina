@@ -1,6 +1,7 @@
 // Motiv-Bibliothek: selbst gezeichnete Strichzeichnungen im einheitlichen Stil.
 // Koordinatensystem 0–100. Linien in "ink", Flächen in Palettenfarben (a1–a4, soft, light, bg).
 import { circ, ell, rect, rr, poly, line, spline, blob, wave, quadAt, leaf, prng } from './shapes';
+import { EXTRA_MOTIFS } from './extra';
 
 export type FillKey = 'bg' | 'ink' | 'a1' | 'a2' | 'a3' | 'a4' | 'soft' | 'light' | 'leaf' | 'water' | 'water2';
 
@@ -1047,7 +1048,7 @@ export const MOTIFS: Motif[] = [
 
   // ===== Krimi
   {
-    id: 'lupe', name: 'Lupe', cat: 'Krimi',
+    id: 'lupe', name: 'Lupe', cat: 'Krimi & Esoterik',
     els: [
       F('a3', rr(35, 66, 10, 34, 4), { rot: [-45, 40, 40] }),
       F('ink', rect(36, 61, 8, 7), { rot: [-45, 40, 40] }),
@@ -1056,9 +1057,9 @@ export const MOTIFS: Motif[] = [
       S('M26,34Q30,24 40,22', { s: 'a2', w: 1.2 }),
     ],
   },
-  { id: 'fingerabdruck', name: 'Fingerabdruck', cat: 'Krimi', els: fingerprintEls() },
+  { id: 'fingerabdruck', name: 'Fingerabdruck', cat: 'Krimi & Esoterik', els: fingerprintEls() },
   {
-    id: 'kerzenleuchter', name: 'Kerzenleuchter', cat: 'Krimi',
+    id: 'kerzenleuchter', name: 'Kerzenleuchter', cat: 'Krimi & Esoterik',
     els: [
       F('a3', 'M34,94Q50,84 66,94Z'),
       S('M50,88L50,56', { w: 1.6 }),
@@ -1077,7 +1078,7 @@ export const MOTIFS: Motif[] = [
     ],
   },
   {
-    id: 'weinglas', name: 'Weinglas', cat: 'Krimi',
+    id: 'weinglas', name: 'Weinglas', cat: 'Krimi & Esoterik',
     els: [
       F('light', 'M32,12Q30,40 36,50Q42,58 50,58Q58,58 64,50Q70,40 68,12Z', { op: 0.9 }),
       N('a1', 'M31.4,34L68.6,34Q68,46 63,52Q57,57.5 50,57.5Q43,57.5 37,52Q32,46 31.4,34Z'),
@@ -1089,7 +1090,7 @@ export const MOTIFS: Motif[] = [
     ],
   },
   {
-    id: 'fragezeichen', name: 'Fragezeichen', cat: 'Krimi',
+    id: 'fragezeichen', name: 'Fragezeichen', cat: 'Krimi & Esoterik',
     els: [
       S('M37,37Q37,17 55,17Q73,17 73,35Q73,47 59,53Q53,56 53,65L53,69', { s: 'a1', w: 4.2 }),
       F('a1', circ(53, 83, 5.2), { s: null }),
@@ -1098,7 +1099,7 @@ export const MOTIFS: Motif[] = [
     ],
   },
   {
-    id: 'maske', name: 'Maske', cat: 'Krimi',
+    id: 'maske', name: 'Maske', cat: 'Krimi & Esoterik',
     els: [
       S('M84,58L94,94', { w: 1.6 }),
       F('a2', 'M18,42Q6,24 14,6Q18,24 26,36Z', { w: 0.8 }),
@@ -1149,6 +1150,8 @@ export const MOTIFS: Motif[] = [
     ],
   },
 ];
+
+MOTIFS.push(...EXTRA_MOTIFS);
 
 export const MOTIF_MAP: Record<string, Motif> = Object.fromEntries(MOTIFS.map((m) => [m.id, m]));
 

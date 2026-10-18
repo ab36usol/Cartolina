@@ -1,7 +1,7 @@
 import { cx, pick, rnd, type Box, type RC } from '../core';
 import { arcText, drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, withLayer } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, occupyRect } from '../../motifs/draw';
 import { mix, rgba } from '../../palettes';
 import { motifList, ornament, softInk, spreadCompanion, star, textMetrics } from './common';
 
@@ -53,6 +53,8 @@ export function renderStempel(rc: RC): void {
   }, rc.seed + 3);
 
   // Hauptstempel
+  occupyRect(ctx, scx - R, scy - R, R * 2, R * 2);
+  occupyRect(ctx, scx - R * 1.15, scy + R * 0.65, R * 1.2, R * 0.6);
   stampLayer(rc, scx, scy, R * 1.25, rot, (g, x, y) => {
     g.strokeStyle = stampColor;
     g.fillStyle = stampColor;

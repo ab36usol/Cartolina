@@ -1,7 +1,7 @@
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain, watercolor } from '../texture';
-import { drawMotif } from '../../motifs/draw';
+import { drawMotif, occupyRect } from '../../motifs/draw';
 import { MOTIF_MAP } from '../../motifs/library';
 import type { FontSpec } from '../../fonts';
 import { mix, rgba } from '../../palettes';
@@ -118,6 +118,7 @@ export function renderSkizzenbuch(rc: RC): void {
     ctx.save();
     ctx.translate(cxp, cyp);
     ctx.rotate((crot * Math.PI) / 180);
+    occupyRect(ctx, -cw / 2, -ch / 2, cw, ch);
     ctx.fillStyle = rgba('#000000', 0.08);
     ctx.fillRect(-cw / 2 + u * 0.6, -ch / 2 + u * 0.8, cw, ch);
     ctx.fillStyle = mix(c.bg, '#ffffff', 0.6);

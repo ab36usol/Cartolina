@@ -1,4 +1,5 @@
 import { fontStr, type FontSpec } from '../fonts';
+import { occupyRect } from '../motifs/draw';
 
 export interface TextOpts {
   align?: 'left' | 'center' | 'right';
@@ -71,6 +72,8 @@ export function drawText(
     }
     ctx.fillText(t, x, y);
     const w = ctx.measureText(t).width;
+    const k = size * (spec.scale ?? 1);
+    occupyRect(ctx, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y - k * 0.82, w, k * 1.1);
     ctx.restore();
     return { w, size };
   }
@@ -88,6 +91,8 @@ export function drawText(
     ctx.fillText(ch, px, y);
     px += widths[i] + tr;
   });
+  const k = size * (spec.scale ?? 1);
+  occupyRect(ctx, align === 'center' ? x - total / 2 : align === 'right' ? x - total : x, y - k * 0.82, total, k * 1.1);
   ctx.restore();
   return { w: total, size };
 }
