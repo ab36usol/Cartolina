@@ -1,6 +1,7 @@
 import type { Box, RC, Rng } from './core';
 import { mulberry32, rnd } from './core';
 import { hexToRgb, isDark, rgba } from '../palettes';
+import { registerBase } from '../motifs/draw';
 
 const grainCache = new Map<string, HTMLCanvasElement>();
 
@@ -184,6 +185,7 @@ export function withLayer(rc: RC, b: Box, draw: (ctx: CanvasRenderingContext2D) 
   c.height = H;
   const g = c.getContext('2d')!;
   g.setTransform(k, 0, 0, k, -b.x * k, -b.y * k);
+  registerBase(g);
   draw(g);
   post?.(c);
   rc.ctx.drawImage(c, b.x, b.y, b.w, b.h);

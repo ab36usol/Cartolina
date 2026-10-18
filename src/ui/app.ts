@@ -1,13 +1,13 @@
 import {
   LAYOUTS, buildPages, defaultProject, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
-  parseCoords, randomSeed, saveLocal, type LayoutId, type MapZoom, type Page, type Project, type Row,
+  parseCoords, randomSeed, saveLocal, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project, type Row,
 } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
 import { FONT_SETS, type FontSetId } from '../fonts';
 import { FORMAT_PRESETS, geometry, pixelSize } from '../formats';
-import { drawGuides, renderPage } from '../render/page';
+import { drawGuides, editsFor, motifUnit, renderPage } from '../render/page';
 import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
-import { drawMotif } from '../motifs/draw';
+import { drawMotif, type Placement } from '../motifs/draw';
 import { renderAllZip, renderPageFile, type FileType } from '../export/exporter';
 import { downloadBlob } from '../export/binary';
 import { blobToDataUrl, blobToImage, dataUrlToBlob, deletePhoto, loadPhotoBlob, paletteFromImage, prepareFile, savePhoto } from '../photos';
@@ -35,6 +35,15 @@ export class App {
   private picker!: HTMLDialogElement;
   private raf = 0;
   private saveTimer = 0;
+  // Drag & Drop der Motive
+  private overlay!: HTMLCanvasElement;
+  private placements: Placement[] = [];
+  private pxPerMm = 1;
+  private selKey: string | null = null;
+  private hoverKey: string | null = null;
+  private drag: null | { mode: 'move' | 'resize'; key: string; start: { x: number; y: number }; startEdit: MotifEdit; center: { x: number; y: number }; m: DOMMatrix; moved: boolean } = null;
+  private undo: { target: Record<string, MotifEdit>; snap: string }[] = [];
+  private wheelTimer = 0;
   private thumbCache = new Map<string, string>();
 
   constructor(root: HTMLElement) {
@@ -105,7 +114,9 @@ export class App {
     const left = h('section', { class: 'left' }, tools, h('div', { class: 'table-wrap' }, table), this.inspector);
 
     this.canvas = h('canvas', { class: 'preview' });
-    this.stage = h('div', { class: 'stage' }, this.canvas);
+    this.overlay = h('canvas', { class: 'overlay' });
+    this.stage = h('div', { class: 'stage' }, h('div', { class: 'canvas-wrap' }, this.canvas, this.overlay));
+    this.bindOverlay();
     this.pageLabel = h('span', { class: 'page-label' });
     this.infoLine = h('div', { class: 'info-line' });
     const right = h('section', { class: 'right' },
@@ -172,6 +183,7 @@ export class App {
   }
 
   select(s: Sel): void {
+    if (JSON.stringify(s) !== JSON.stringify(this.sel)) this.selKey = this.hoverKey = null;
     this.sel = s;
     this.renderTable();
     this.renderInspector();
@@ -203,6 +215,33 @@ export class App {
       this.reroll();
     } else if (e.key === 'Escape' && this.picker.open) {
       this.picker.close();
+    } else if (!editing && (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      this.undoLast();
+    } else if (!editing && this.selKey && !e.altKey && !e.ctrlKey) {
+      const step = e.shiftKey ? 2 : 0.4;
+      const nudge: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (nudge[e.key]) {
+        e.preventDefault();
+        const t = this.editsTarget();
+        if (!t) return;
+        if (!e.repeat) this.pushUndo(t);
+        const ed = this.editOf(this.selKey, true)!;
+        // Pfeile wirken in Seitenrichtung, auch bei gedrehten Motiven
+        const pl = this.placements.find((p) => p.key === this.selKey);
+        const [dx, dy] = nudge[e.key];
+        const loc = pl ? localDelta(pl.m, dx, dy) : { x: dx, y: dy };
+        ed.dx += loc.x;
+        ed.dy += loc.y;
+        this.editsChanged(false);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        this.setHidden(this.selKey, true);
+      } else if (e.key === 'Escape') {
+        this.selKey = null;
+        this.drawOverlay();
+        this.renderInspector();
+      }
     }
   }
 
@@ -278,7 +317,15 @@ export class App {
           r.motifs.length ? r.motifs.slice(0, 4).map((m) => h('img', { src: this.thumb(m, r), alt: MOTIF_MAP[m]?.name ?? m, title: MOTIF_MAP[m]?.name ?? m })) : '＋',
           r.motifs.length > 4 ? h('span', { class: 'more' }, `+${r.motifs.length - 4}`) : null),
       );
-      const layout = h('select', { onchange: (e: Event) => { r.layout = (e.target as HTMLSelectElement).value as LayoutId; this.changed({ inspector: true }); } },
+      const layout = h('select', {
+        onchange: (e: Event) => {
+          const sel = e.target as HTMLSelectElement;
+          this.selectQuiet(r.id);
+          if (!this.confirmResetEdits()) { sel.value = r.layout; return; }
+          r.layout = sel.value as LayoutId;
+          this.changed({ inspector: true });
+        },
+      },
         LAYOUTS.map((l) => h('option', { value: l.id, selected: l.id === r.layout }, l.name)));
       tr.append(
         h('td', { class: 'c-day' }, r.mergeWithPrev ? h('span', { class: 'merge-mark', title: 'Mit vorheriger Zeile auf einer Seite' }, '↳') : null,
@@ -299,6 +346,7 @@ export class App {
 
   /** Auswahl ändern, ohne die Tabelle neu aufzubauen (damit der Cursor im Feld bleibt). */
   private selectQuiet(id: string): void {
+    if (!(this.sel.kind === 'row' && this.sel.id === id)) this.selKey = this.hoverKey = null;
     this.sel = { kind: 'row', id };
     this.tableBody.querySelectorAll('tr').forEach((tr) => tr.classList.toggle('selected', tr.getAttribute('data-id') === id));
     this.renderInspector();
@@ -334,7 +382,7 @@ export class App {
     const r: Row = {
       id: newId(), day: (prev?.day ?? 0) + 1, place: '', date: '', subtitle: '', country: prev?.country ?? 'Italien', region: '',
       lat: null, lon: null, motifs: ['pin'], layout: 'postkarte', palette: prev?.palette ?? 'meer', colors: {}, fontSet: prev?.fontSet ?? 'elegant',
-      seed: randomSeed(), mergeWithPrev: false, mapZoom: 'region', showMap: true, showCoords: true, photoId: null, photoFocusX: 0.5, photoFocusY: 0.5, note: '',
+      seed: randomSeed(), mergeWithPrev: false, mapZoom: 'region', showMap: true, showCoords: true, photoId: null, photoFocusX: 0.5, photoFocusY: 0.5, note: '', motifEdits: {},
     };
     this.project.rows.splice(this.insertAt(), 0, r);
     this.sel = { kind: 'row', id: r.id };
@@ -386,10 +434,22 @@ export class App {
   }
 
   reroll(): void {
+    if (!this.confirmResetEdits()) return;
     const r = this.selectedRow();
     if (r) r.seed = randomSeed();
     else if (this.sel.kind === 'overview') this.project.overview.seed = randomSeed();
     this.changed({ inspector: true });
+  }
+
+  /** Neue Variante/neues Layout: manuelle Motiv-Positionen passen dann nicht mehr – nachfragen. */
+  private confirmResetEdits(): boolean {
+    const t = this.editsTarget();
+    if (!t || !Object.keys(t).length) return true;
+    if (!confirm('Auf dieser Seite hast du Motive von Hand verschoben. Bei einer neuen Variante bzw. einem anderen Layout werden diese Anpassungen zurückgesetzt. Fortfahren?')) return false;
+    this.pushUndo(t);
+    for (const k of Object.keys(t)) delete t[k];
+    this.selKey = null;
+    return true;
   }
 
   // ------------------------------------------------------------------ Inspektor
@@ -423,7 +483,7 @@ export class App {
       section('Layout',
         h('div', { class: 'layout-grid' }, LAYOUTS.map((l) => h('button', {
           class: 'layout-btn' + (l.id === r.layout ? ' active' : ''), title: l.hint,
-          onclick: () => { r.layout = l.id; this.changed({ table: true, inspector: true }); },
+          onclick: () => { if (l.id === r.layout || !this.confirmResetEdits()) return; r.layout = l.id; this.changed({ table: true, inspector: true }); },
         }, l.name))),
         h('p', { class: 'muted' }, lay?.hint ?? ''),
       ),
@@ -438,6 +498,7 @@ export class App {
         ))),
         h('button', { onclick: () => this.openPicker(r) }, '＋ Motive auswählen …'),
       ),
+      this.arrangeSection(),
       section('Ort & Karte',
         row2(h('label', {}, 'Region (für Stempel/Editorial)'), h('input', { type: 'text', value: r.region, placeholder: 'z. B. Ligurien', oninput: (e: Event) => { r.region = (e.target as HTMLInputElement).value; this.changed(); } })),
         row2(h('label', {}, 'Notiz (nur für dich)'), h('input', { type: 'text', value: r.note, oninput: (e: Event) => { r.note = (e.target as HTMLInputElement).value; this.changed(); } })),
@@ -460,7 +521,7 @@ export class App {
 
   private renderOverviewInspector(box: HTMLElement): void {
     const o = this.project.overview;
-    box.append(
+    append(box,
       h('div', { class: 'insp-head' },
         h('h3', {}, 'Übersichtsseite „' + (o.title || 'Unsere Reise') + '“'),
         h('div', { class: 'seed' }, h('button', { class: 'dice', onclick: () => this.reroll() }, '🎲 Neu würfeln')),
@@ -474,6 +535,7 @@ export class App {
         h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
         h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),
       ),
+      this.arrangeSection(),
       section('Schrift-Set', this.fontSetButtons(o.fontSet, (v) => { o.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette', ...this.paletteEditor(o, () => this.changed({ inspector: true }))),
     );
@@ -633,15 +695,18 @@ export class App {
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
-      this.canvas.width = pw;
-      this.canvas.height = ph;
+      this.canvas.width = this.overlay.width = pw;
+      this.canvas.height = this.overlay.height = ph;
     }
+    this.overlay.style.width = `${cssW}px`;
+    this.overlay.style.height = `${cssH}px`;
     const ctx = this.canvas.getContext('2d')!;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, pw, ph);
     const pxPerMm = pw / g.fullW;
     try {
-      renderPage(ctx, page, this.project, { pxPerMm, preview: true, photos: this.photos });
+      this.placements = renderPage(ctx, page, this.project, { pxPerMm, preview: true, photos: this.photos });
+      this.pxPerMm = pxPerMm;
       if (this.showGuides) drawGuides(ctx, this.project, pxPerMm);
     } catch (e) {
       console.error(e);
@@ -652,8 +717,303 @@ export class App {
     this.infoLine.textContent =
       `${f.spread ? 'Doppelseite ' : ''}${(g.trimW / 10).toLocaleString('de-DE')} × ${(g.trimH / 10).toLocaleString('de-DE')} cm` +
       ` + ${f.bleedMm.toLocaleString('de-DE')} mm Beschnitt · Export: ${px.w} × ${px.h} px bei 300 dpi` +
-      (this.showGuides ? ' · rot gestrichelt = Schnittkante, blau = Sicherheitsabstand' : '');
+      (this.showGuides ? ' · rot gestrichelt = Schnittkante, blau = Sicherheitsabstand' : '') +
+      (this.placements.length ? ' · Motive mit der Maus verschieben' : '');
+    this.drawOverlay();
     void pw; void ph;
+  }
+
+  // ------------------------------------------------------------------ Motive per Drag & Drop
+
+  private editsTarget(): Record<string, MotifEdit> | null {
+    return editsFor(this.currentPage(), this.project);
+  }
+
+  private editOf(key: string, create: boolean): MotifEdit | null {
+    const t = this.editsTarget();
+    if (!t) return null;
+    if (!t[key] && create) t[key] = { dx: 0, dy: 0, s: 1 };
+    return t[key] ?? null;
+  }
+
+  private pushUndo(target: Record<string, MotifEdit>): void {
+    this.undo.push({ target, snap: JSON.stringify(target) });
+    if (this.undo.length > 80) this.undo.shift();
+  }
+
+  private undoLast(): void {
+    const u = this.undo.pop();
+    if (!u) return toast('Nichts zum Rückgängigmachen.');
+    for (const k of Object.keys(u.target)) delete u.target[k];
+    Object.assign(u.target, JSON.parse(u.snap));
+    this.editsChanged(true);
+    toast('Rückgängig gemacht.');
+  }
+
+  /** Nach einer Änderung an Motiv-Positionen. full = auch Detailbereich neu aufbauen. */
+  private editsChanged(full: boolean): void {
+    const t = this.editsTarget();
+    if (t) {
+      for (const [k, e] of Object.entries(t)) {
+        if (!e.hidden && Math.abs(e.dx) < 1e-6 && Math.abs(e.dy) < 1e-6 && Math.abs(e.s - 1) < 1e-6) delete t[k];
+      }
+    }
+    this.changed(full ? { inspector: true } : {});
+  }
+
+  private setHidden(key: string, hidden: boolean): void {
+    const t = this.editsTarget();
+    if (!t) return;
+    this.pushUndo(t);
+    const e = this.editOf(key, true)!;
+    if (hidden) e.hidden = true;
+    else delete e.hidden;
+    if (hidden && this.selKey === key) this.selKey = null;
+    this.editsChanged(true);
+    if (hidden) toast('Motiv ausgeblendet – im Detailbereich wieder einblendbar (oder Strg+Z).');
+  }
+
+  private resetEdit(key: string): void {
+    const t = this.editsTarget();
+    if (!t || !t[key]) return;
+    this.pushUndo(t);
+    delete t[key];
+    this.editsChanged(true);
+  }
+
+  /** Mausposition → Seitenkoordinaten in mm (Ursprung = Schnittkante oben links). */
+  private eventMm(e: MouseEvent): { x: number; y: number } {
+    const r = this.overlay.getBoundingClientRect();
+    const px = ((e.clientX - r.left) * this.overlay.width) / r.width;
+    const py = ((e.clientY - r.top) * this.overlay.height) / r.height;
+    const b = geometry(this.project.format).bleed;
+    return { x: px / this.pxPerMm - b, y: py / this.pxPerMm - b };
+  }
+
+  private corners(pl: Placement): DOMPoint[] {
+    const h2 = pl.size / 2, a = (pl.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    return [[-h2, -h2], [h2, -h2], [h2, h2], [-h2, h2]].map(([x, y]) => pl.m.transformPoint(new DOMPoint(pl.cx + x * c - y * s, pl.cy + x * s + y * c)));
+  }
+
+  private inside(pl: Placement, p: { x: number; y: number }): boolean {
+    const q = pl.m.inverse().transformPoint(new DOMPoint(p.x, p.y));
+    const a = (-pl.rot * Math.PI) / 180;
+    const dx = q.x - pl.cx, dy = q.y - pl.cy;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+    return Math.abs(lx) <= pl.size * 0.46 && Math.abs(ly) <= pl.size * 0.46;
+  }
+
+  private hit(p: { x: number; y: number }): { pl: Placement; mode: 'move' | 'resize' } | null {
+    const handleMm = (9 * (window.devicePixelRatio || 1)) / this.pxPerMm;
+    const sel = this.placements.find((x) => x.key === this.selKey);
+    if (sel) for (const c of this.corners(sel)) if (Math.hypot(c.x - p.x, c.y - p.y) <= handleMm) return { pl: sel, mode: 'resize' };
+    // ausgewähltes Motiv hat Vorrang (z. B. wenn es hinter einem anderen liegt)
+    if (sel && this.inside(sel, p)) return { pl: sel, mode: 'move' };
+    for (let i = this.placements.length - 1; i >= 0; i--) if (this.inside(this.placements[i], p)) return { pl: this.placements[i], mode: 'move' };
+    return null;
+  }
+
+  private bindOverlay(): void {
+    const ov = this.overlay;
+    ov.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const p = this.eventMm(e);
+      const hit = this.hit(p);
+      if (!hit) {
+        if (this.selKey) {
+          this.selKey = null;
+          this.drawOverlay();
+          this.renderInspector();
+        }
+        return;
+      }
+      const t = this.editsTarget();
+      if (!t) return;
+      e.preventDefault();
+      ov.setPointerCapture(e.pointerId);
+      const prevSel = this.selKey;
+      this.selKey = hit.pl.key;
+      const ed = t[hit.pl.key] ?? { dx: 0, dy: 0, s: 1 };
+      const center = hit.pl.m.transformPoint(new DOMPoint(hit.pl.cx, hit.pl.cy));
+      this.drag = { mode: hit.mode, key: hit.pl.key, start: p, startEdit: { ...ed }, center: { x: center.x, y: center.y }, m: hit.pl.m, moved: false };
+      this.pushUndo(t);
+      this.drawOverlay();
+      if (prevSel !== this.selKey) this.renderInspector();
+    });
+    ov.addEventListener('pointermove', (e) => {
+      const p = this.eventMm(e);
+      const d = this.drag;
+      if (!d) {
+        const hit = this.hit(p);
+        const key = hit?.pl.key ?? null;
+        ov.style.cursor = hit ? (hit.mode === 'resize' ? 'nwse-resize' : 'move') : 'default';
+        if (key !== this.hoverKey) {
+          this.hoverKey = key;
+          this.drawOverlay();
+        }
+        return;
+      }
+      const ed = this.editOf(d.key, true)!;
+      if (d.mode === 'move') {
+        const loc = localDelta(d.m, p.x - d.start.x, p.y - d.start.y);
+        const unit = motifUnit(this.project);
+        ed.dx = d.startEdit.dx + loc.x / unit;
+        ed.dy = d.startEdit.dy + loc.y / unit;
+      } else {
+        const r0 = Math.hypot(d.start.x - d.center.x, d.start.y - d.center.y) || 1;
+        const r1 = Math.hypot(p.x - d.center.x, p.y - d.center.y);
+        ed.s = Math.max(0.15, Math.min(6, d.startEdit.s * (r1 / r0)));
+      }
+      d.moved = true;
+      this.requestPreview();
+    });
+    const end = (e: PointerEvent) => {
+      const d = this.drag;
+      if (!d) return;
+      this.drag = null;
+      if (ov.hasPointerCapture(e.pointerId)) ov.releasePointerCapture(e.pointerId);
+      if (!d.moved) {
+        this.undo.pop();
+        return;
+      }
+      this.editsChanged(true);
+    };
+    ov.addEventListener('pointerup', end);
+    ov.addEventListener('pointercancel', end);
+    ov.addEventListener('pointerleave', () => {
+      if (!this.drag && this.hoverKey) {
+        this.hoverKey = null;
+        this.drawOverlay();
+      }
+    });
+    ov.addEventListener('dblclick', (e) => {
+      const hit = this.hit(this.eventMm(e));
+      if (hit) {
+        this.resetEdit(hit.pl.key);
+        toast('Motiv auf Ausgangsposition zurückgesetzt.');
+      }
+    });
+    ov.addEventListener('wheel', (e) => {
+      const hit = this.hit(this.eventMm(e));
+      const t = this.editsTarget();
+      if (!hit || !t) return;
+      e.preventDefault();
+      if (!this.wheelTimer) this.pushUndo(t);
+      clearTimeout(this.wheelTimer);
+      const ed = this.editOf(hit.pl.key, true)!;
+      ed.s = Math.max(0.15, Math.min(6, ed.s * Math.pow(1.0015, -e.deltaY)));
+      const newSel = this.selKey !== hit.pl.key;
+      this.selKey = hit.pl.key;
+      this.wheelTimer = window.setTimeout(() => {
+        this.wheelTimer = 0;
+        this.editsChanged(true);
+      }, 400);
+      if (newSel) this.renderInspector();
+      this.requestPreview();
+    }, { passive: false });
+  }
+
+  /** Rahmen um Motiv unter der Maus bzw. ausgewähltes Motiv (eigene Ebene, nicht im Export). */
+  private drawOverlay(): void {
+    const ov = this.overlay;
+    const g = ov.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, ov.width, ov.height);
+    const b = geometry(this.project.format).bleed;
+    const toPx = (pt: DOMPoint): [number, number] => [(pt.x + b) * this.pxPerMm, (pt.y + b) * this.pxPerMm];
+    const dpr = window.devicePixelRatio || 1;
+    const outline = (pl: Placement, selected: boolean) => {
+      const cs = this.corners(pl).map(toPx);
+      g.beginPath();
+      cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.lineWidth = 1.5 * dpr;
+      g.setLineDash([]);
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.stroke();
+      g.setLineDash(selected ? [7 * dpr, 4 * dpr] : [4 * dpr, 4 * dpr]);
+      g.strokeStyle = '#2f6f8f';
+      g.stroke();
+      g.setLineDash([]);
+      if (!selected) return;
+      for (const [x, y] of cs) {
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#2f6f8f';
+        g.fillRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
+        g.strokeRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
+      }
+      const ed = this.editsTarget()?.[pl.key];
+      const label = `${MOTIF_MAP[pl.id]?.name ?? pl.id} · ${Math.round((ed?.s ?? 1) * 100)} %`;
+      const top = cs.reduce((a, c) => (c[1] < a[1] ? c : a));
+      g.font = `${12 * dpr}px "Segoe UI", sans-serif`;
+      const w = g.measureText(label).width + 12 * dpr;
+      const lx = Math.min(Math.max(0, top[0] - w / 2), ov.width - w);
+      const ly = top[1] - 28 * dpr < 0 ? Math.max(...cs.map((c) => c[1])) + 8 * dpr : top[1] - 28 * dpr;
+      g.fillStyle = '#2f6f8f';
+      g.fillRect(lx, ly, w, 20 * dpr);
+      g.fillStyle = '#fff';
+      g.fillText(label, lx + 6 * dpr, ly + 14.5 * dpr);
+    };
+    const hov = this.placements.find((p) => p.key === this.hoverKey && p.key !== this.selKey);
+    if (hov) outline(hov, false);
+    const sel = this.placements.find((p) => p.key === this.selKey);
+    if (sel) outline(sel, true);
+  }
+
+  private arrangeSection(): HTMLElement | null {
+    const t = this.editsTarget();
+    if (!t) return null;
+    const edited = Object.entries(t);
+    const hidden = edited.filter(([, e]) => e.hidden);
+    const selKey = this.selKey;
+    const sel = selKey ? this.placements.find((p) => p.key === selKey) : null;
+    const selEdit = selKey ? t[selKey] : undefined;
+    const nameOf = (key: string) => {
+      const [id, n] = key.split('#');
+      const many = this.placements.filter((p) => p.id === id).length > 1 || +n > 0;
+      return (MOTIF_MAP[id]?.name ?? id) + (many ? ` (${+n + 1})` : '');
+    };
+    const pct = h('span', { class: 'pct' }, `${Math.round((selEdit?.s ?? 1) * 100)} %`);
+    return section('Motive anordnen',
+      h('p', { class: 'muted' }, 'In der Vorschau rechts: ', h('b', {}, 'ziehen'), ' = verschieben, ', h('b', {}, 'Ecken ziehen'), ' oder ', h('b', {}, 'Mausrad'),
+        ' = Größe, ', h('b', {}, 'Doppelklick'), ' = zurücksetzen, ', h('kbd', {}, 'Entf'), ' = ausblenden, Pfeiltasten = fein schieben (mit ', h('kbd', {}, '⇧'), ' gröber), ',
+        h('kbd', {}, 'Strg'), '+', h('kbd', {}, 'Z'), ' = rückgängig.'),
+      sel
+        ? h('div', { class: 'arrange-sel' },
+            h('b', {}, nameOf(sel.key)),
+            h('label', {}, 'Größe ',
+              h('input', {
+                type: 'range', min: 15, max: 400, step: 1, value: Math.round((selEdit?.s ?? 1) * 100),
+                onpointerdown: () => this.pushUndo(t),
+                oninput: (e: Event) => {
+                  const v = +(e.target as HTMLInputElement).value / 100;
+                  this.editOf(sel.key, true)!.s = v;
+                  pct.textContent = `${Math.round(v * 100)} %`;
+                  this.editsChanged(false);
+                },
+              }),
+              pct),
+            h('button', { onclick: () => this.resetEdit(sel.key), disabled: !selEdit }, 'Zurücksetzen'),
+            h('button', { onclick: () => this.setHidden(sel.key, true) }, 'Ausblenden'),
+          )
+        : h('p', { class: 'muted' }, 'Kein Motiv ausgewählt – klicke in der Vorschau auf ein Motiv.'),
+      hidden.length
+        ? h('div', { class: 'row-actions' }, h('span', { class: 'muted' }, 'Ausgeblendet:'),
+            hidden.map(([k]) => h('button', { onclick: () => this.setHidden(k, false), title: 'Wieder einblenden' }, '👁 ' + nameOf(k))))
+        : null,
+      h('div', { class: 'row-actions' },
+        h('button', {
+          disabled: !edited.length,
+          onclick: () => {
+            this.pushUndo(t);
+            for (const k of Object.keys(t)) delete t[k];
+            this.selKey = null;
+            this.editsChanged(true);
+            toast('Alle Motive wieder an ihrer Ausgangsposition.');
+          },
+        }, `Alle Anpassungen zurücksetzen${edited.length ? ` (${edited.length})` : ''}`),
+      ),
+    );
   }
 
   // ------------------------------------------------------------------ Export
@@ -764,6 +1124,14 @@ export class App {
 }
 
 // ---------- kleine UI-Bausteine ----------
+
+/** Verschiebung in Seitenrichtung → lokale Richtung eines (evtl. gedrehten) Motivs. */
+function localDelta(m: DOMMatrix, dx: number, dy: number): { x: number; y: number } {
+  const inv = m.inverse();
+  const a = inv.transformPoint(new DOMPoint(0, 0));
+  const b = inv.transformPoint(new DOMPoint(dx, dy));
+  return { x: b.x - a.x, y: b.y - a.y };
+}
 
 function append(el: HTMLElement, ...children: (Node | null | false | undefined)[]): void {
   for (const c of children) if (c) el.append(c);

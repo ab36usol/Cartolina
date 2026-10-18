@@ -128,7 +128,12 @@ fieldset.sec legend { font-weight: 600; font-size: 12.5px; color: var(--muted); 
 .page-label { font-weight: 600; }
 .stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden;
   background: repeating-conic-gradient(#e9e5de 0 25%, #efebe5 0 50%) 0 0 / 22px 22px; }
-canvas.preview { box-shadow: 0 6px 30px rgba(0, 0, 0, 0.22); background: #fff; }
+canvas.preview { box-shadow: 0 6px 30px rgba(0, 0, 0, 0.22); background: #fff; display: block; }
+.canvas-wrap { position: relative; }
+canvas.overlay { position: absolute; left: 0; top: 0; touch-action: none; }
+.arrange-sel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.arrange-sel label { display: inline-flex; align-items: center; gap: 6px; }
+.arrange-sel .pct { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 .info-line { padding: 6px 12px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); }
 
 /* ---------- Motiv-Auswahl ---------- */

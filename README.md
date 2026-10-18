@@ -4,6 +4,7 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 
 - Läuft komplett **offline**: keine CDNs, keine Online-Schriften, keine Karten- oder KI-Dienste. Eine Content-Security-Policy mit `connect-src 'none'` blockiert Netzwerkzugriffe.
 - 9 Layouts, 65 selbst gezeichnete Motive, Mini-Karte (Natural Earth), 8 Farbpaletten, 3 Schrift-Sets.
+- Motive per Drag & Drop in der Vorschau verschieben und skalieren.
 - Export als PNG mit 300 dpi oder alle Seiten als ZIP.
 
 ## Schnellstart

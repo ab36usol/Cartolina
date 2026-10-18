@@ -1,5 +1,47 @@
 import { MOTIF_MAP, type El, type FillKey, type Motif } from './library';
 import { type Colors, hexToRgb, isDark, mix, rgba } from '../palettes';
+import type { MotifEdit } from '../model';
+
+// ---------- Erfassung für Drag & Drop ----------
+// Während eine Seite gerendert wird, bekommt jedes gezeichnete Motiv eine feste Kennung
+// („leuchtturm#0“, „leuchtturm#1“ …). Manuelle Korrekturen werden darüber angewendet und
+// die tatsächliche Lage wird für die Trefferprüfung in der Vorschau festgehalten.
+
+export interface Placement {
+  key: string;
+  id: string;
+  /** Transformation zum Zeitpunkt des Zeichnens, in Seiten-mm (Ursprung = Schnittkante oben links) */
+  m: DOMMatrix;
+  cx: number;
+  cy: number;
+  size: number;
+  rot: number;
+}
+
+interface Tracker {
+  edits: Record<string, MotifEdit>;
+  unit: number;
+  placed: Placement[];
+  counts: Map<string, number>;
+}
+
+let tracker: Tracker | null = null;
+const bases = new WeakMap<CanvasRenderingContext2D, DOMMatrix>();
+
+/** Merkt sich die Grundtransformation (mm → Pixel) einer Zeichenfläche. */
+export function registerBase(ctx: CanvasRenderingContext2D): void {
+  bases.set(ctx, ctx.getTransform());
+}
+
+export function beginTracking(edits: Record<string, MotifEdit>, unit: number): void {
+  tracker = { edits, unit, placed: [], counts: new Map() };
+}
+
+export function endTracking(): Placement[] {
+  const p = tracker?.placed ?? [];
+  tracker = null;
+  return p;
+}
 
 export interface MotifStyle {
   colors: Colors;
@@ -16,6 +58,8 @@ export interface MotifStyle {
   /** Rahmen bei Szenen-Motiven weglassen */
   noFrame?: boolean;
   alpha?: number;
+  /** Nicht für Drag & Drop erfassen */
+  untracked?: boolean;
 }
 
 const pathCache = new Map<string, Path2D>();
@@ -114,6 +158,21 @@ export function drawMotif(
 ): void {
   const m = MOTIF_MAP[id];
   if (!m) return;
+  if (tracker && !style.untracked) {
+    const n = tracker.counts.get(id) ?? 0;
+    tracker.counts.set(id, n + 1);
+    const key = `${id}#${n}`;
+    const e = tracker.edits[key];
+    if (e) {
+      if (e.hidden) return;
+      cx += e.dx * tracker.unit;
+      cy += e.dy * tracker.unit;
+      size *= e.s;
+    }
+    const base = bases.get(ctx);
+    const mat = base ? base.inverse().multiply(ctx.getTransform()) : ctx.getTransform();
+    tracker.placed.push({ key, id, m: mat, cx, cy, size, rot: rotationDeg });
+  }
   ctx.save();
   ctx.translate(cx, cy);
   if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);

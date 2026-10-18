@@ -20,6 +20,14 @@ export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
 
 export type MapZoom = 'auto' | 'land' | 'region';
 
+/** Manuelle Korrektur eines Motivs (Verschiebung in 1 % der kürzeren Seitenkante, Größenfaktor). */
+export interface MotifEdit {
+  dx: number;
+  dy: number;
+  s: number;
+  hidden?: boolean;
+}
+
 export interface Row {
   id: string;
   day: number;
@@ -46,6 +54,8 @@ export interface Row {
   photoFocusX: number;
   photoFocusY: number;
   note: string;
+  /** Per Drag & Drop verschobene/skalierte Motive dieser Seite */
+  motifEdits: Record<string, MotifEdit>;
 }
 
 export interface OverviewSettings {
@@ -57,6 +67,7 @@ export interface OverviewSettings {
   seed: number;
   mapZoom: MapZoom;
   showMotifs: boolean;
+  motifEdits: Record<string, MotifEdit>;
 }
 
 export interface Project {
@@ -96,6 +107,7 @@ function row(p: Partial<Row> & Pick<Row, 'day' | 'place' | 'subtitle' | 'motifs'
     photoFocusX: 0.5,
     photoFocusY: 0.5,
     note: '',
+    motifEdits: {},
     ...p,
   };
 }
@@ -132,6 +144,7 @@ export function defaultProject(): Project {
       seed: 4711,
       mapZoom: 'auto',
       showMotifs: true,
+      motifEdits: {},
     },
     rows: defaultRows(),
   };
@@ -202,7 +215,7 @@ export function normalizeProject(raw: any): Project {
       layout: r.layout ?? 'postkarte',
       palette: r.palette ?? 'meer',
     });
-    return { ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {} } as Row;
+    return { ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {}, motifEdits: r.motifEdits ?? {} } as Row;
   });
   return {
     version: 1,

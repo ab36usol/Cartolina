@@ -1,7 +1,8 @@
 import { geometry } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
-import { formatCoords, pageTitle, type Page, type Project, type Row } from '../model';
+import { formatCoords, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
+import { beginTracking, endTracking, registerBase, type Placement } from '../motifs/draw';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
 import { LAYOUT_RENDERERS, renderOverview, renderMotifSheet } from './layouts';
 
@@ -86,13 +87,26 @@ export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Proj
   };
 }
 
-/** Zentrale Render-Funktion – identisch für Vorschau und Export. */
-export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): void {
+/** Wo die Drag-&-Drop-Korrekturen einer Seite gespeichert sind (null = nicht bearbeitbar). */
+export function editsFor(page: Page, project: Project): Record<string, MotifEdit> | null {
+  if (page.kind === 'day') return (page.rows[0].motifEdits ??= {});
+  if (page.kind === 'overview') return (project.overview.motifEdits ??= {});
+  return null;
+}
+
+/**
+ * Zentrale Render-Funktion – identisch für Vorschau und Export.
+ * Liefert die Lage aller gezeichneten Motive (für Drag & Drop in der Vorschau).
+ */
+export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): Placement[] {
   const g = geometry(project.format);
   ctx.save();
   ctx.setTransform(o.pxPerMm, 0, 0, o.pxPerMm, g.bleed * o.pxPerMm, g.bleed * o.pxPerMm);
+  registerBase(ctx);
   ctx.imageSmoothingQuality = 'high';
   const rc = buildRC(ctx, page, project, o);
+  const edits = editsFor(page, project);
+  if (edits) beginTracking(edits, motifUnit(project));
   try {
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);
@@ -103,6 +117,13 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
   } finally {
     ctx.restore();
   }
+  return edits ? endTracking() : [];
+}
+
+/** Bezugsgröße für Verschiebungen: 1 % der kürzeren Kante des Endformats (passt sich Formatwechseln an). */
+export function motifUnit(project: Project): number {
+  const g = geometry(project.format);
+  return Math.min(g.trimW, g.trimH) / 100;
 }
 
 /** Hilfslinien nur für die Vorschau: Beschnitt, Sicherheitsabstand, Bundmitte. */

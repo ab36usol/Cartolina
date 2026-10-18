@@ -47,6 +47,26 @@ Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
 | **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
 | **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |
 
+### Motive von Hand anordnen (Drag & Drop)
+
+Die zufällige Anordnung ist nur der Ausgangspunkt. In der **Vorschau rechts** kannst du jedes Motiv selbst platzieren:
+
+| Aktion | Wirkung |
+|---|---|
+| Motiv **anklicken und ziehen** | verschieben |
+| an einer **Ecke** des blauen Rahmens ziehen | Größe ändern |
+| **Mausrad** über einem Motiv | Größe ändern |
+| **Pfeiltasten** (mit ⇧ in größeren Schritten) | fein verschieben |
+| **Entf** | ausblenden (unter „Motive anordnen“ wieder einblendbar) |
+| **Doppelklick** | dieses Motiv zurücksetzen |
+| **Strg + Z** | letzten Schritt rückgängig machen |
+
+Im Detailbereich unter **„Motive anordnen“** findest du einen Größen-Schieber für das ausgewählte Motiv und den Knopf **„Alle Anpassungen zurücksetzen“**.
+
+- Deine Anpassungen werden gespeichert und erscheinen genauso im Export.
+- Sie passen sich an, wenn du das Seitenformat wechselst.
+- **„Neu würfeln“** oder ein **anderes Layout** setzen die Anpassungen dieser Seite zurück. Vorher fragt die App nach.
+
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
 
 **Motiv-Übersicht:** Der Knopf über der Vorschau zeigt alle Motive auf einer Seite. Auch diese Seite lässt sich exportieren.
