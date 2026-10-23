@@ -2,6 +2,7 @@
 // Koordinatensystem 0–100. Linien in "ink", Flächen in Palettenfarben (a1–a4, soft, light, bg).
 import { circ, ell, rect, rr, poly, line, spline, blob, wave, quadAt, leaf, prng } from './shapes';
 import { EXTRA_MOTIFS } from './extra';
+import { ERFOLG_MOTIFS } from './erfolge';
 
 export type FillKey = 'bg' | 'ink' | 'a1' | 'a2' | 'a3' | 'a4' | 'soft' | 'light' | 'leaf' | 'water' | 'water2';
 
@@ -1151,7 +1152,7 @@ export const MOTIFS: Motif[] = [
   },
 ];
 
-MOTIFS.push(...EXTRA_MOTIFS);
+MOTIFS.push(...EXTRA_MOTIFS, ...ERFOLG_MOTIFS);
 
 export const MOTIF_MAP: Record<string, Motif> = Object.fromEntries(MOTIFS.map((m) => [m.id, m]));
 

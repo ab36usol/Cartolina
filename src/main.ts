@@ -11,13 +11,21 @@ async function boot() {
     console.warn(e);
   }
   const hash = new URLSearchParams(location.hash.slice(1));
-  if (hash.has('page') || hash.has('zoom')) {
+  if (hash.has('page') || hash.has('zoom') || hash.has('erfolge')) {
     app.innerHTML = '';
     runDebug(app, hash);
     (window as any).__ready = true;
     return;
   }
   const ui = new App(app);
+  if (hash.get('ansicht') === 'erfolge') ui.select({ kind: 'achievements' });
+  // Direkt zu einer Zeile springen, z. B. #zeile=9 (für Tests/Screenshots)
+  const zi = hash.get('zeile');
+  const zr = zi != null ? ui.project.rows[+zi] : undefined;
+  if (zr) {
+    if (hash.get('layout')) zr.layout = hash.get('layout') as any;
+    ui.select({ kind: 'row', id: zr.id });
+  }
   // Schnittstelle für automatische Tests / Beispiel-Exporte
   (window as any).__cartolina = ui;
   (window as any).__ready = true;

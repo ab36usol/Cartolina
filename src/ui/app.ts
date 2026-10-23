@@ -1,6 +1,7 @@
 import {
   LAYOUTS, buildPages, defaultProject, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
-  parseCoords, randomSeed, saveLocal, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project, type Row,
+  parseCoords, randomSeed, saveLocal, cityMapOf, type CityMapSettings, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project,
+  type RouteLineStyle, type Row,
 } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
 import { FONT_SETS, type FontSetId } from '../fonts';
@@ -13,8 +14,13 @@ import { downloadBlob } from '../export/binary';
 import { blobToDataUrl, blobToImage, dataUrlToBlob, deletePhoto, loadPhotoBlob, paletteFromImage, prepareFile, savePhoto } from '../photos';
 import { clear, h, toast } from './dom';
 import { migrateProject } from '../migrate';
+import { BADGE_STYLES, BADGE_TINTS, drawBadge, type Achievement } from '../achievements/badge';
+import { renderBadgeFile, renderBadgesZip } from '../export/badges';
+import { CITY_MAPS, CITY_MAP_MAP, onMapLoaded } from '../citymaps/catalog';
+import { MAP_STYLES } from '../citymaps/styles';
+import { fitRoute, mapToPage, mapViewport, pageToMap, type MapViewport } from '../render/layouts/stadtplan';
 
-type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' };
+type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
 export class App {
   project: Project;
@@ -46,6 +52,9 @@ export class App {
   private undo: { target: Record<string, MotifEdit>; snap: string }[] = [];
   private wheelTimer = 0;
   private thumbCache = new Map<string, string>();
+  // Routen-Modus (Layout „Stadtplan“)
+  private routeMode = false;
+  private routeDrag: { idx: number; moved: boolean } | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -57,6 +66,7 @@ export class App {
     this.refreshAll();
     window.addEventListener('keydown', (e) => this.onKey(e));
     new ResizeObserver(() => this.requestPreview()).observe(this.stage);
+    onMapLoaded(() => this.requestPreview());
   }
 
   // ------------------------------------------------------------------ Grundgerüst
@@ -133,6 +143,7 @@ export class App {
         h('label', { class: 'chk', title: 'Feine Papierstruktur auf allen Seiten' },
           h('input', { type: 'checkbox', checked: this.project.paperTexture, onchange: (e: Event) => { this.project.paperTexture = (e.target as HTMLInputElement).checked; this.changed(); } }),
           ' Papierstruktur'),
+        h('button', { onclick: () => this.select({ kind: 'achievements' }), title: 'Erfolge als kleine Abzeichen gestalten und exportieren' }, '🏆 Erfolge'),
         h('button', { onclick: () => this.select({ kind: 'motifs' }), title: 'Alle Motive auf einer Seite ansehen' }, 'Motiv-Übersicht'),
       ),
       this.stage,
@@ -158,6 +169,7 @@ export class App {
 
   currentPage(): Page {
     if (this.sel.kind === 'motifs') return { kind: 'motifs' };
+    if (this.sel.kind === 'achievements') return { kind: 'achievements' };
     if (this.sel.kind === 'overview') return { kind: 'overview' };
     const id = this.sel.id;
     return this.pages.find((p) => p.kind === 'day' && p.rows.some((r) => r.id === id)) ?? { kind: 'overview' };
@@ -185,7 +197,15 @@ export class App {
   }
 
   select(s: Sel): void {
-    if (JSON.stringify(s) !== JSON.stringify(this.sel)) this.selKey = this.hoverKey = null;
+    if (JSON.stringify(s) !== JSON.stringify(this.sel)) {
+      this.selKey = this.hoverKey = null;
+      if (this.routeMode) {
+        const t = this.routeTarget();
+        if (t) t.cm.routeDone = t.cm.route.length >= 2;
+        this.routeMode = false;
+        this.overlay.style.cursor = 'default';
+      }
+    }
     this.sel = s;
     this.renderTable();
     this.renderInspector();
@@ -196,7 +216,7 @@ export class App {
   step(d: number): void {
     const ids: Sel[] = [{ kind: 'overview' }, ...this.project.rows.map((r) => ({ kind: 'row', id: r.id }) as Sel)];
     const s = this.sel;
-    let idx = s.kind === 'overview' || s.kind === 'motifs' ? 0 : ids.findIndex((x) => x.kind === 'row' && x.id === s.id);
+    let idx = s.kind === 'overview' || s.kind === 'motifs' || s.kind === 'achievements' ? 0 : ids.findIndex((x) => x.kind === 'row' && x.id === s.id);
     idx = Math.max(0, Math.min(ids.length - 1, idx + d));
     this.select(ids[idx]);
     const tr = this.tableBody.querySelector('tr.selected');
@@ -217,6 +237,16 @@ export class App {
       this.reroll();
     } else if (e.key === 'Escape' && this.picker.open) {
       this.picker.close();
+    } else if (this.routeMode && !editing && (e.key === 'Enter' || e.key === 'Escape')) {
+      e.preventDefault();
+      this.setRouteMode(false);
+    } else if (this.routeMode && !editing && e.key === 'Backspace') {
+      e.preventDefault();
+      const t = this.routeTarget();
+      if (t?.cm.route.length) {
+        t.cm.route.pop();
+        this.changed({ inspector: true });
+      }
     } else if (!editing && (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault();
       this.undoLast();
@@ -473,6 +503,7 @@ export class App {
       return;
     }
     if (this.sel.kind === 'overview') return this.renderOverviewInspector(box);
+    if (this.sel.kind === 'achievements') return this.renderAchievementsInspector(box);
     const r = this.selectedRow();
     if (!r) return;
     const page = this.currentPage();
@@ -498,6 +529,7 @@ export class App {
         }, l.name))),
         h('p', { class: 'muted' }, lay?.hint ?? ''),
       ),
+      ...(page.kind === 'day' && page.rows[0].layout === 'stadtplan' ? this.cityMapSection(page.rows[0]) : []),
       section('Schrift-Set', this.fontSetButtons(r.fontSet, (v) => { r.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette', ...this.paletteEditor(r, () => this.changed({ table: true, inspector: true }))),
       section('Motive',
@@ -561,6 +593,250 @@ export class App {
       section('Schrift-Set', this.fontSetButtons(o.fontSet, (v) => { o.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette', ...this.paletteEditor(o, () => this.changed({ inspector: true }))),
     );
+  }
+
+  // ------------------------------------------------------------------ Stadtplan & Route
+
+  /** Aktuelle Stadtplan-Seite mit Karte (für den Routen-Modus), sonst null. */
+  private routeTarget(): { row: Row; cm: CityMapSettings; vp: MapViewport } | null {
+    const page = this.currentPage();
+    if (page.kind !== 'day' || page.rows[0].layout !== 'stadtplan') return null;
+    const vp = mapViewport();
+    if (!vp || vp.rowId !== page.rows[0].id) return null;
+    return { row: page.rows[0], cm: cityMapOf(page.rows[0]), vp };
+  }
+
+  /** Index des Routenpunkts unter p (Seiten-mm) oder -1. */
+  private routePointAt(t: { cm: CityMapSettings; vp: MapViewport }, p: { x: number; y: number }): number {
+    const tol = Math.min(t.vp.box.w, t.vp.box.h) * 0.022;
+    let best = -1, bd = tol;
+    t.cm.route.forEach((rp, i) => {
+      const [x, y] = mapToPage(t.vp, rp.u, rp.v);
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+
+  private setRouteMode(on: boolean): void {
+    const t = this.routeTarget();
+    this.routeMode = on;
+    if (t) {
+      if (on) t.cm.routeDone = false;
+      else {
+        t.cm.routeDone = t.cm.route.length >= 2;
+        // Erster und letzter Punkt sind immer Stopps
+        if (t.cm.route.length) {
+          t.cm.route[0].stop = true;
+          t.cm.route[t.cm.route.length - 1].stop = true;
+        }
+      }
+    }
+    this.overlay.style.cursor = on ? 'crosshair' : 'default';
+    this.changed({ inspector: true });
+    if (on) toast('Klicke in die Karte: Klick = Stopp, Umschalt+Klick = Wegpunkt. Enter beendet die Route.', 5000);
+  }
+
+  private cityMapSection(r: Row): HTMLElement[] {
+    const cm = cityMapOf(r);
+    const cur = CITY_MAP_MAP[cm.mapId];
+    const stops = cm.route.filter((p) => p.stop).length;
+    const ways = cm.route.length - stops;
+    const slider = (label: string, min: number, max: number, step: number, val: number, set: (v: number) => void) =>
+      h('label', { class: 'slider' }, label, h('input', { type: 'range', min, max, step, value: val, oninput: (e: Event) => { set(+(e.target as HTMLInputElement).value); this.changed(); } }));
+    const mapSec = section('Stadtplan',
+      row2(h('label', {}, 'Historische Karte'), h('select', {
+        onchange: (e: Event) => {
+          const id = (e.target as HTMLSelectElement).value;
+          if (cm.route.length && !confirm('Die Route ist auf die bisherige Karte bezogen und wird gelöscht. Karte trotzdem wechseln?')) {
+            (e.target as HTMLSelectElement).value = cm.mapId;
+            return;
+          }
+          cm.mapId = id;
+          cm.route = [];
+          cm.routeDone = false;
+          cm.zoom = 1;
+          cm.cx = cm.cy = 0.5;
+          this.changed({ inspector: true });
+        },
+      }, CITY_MAPS.map((m) => h('option', { value: m.id, selected: m.id === cm.mapId }, `${m.city} · ${m.year} · ${m.title}`)))),
+      cur ? h('p', { class: 'muted' }, cur.credit) : null,
+      h('div', { class: 'layout-grid' }, MAP_STYLES.map((s) => h('button', {
+        class: 'layout-btn' + (s.id === cm.style ? ' active' : ''), title: s.hint,
+        onclick: () => { cm.style = s.id; this.changed({ inspector: true }); },
+      }, s.name))),
+      h('p', { class: 'muted' }, MAP_STYLES.find((s) => s.id === cm.style)?.hint ?? ''),
+      slider('Zoom', 1, 6, 0.05, cm.zoom, (v) => (cm.zoom = v)),
+      slider('Ausschnitt waagrecht', 0, 1, 0.005, cm.cx, (v) => (cm.cx = v)),
+      slider('Ausschnitt senkrecht', 0, 1, 0.005, cm.cy, (v) => (cm.cy = v)),
+      h('div', { class: 'row-actions' },
+        h('button', { onclick: () => { cm.zoom = 1; cm.cx = cm.cy = 0.5; this.changed({ inspector: true }); } }, 'Ganze Karte'),
+        h('button', {
+          disabled: cm.route.length < 1, title: 'Zoom und Ausschnitt so wählen, dass die ganze Route zu sehen ist',
+          onclick: () => { const t = this.routeTarget(); if (t) { fitRoute(cm, t.vp); this.changed({ inspector: true }); } },
+        }, '⤢ Auf Route zoomen'),
+      ),
+    );
+    const status = this.routeMode
+      ? '✎ Route wird gezeichnet – klicke in die Karte.'
+      : cm.route.length
+        ? `${stops} ${stops === 1 ? 'Stopp' : 'Stopps'}${ways ? `, ${ways} Wegpunkt${ways === 1 ? '' : 'e'}` : ''}${cm.routeDone ? '' : ' · Entwurf (noch nicht beendet)'}`
+        : 'Noch keine Route.';
+    let n = 0;
+    const list = h('div', { class: 'route-list' }, cm.route.map((p, i) => {
+      if (p.stop) n++;
+      return h('div', { class: 'route-pt' + (p.stop ? '' : ' way') },
+        h('span', { class: 'route-num', title: p.stop ? 'Stopp' : 'Wegpunkt' }, p.stop ? String(n) : '·'),
+        p.stop
+          ? h('input', { type: 'text', value: p.name, placeholder: 'Name (erscheint in der Legende)', oninput: (e: Event) => { p.name = (e.target as HTMLInputElement).value; this.changed(); } })
+          : h('span', { class: 'muted grow' }, 'Wegpunkt'),
+        h('button', { title: p.stop ? 'Zum Wegpunkt machen (ohne Nummer)' : 'Zum Stopp machen', onclick: () => { p.stop = !p.stop; this.changed({ inspector: true }); } }, p.stop ? '◦' : '●'),
+        h('button', { title: 'Punkt löschen', onclick: () => { cm.route.splice(i, 1); if (cm.route.length < 2) cm.routeDone = false; this.changed({ inspector: true }); } }, '✕'),
+      );
+    }));
+    const routeSec = section('Route',
+      h('p', { class: 'route-status' + (this.routeMode ? ' active' : '') }, status),
+      h('div', { class: 'row-actions' },
+        this.routeMode
+          ? h('button', { class: 'primary', onclick: () => this.setRouteMode(false), title: 'Enter' }, '✓ Route beenden')
+          : h('button', { class: 'primary', onclick: () => this.setRouteMode(true) }, cm.route.length ? '✎ Route weiterzeichnen' : '✎ Route beginnen'),
+        h('button', { disabled: !cm.route.length, title: 'Rücktaste', onclick: () => { cm.route.pop(); this.changed({ inspector: true }); } }, '↶ Letzter Punkt'),
+        h('button', { disabled: !cm.route.length, onclick: () => { if (!confirm('Ganze Route löschen?')) return; cm.route = []; cm.routeDone = false; this.changed({ inspector: true }); } }, 'Route löschen'),
+      ),
+      h('p', { class: 'muted' }, 'Klick in die Karte = Stopp (nummeriert) · Umschalt+Klick = Wegpunkt (formt nur die Linie, z. B. entlang einer Gasse) · Punkte mit der Maus verschieben · Alt+Klick löscht einen Punkt · Enter beendet die Route.'),
+      h('div', { class: 'layout-grid' }, ([['gestrichelt', 'Gestrichelt'], ['linie', 'Linie'], ['fussspuren', 'Fußspuren']] as [RouteLineStyle, string][]).map(([id, name]) => h('button', {
+        class: 'layout-btn' + (id === cm.lineStyle ? ' active' : ''), onclick: () => { cm.lineStyle = id; this.changed({ inspector: true }); },
+      }, name))),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: cm.numbers, onchange: (e: Event) => { cm.numbers = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Stopps nummerieren'),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: cm.legend, onchange: (e: Event) => { cm.legend = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Legende mit Stopp-Namen in der Kartusche'),
+      cm.route.length ? list : null,
+    );
+    return [mapSec, routeSec];
+  }
+
+  // ------------------------------------------------------------------ Erfolge
+
+  private badgeThumb(a: Achievement, px = 72): string {
+    const st = this.project.achievements;
+    const key = `badge|${px}|${st.style}|${st.glow}|${JSON.stringify(a)}`;
+    let url = this.thumbCache.get(key);
+    if (!url) {
+      const c = document.createElement('canvas');
+      c.width = c.height = px;
+      const g = c.getContext('2d')!;
+      drawBadge(g, a, px / 2, px / 2, px * 0.72, st.style, { glow: st.glow });
+      url = c.toDataURL();
+      if (this.thumbCache.size > 400) this.thumbCache.clear();
+      this.thumbCache.set(key, url);
+    }
+    return url;
+  }
+
+  private renderAchievementsInspector(box: HTMLElement): void {
+    const st = this.project.achievements;
+    const list = h('div', { class: 'ach-list' }, st.items.map((a, i) => {
+      const img = h('img', { class: 'ach-thumb', src: this.badgeThumb(a), title: 'Klicken: Abzeichen als PNG speichern', onclick: () => this.exportBadge(a) });
+      const refresh = () => { img.src = this.badgeThumb(a); this.changed(); };
+      const motifBtn = h('button', { class: 'ach-motif', title: 'Motiv wählen', onclick: () => this.openMotifChooser(a.motif, (id) => { a.motif = id; this.changed({ inspector: true }); }) },
+        h('img', { src: this.thumb(a.motif, { palette: 'meer', colors: {} }) }), MOTIF_MAP[a.motif]?.name ?? a.motif);
+      return h('div', { class: 'ach' + (a.unlocked ? '' : ' locked') },
+        img,
+        h('div', { class: 'ach-fields' },
+          h('input', { type: 'text', class: 'ach-title', value: a.title, placeholder: 'Titel', oninput: (e: Event) => { a.title = (e.target as HTMLInputElement).value; refresh(); } }),
+          h('div', { class: 'ach-row' },
+            h('input', { type: 'text', value: a.short, placeholder: 'Kurztext (Band/Siegel)', title: 'Kurzer Text für Medaille und Siegel – leer = Titel', oninput: (e: Event) => { a.short = (e.target as HTMLInputElement).value; refresh(); } }),
+            h('input', { type: 'text', class: 'ach-letter', value: a.letter, maxlength: 1, placeholder: (a.title.trim()[0] ?? '?').toUpperCase(), title: 'Initiale (Buchmalerei) – leer = erster Buchstabe des Titels', oninput: (e: Event) => { a.letter = (e.target as HTMLInputElement).value; refresh(); } }),
+            h('select', { title: 'Grundfarbe', onchange: (e: Event) => { a.tint = (e.target as HTMLSelectElement).value as Achievement['tint']; refresh(); } },
+              BADGE_TINTS.map((t) => h('option', { value: t.id, selected: t.id === a.tint }, t.name))),
+          ),
+          h('input', { type: 'text', value: a.note, placeholder: 'Notiz auf der Seite (z. B. Tag 8 · Genua)', oninput: (e: Event) => { a.note = (e.target as HTMLInputElement).value; this.changed(); } }),
+          h('div', { class: 'ach-row' },
+            motifBtn,
+            h('label', { class: 'chk', title: 'Nicht geschaffte Erfolge erscheinen grau mit Schloss' },
+              h('input', { type: 'checkbox', checked: a.unlocked, onchange: (e: Event) => { a.unlocked = (e.target as HTMLInputElement).checked; this.changed({ inspector: true }); } }), ' geschafft'),
+            h('span', { class: 'grow' }),
+            h('button', { title: 'Nach oben', disabled: i === 0, onclick: () => { st.items.splice(i, 1); st.items.splice(i - 1, 0, a); this.changed({ inspector: true }); } }, '↑'),
+            h('button', { title: 'Nach unten', disabled: i === st.items.length - 1, onclick: () => { st.items.splice(i, 1); st.items.splice(i + 1, 0, a); this.changed({ inspector: true }); } }, '↓'),
+            h('button', { title: 'Als PNG speichern', onclick: () => this.exportBadge(a) }, '⬇'),
+            h('button', { title: 'Löschen', onclick: () => { if (!confirm(`Erfolg „${a.title}“ löschen?`)) return; st.items.splice(i, 1); this.changed({ inspector: true }); } }, '✕'),
+          ),
+        ),
+      );
+    }));
+    append(box,
+      h('div', { class: 'insp-head' }, h('h3', {}, '🏆 Erfolge')),
+      h('p', { class: 'muted' }, 'Kleine Abzeichen für besondere Momente der Reise – einzeln als PNG mit transparentem Hintergrund oder gesammelt auf einer eigenen Fotobuch-Seite.'),
+      section('Stil',
+        h('div', { class: 'layout-grid' }, BADGE_STYLES.map((b) => h('button', {
+          class: 'layout-btn' + (b.id === st.style ? ' active' : ''), title: b.hint,
+          onclick: () => { st.style = b.id; this.changed({ inspector: true }); },
+        }, b.name))),
+        h('p', { class: 'muted' }, BADGE_STYLES.find((b) => b.id === st.style)?.hint ?? ''),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.glow, onchange: (e: Event) => { st.glow = (e.target as HTMLInputElement).checked; this.changed({ inspector: true }); } }), ' Goldener Schein bei geschafften Erfolgen'),
+      ),
+      section(`Erfolge (${st.items.filter((a) => a.unlocked).length} von ${st.items.length} geschafft)`,
+        list,
+        h('div', { class: 'row-actions' },
+          h('button', { onclick: () => { st.items.push({ id: newId(), title: 'Neuer Erfolg', short: '', note: '', letter: '', motif: 'sonne', tint: 'gruen', unlocked: true }); this.changed({ inspector: true }); } }, '＋ Erfolg'),
+          h('button', { class: 'primary', onclick: () => this.exportBadges() }, '⬇ Alle Abzeichen als ZIP'),
+        ),
+        h('p', { class: 'muted' }, 'Einzel-Export: 1200 × 1200 px, transparenter Hintergrund – z. B. als Sticker im CEWE-Fotobuch. Ein Klick auf ein Abzeichen speichert es einzeln.'),
+      ),
+      section('Fotobuch-Seite',
+        row2(h('label', {}, 'Titel'), h('input', { type: 'text', value: st.title, oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; this.changed(); this.updatePageLabel(); } })),
+        row2(h('label', {}, 'Untertitel'), h('input', { type: 'text', value: st.subtitle, oninput: (e: Event) => { st.subtitle = (e.target as HTMLInputElement).value; this.changed(); } })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.showPage, onchange: (e: Event) => { st.showPage = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Erfolge-Seite beim Export „Alle als ZIP“ mitnehmen'),
+      ),
+      section('Schrift-Set', this.fontSetButtons(st.fontSet, (v) => { st.fontSet = v; this.changed({ inspector: true }); })),
+      section('Farbpalette der Seite', ...this.paletteEditor(st, () => this.changed({ inspector: true }))),
+    );
+  }
+
+  /** Einzelauswahl eines Motivs (für Erfolge). */
+  private openMotifChooser(cur: string, pick: (id: string) => void): void {
+    const d = this.picker;
+    clear(d);
+    d.append(
+      h('div', { class: 'picker-head' },
+        h('h3', {}, 'Motiv für das Abzeichen'),
+        h('span', { class: 'muted' }, 'Ein Klick wählt das Motiv. Die Kategorie „Erfolge“ ist extra dafür gezeichnet.'),
+        h('button', { onclick: () => d.close() }, 'Abbrechen'),
+      ),
+      h('div', { class: 'picker-body' }, ['Erfolge', ...MOTIF_CATEGORIES.filter((c) => c !== 'Erfolge')].map((cat) => h('div', {},
+        h('h4', {}, cat),
+        h('div', { class: 'picker-grid' }, MOTIFS.filter((m) => m.cat === cat).map((m) => h('button', {
+          class: 'pick' + (m.id === cur ? ' on' : ''),
+          onclick: () => { d.close(); pick(m.id); },
+        }, h('img', { src: this.thumb(m.id, { palette: 'meer', colors: {} }) }), h('span', {}, m.name)))),
+      ))),
+    );
+    if (!d.open) d.showModal();
+  }
+
+  private async exportBadge(a: Achievement): Promise<void> {
+    const st = this.project.achievements;
+    try {
+      const f = await renderBadgeFile(a, st.style, st.glow);
+      downloadBlob(new Blob([f.data], { type: 'image/png' }), f.name);
+      toast(`Gespeichert: ${f.name}`);
+    } catch (e) {
+      toast('Export fehlgeschlagen: ' + (e as Error).message, 6000);
+    }
+  }
+
+  private async exportBadges(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const st = this.project.achievements;
+      const blob = await renderBadgesZip(st.items, st.style, st.glow, (d, t) => toast(d < t ? `Abzeichen ${d + 1} von ${t} …` : 'ZIP wird erstellt …', 0));
+      downloadBlob(blob, 'Erfolge.zip');
+      toast('Alle Abzeichen als ZIP gespeichert.', 4000);
+    } catch (e) {
+      toast('Export fehlgeschlagen: ' + (e as Error).message, 6000);
+    } finally {
+      this.busy = false;
+    }
   }
 
   private fontSetButtons(cur: FontSetId, set: (v: FontSetId) => void): HTMLElement {
@@ -699,8 +975,11 @@ export class App {
   private updatePageLabel(): void {
     const pages = this.pages;
     const page = this.currentPage();
-    const idx = page.kind === 'motifs' ? -1 : pages.findIndex((p) => p === page || (p.kind === 'day' && page.kind === 'day' && p.rows[0].id === page.rows[0].id) || (p.kind === 'overview' && page.kind === 'overview'));
-    const title = page.kind === 'overview' ? this.project.overview.title || 'Übersicht' : page.kind === 'motifs' ? 'Motiv-Übersicht' : `Tag ${page.rows[0].day} · ${pageTitle(page.rows) || 'ohne Titel'}`;
+    const idx = page.kind === 'motifs' ? -1 : pages.findIndex((p) => p === page || (p.kind === 'day' && page.kind === 'day' && p.rows[0].id === page.rows[0].id) || (p.kind === page.kind && p.kind !== 'day'));
+    const title = page.kind === 'overview' ? this.project.overview.title || 'Übersicht'
+      : page.kind === 'motifs' ? 'Motiv-Übersicht'
+      : page.kind === 'achievements' ? this.project.achievements.title || 'Erfolge'
+      : `Tag ${page.rows[0].day} · ${pageTitle(page.rows) || 'ohne Titel'}`;
     this.pageLabel.textContent = idx >= 0 ? `Seite ${idx + 1} von ${pages.length}: ${title}` : title;
   }
 
@@ -862,6 +1141,29 @@ export class App {
     const ov = this.overlay;
     ov.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      if (this.routeMode) {
+        const t = this.routeTarget();
+        if (!t) return;
+        const p = this.eventMm(e);
+        const b = t.vp.box;
+        if (p.x < b.x || p.y < b.y || p.x > b.x + b.w || p.y > b.y + b.h) return;
+        e.preventDefault();
+        const idx = this.routePointAt(t, p);
+        if (idx >= 0 && e.altKey) {
+          t.cm.route.splice(idx, 1);
+          this.changed({ inspector: true });
+          return;
+        }
+        if (idx >= 0) {
+          ov.setPointerCapture(e.pointerId);
+          this.routeDrag = { idx, moved: false };
+          return;
+        }
+        const { u, v } = pageToMap(t.vp, p.x, p.y);
+        t.cm.route.push({ u, v, stop: !e.shiftKey, name: '' });
+        this.changed({ inspector: true });
+        return;
+      }
       const p = this.eventMm(e);
       const hit = this.hit(p);
       if (!hit) {
@@ -887,6 +1189,23 @@ export class App {
     });
     ov.addEventListener('pointermove', (e) => {
       const p = this.eventMm(e);
+      if (this.routeMode) {
+        const t = this.routeTarget();
+        if (!t) return;
+        if (this.routeDrag) {
+          const pt = t.cm.route[this.routeDrag.idx];
+          if (pt) {
+            const { u, v } = pageToMap(t.vp, p.x, p.y);
+            pt.u = Math.max(0, Math.min(1, u));
+            pt.v = Math.max(0, Math.min(1, v));
+            this.routeDrag.moved = true;
+            this.requestPreview();
+          }
+        } else {
+          ov.style.cursor = this.routePointAt(t, p) >= 0 ? (e.altKey ? 'not-allowed' : 'grab') : 'crosshair';
+        }
+        return;
+      }
       const d = this.drag;
       if (!d) {
         const hit = this.hit(p);
@@ -921,6 +1240,13 @@ export class App {
       this.requestPreview();
     });
     const end = (e: PointerEvent) => {
+      if (this.routeDrag) {
+        const moved = this.routeDrag.moved;
+        this.routeDrag = null;
+        if (ov.hasPointerCapture(e.pointerId)) ov.releasePointerCapture(e.pointerId);
+        if (moved) this.changed();
+        return;
+      }
       const d = this.drag;
       if (!d) return;
       this.drag = null;
@@ -940,6 +1266,7 @@ export class App {
       }
     });
     ov.addEventListener('dblclick', (e) => {
+      if (this.routeMode) return;
       const hit = this.hit(this.eventMm(e));
       if (hit) {
         this.resetEdit(hit.pl.key);
@@ -947,6 +1274,7 @@ export class App {
       }
     });
     ov.addEventListener('wheel', (e) => {
+      if (this.routeMode) return;
       const hit = this.hit(this.eventMm(e));
       const t = this.editsTarget();
       if (!hit || !t) return;

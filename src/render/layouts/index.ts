@@ -10,10 +10,12 @@ import { renderFotoBanner } from './fotoBanner';
 import { renderKrimi } from './krimi';
 import { renderUnterwasser } from './unterwasser';
 import { renderRoadtrip } from './roadtrip';
+import { renderStadtplan } from './stadtplan';
 
 export { renderMotifSheet };
 
 export { renderOverview } from './overview';
+export { renderAchievements } from './erfolge';
 
 export const LAYOUT_RENDERERS: Record<LayoutId, (rc: RC) => void> = {
   postkarte: renderPostkarte,
@@ -25,4 +27,5 @@ export const LAYOUT_RENDERERS: Record<LayoutId, (rc: RC) => void> = {
   krimi: renderKrimi,
   unterwasser: renderUnterwasser,
   roadtrip: renderRoadtrip,
+  stadtplan: renderStadtplan,
 };

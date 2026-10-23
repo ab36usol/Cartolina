@@ -1,10 +1,14 @@
 import type { Colors, PaletteId } from './palettes';
 import type { FontSetId } from './fonts';
 import { DEFAULT_FORMAT, type PageFormat } from './formats';
+import type { Achievement, BadgeStyle } from './achievements/badge';
+import { defaultAchievements } from './achievements/list';
+import { mapForPlace } from './citymaps/catalog';
+import type { MapStyle } from './citymaps/styles';
 
 export type LayoutId =
   | 'postkarte' | 'grosseZahl' | 'stempel' | 'editorial' | 'skizzenbuch'
-  | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip';
+  | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip' | 'stadtplan';
 
 export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'postkarte', name: 'Postkarte', hint: 'Ort groß in Schreibschrift, „TAG 3“ gesperrt mit Linien, Motiv darüber' },
@@ -16,6 +20,7 @@ export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'krimi', name: 'Krimi', hint: 'Noir-Stil, Schreibmaschine, Akte „STRENG GEHEIM“' },
   { id: 'unterwasser', name: 'Unterwasser', hint: 'Blautöne, Luftblasen, Quallen' },
   { id: 'roadtrip', name: 'Roadtrip', hint: 'Straße quer über die Seite, Ortsschild-Optik' },
+  { id: 'stadtplan', name: 'Stadtplan', hint: 'Historischer Stadtplan (Genua, Lucca, La Spezia) mit eurer gelaufenen Route' },
 ];
 
 export type MapZoom = 'auto' | 'land' | 'region';
@@ -30,6 +35,46 @@ export interface MotifEdit {
   hidden?: boolean;
   /** Anzeigename (für ausgeblendete Elemente) */
   label?: string;
+}
+
+export type RouteLineStyle = 'gestrichelt' | 'linie' | 'fussspuren';
+
+/** Punkt der Route in Kartenkoordinaten (0–1 über die ganze historische Karte). */
+export interface RoutePoint {
+  u: number;
+  v: number;
+  /** true = nummerierter Stopp, false = Wegpunkt (formt nur die Linie) */
+  stop: boolean;
+  name: string;
+}
+
+export interface CityMapSettings {
+  mapId: string;
+  style: MapStyle;
+  /** 1 = ganze Karte, größer = hineingezoomt */
+  zoom: number;
+  /** Mittelpunkt des Ausschnitts (0–1) */
+  cx: number;
+  cy: number;
+  route: RoutePoint[];
+  /** Route abgeschlossen → schöne Linie statt Entwurf */
+  routeDone: boolean;
+  lineStyle: RouteLineStyle;
+  numbers: boolean;
+  legend: boolean;
+}
+
+export function defaultCityMap(place: string): CityMapSettings {
+  return {
+    mapId: mapForPlace(place).id, style: 'kupferstich', zoom: 1, cx: 0.5, cy: 0.5,
+    route: [], routeDone: false, lineStyle: 'gestrichelt', numbers: true, legend: true,
+  };
+}
+
+/** Karteneinstellungen einer Zeile (werden beim ersten Zugriff angelegt). */
+export function cityMapOf(r: Row): CityMapSettings {
+  if (!r.cityMap) r.cityMap = defaultCityMap(r.place);
+  return r.cityMap;
 }
 
 export interface Row {
@@ -63,6 +108,8 @@ export interface Row {
   note: string;
   /** Per Drag & Drop verschobene/skalierte Motive dieser Seite */
   motifEdits: Record<string, MotifEdit>;
+  /** Layout „Stadtplan“: Karte, Stil, Ausschnitt und Route */
+  cityMap?: CityMapSettings;
 }
 
 export interface OverviewSettings {
@@ -77,6 +124,35 @@ export interface OverviewSettings {
   motifEdits: Record<string, MotifEdit>;
 }
 
+/** Erfolge (Abzeichen) und die zugehörige Fotobuch-Seite */
+export interface AchievementSettings {
+  title: string;
+  subtitle: string;
+  style: BadgeStyle;
+  /** Goldener Schein hinter freigeschalteten Erfolgen */
+  glow: boolean;
+  /** Erfolge-Seite beim ZIP-Export mitnehmen */
+  showPage: boolean;
+  palette: PaletteId;
+  colors: Partial<Colors>;
+  fontSet: FontSetId;
+  items: Achievement[];
+}
+
+export function defaultAchievementSettings(): AchievementSettings {
+  return {
+    title: 'Erfolge',
+    subtitle: 'Freigeschaltet in Ligurien & Toskana',
+    style: 'buchmalerei',
+    glow: true,
+    showPage: true,
+    palette: 'noir',
+    colors: {},
+    fontSet: 'elegant',
+    items: defaultAchievements(),
+  };
+}
+
 export const PROJECT_VERSION = 2;
 
 export interface Project {
@@ -85,6 +161,7 @@ export interface Project {
   format: PageFormat;
   paperTexture: boolean;
   overview: OverviewSettings;
+  achievements: AchievementSettings;
   rows: Row[];
 }
 
@@ -157,6 +234,7 @@ export function defaultProject(): Project {
       showMotifs: true,
       motifEdits: {},
     },
+    achievements: defaultAchievementSettings(),
     rows: defaultRows(),
   };
 }
@@ -173,7 +251,10 @@ export interface OverviewPage {
 export interface MotifSheetPage {
   kind: 'motifs';
 }
-export type Page = DayPage | OverviewPage | MotifSheetPage;
+export interface AchievementsPage {
+  kind: 'achievements';
+}
+export type Page = DayPage | OverviewPage | MotifSheetPage | AchievementsPage;
 
 export function buildPages(p: Project): Page[] {
   const pages: Page[] = [{ kind: 'overview' }];
@@ -185,6 +266,7 @@ export function buildPages(p: Project): Page[] {
       pages.push(cur);
     }
   }
+  if (p.achievements?.showPage && p.achievements.items.length) pages.push({ kind: 'achievements' });
   return pages;
 }
 
@@ -236,8 +318,26 @@ export function normalizeProject(raw: any): Project {
     format: { ...d.format, ...(raw.format ?? {}) },
     paperTexture: raw.paperTexture ?? true,
     overview: { ...d.overview, ...(raw.overview ?? {}) },
+    achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
+}
+
+function normalizeAchievements(raw: any, d: AchievementSettings): AchievementSettings {
+  if (!raw || typeof raw !== 'object') return d;
+  const items: Achievement[] = Array.isArray(raw.items)
+    ? raw.items.map((a: any): Achievement => ({
+        id: typeof a.id === 'string' ? a.id : newId(),
+        title: String(a.title ?? ''),
+        short: String(a.short ?? ''),
+        note: String(a.note ?? ''),
+        letter: String(a.letter ?? ''),
+        motif: String(a.motif ?? 'sonne'),
+        tint: a.tint ?? 'gruen',
+        unlocked: a.unlocked !== false,
+      }))
+    : d.items;
+  return { ...d, ...raw, colors: raw.colors ?? {}, items };
 }
 
 // ---------- Hilfen ----------
@@ -282,6 +382,7 @@ export function pageTitle(rows: Row[]): string {
 export function pageFileName(page: Page, project: Project): string {
   if (page.kind === 'overview') return `00_${slug(project.overview.title || 'Unsere Reise')}.png`;
   if (page.kind === 'motifs') return 'Motiv-Uebersicht.png';
+  if (page.kind === 'achievements') return `99_${slug(project.achievements.title || 'Erfolge')}.png`;
   const day = page.rows[0].day;
   return `Tag${String(day).padStart(2, '0')}_${slug(page.rows.map((r) => r.place).join(' '))}.png`;
 }

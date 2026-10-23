@@ -32,3 +32,17 @@ Variable Schriften wurden nur umbenannt (`[wght]` → `-VF`) und nicht veränder
 ## Motive
 
 Alle Motive wurden für dieses Projekt selbst gezeichnet (`src/motifs/library.ts`).
+
+## Historische Stadtpläne (`assets/maps/…`)
+
+Alle Pläne stammen von Wikimedia Commons und sind **gemeinfrei** (Public Domain, Urheber seit über 100 Jahren verstorben bzw. „No known copyright restrictions“). Sie wurden einmalig heruntergeladen und für Cartolina bearbeitet: Zuschnitt auf das Kartenblatt, Bibliotheksstempel und Signaturen entfernt, Papierton angeglichen. Die Kupferstiche sind als Graustufen gespeichert, damit die App sie in verschiedenen Stilen einfärben kann.
+
+| Datei | Plan | Quelle |
+|---|---|---|
+| genova1766.jpg | Giacomo Brusco: *Genova nel solo giro delle sue mura vecchie*, 1766 | https://commons.wikimedia.org/wiki/File:Mappa_Genova_1766_-_clean.jpg |
+| lucca1820.jpg | *Pianta della Città di Lucca*, Kupferstich um 1820 (Bibliothèque nationale de France) | https://commons.wikimedia.org/wiki/File:Lucca_-_btv1b65000212.jpg |
+| lucca1720.jpg | *Pianta della Città di Lucca divisa in Parrocchie*, koloriert, um 1720 (BnF) | https://commons.wikimedia.org/wiki/File:Pianta_della_Citta_di_Lucca_divisa_in_Parocchie_-_btv1b531004737.jpg |
+| spezia1893.jpg | *Golfo della Spezia*, aus Baedeker, *Italy – Northern Italy*, 1893 | https://commons.wikimedia.org/wiki/File:Italy-_a_handbook_for_travellers._First_Part_(Nothern_Italy)_(1893)_(14594656858).jpg |
+| spezia_golf.jpg | *Especia (La Spezia)*, Pl. 29, Portulan von Joseph Roux nach Jacques Ayrouard, um 1740 | https://commons.wikimedia.org/wiki/File:Pl._29._Especia_(La_Spezia)._(IA_dr_pl-29-especia-la-spezia-9742031).jpg |
+
+Hinweis: Für La Spezia gibt es auf Commons keinen gemeinfreien Altstadtplan im engeren Sinn; die beiden Karten zeigen die Stadt am Golf mit Portovenere und Lerici.

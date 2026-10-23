@@ -1,11 +1,47 @@
 // Test-Ansicht (nur für Entwicklung/Prüfung): #page=3&layout=stempel&dpi=100&w=21&h=28&spread=1&seed=5
-import { buildPages, defaultProject, type LayoutId, type Page } from './model';
+import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page } from './model';
+import { loadMap } from './citymaps/catalog';
+import type { MapStyle } from './citymaps/styles';
 import { pixelSize } from './formats';
 import { drawGuides, renderPage } from './render/page';
 import { drawMotif } from './motifs/draw';
 import { PALETTES, type PaletteId } from './palettes';
+import { BADGE_STYLES, drawBadge, type BadgeStyle } from './achievements/badge';
+import { defaultAchievements } from './achievements/list';
 
 export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
+  if (hash.get('erfolge')) {
+    // Musterblatt: alle Erfolge in allen (oder einem) Stil(en). #erfolge=1&stil=medaille&locked=3
+    let list = defaultAchievements();
+    if (hash.get('nur')) list = list.filter((a) => hash.get('nur')!.split(',').includes(a.id));
+    const locked = hash.get('locked');
+    if (locked) locked.split(',').forEach((i) => (list[+i].unlocked = false));
+    const styles = hash.get('stil') ? [hash.get('stil') as BadgeStyle] : BADGE_STYLES.map((s) => s.id);
+    const cell = +(hash.get('cell') ?? 230), cols = list.length, labelH = 54, rowLabel = 46;
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * cell;
+    canvas.height = styles.length * (cell + labelH + rowLabel);
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = hash.get('hell') ? '#F2EEE6' : '#1E2228';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const fg = hash.get('hell') ? '#2A2520' : '#E8E2D4';
+    styles.forEach((st, r) => {
+      const y0 = r * (cell + labelH + rowLabel);
+      ctx.fillStyle = fg;
+      ctx.font = '600 26px "Playfair Display"';
+      ctx.textAlign = 'left';
+      ctx.fillText(BADGE_STYLES.find((b) => b.id === st)!.name, 16, y0 + 34);
+      list.forEach((a, i) => {
+        drawBadge(ctx, a, i * cell + cell / 2, y0 + rowLabel + cell / 2, cell * 0.68, st);
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.font = '600 15px "Josefin Sans"';
+        ctx.fillText(a.title.length > 28 ? a.title.slice(0, 27) + '…' : a.title, i * cell + cell / 2, y0 + rowLabel + cell + 18, cell - 8);
+      });
+    });
+    app.appendChild(canvas);
+    return true;
+  }
   if (hash.get('zoom')) {
     const ids = hash.get('zoom')!.split(',');
     const pal = (hash.get('pal') ?? 'meer') as PaletteId;
@@ -35,6 +71,27 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
     if (hash.get('seed')) page.rows[0].seed = +hash.get('seed')!;
     if (hash.get('pal')) page.rows[0].palette = hash.get('pal') as PaletteId;
   }
+  if (page.kind === 'day' && page.rows[0].layout === 'stadtplan') {
+    // #page=8&layout=stadtplan&mapstil=kupferstich&linie=fussspuren&route=1&karte=genova1766
+    const cm = cityMapOf(page.rows[0]);
+    if (hash.get('karte')) cm.mapId = hash.get('karte')!;
+    if (hash.get('mapstil')) cm.style = hash.get('mapstil') as MapStyle;
+    if (hash.get('linie')) cm.lineStyle = hash.get('linie') as any;
+    if (hash.get('zoom2')) cm.zoom = +hash.get('zoom2')!;
+    if (hash.get('route')) {
+      cm.route = [
+        { u: 0.3, v: 0.35, stop: true, name: 'Start' }, { u: 0.42, v: 0.42, stop: false, name: '' }, { u: 0.5, v: 0.55, stop: true, name: 'Piazza' },
+        { u: 0.62, v: 0.5, stop: true, name: 'Kathedrale' }, { u: 0.7, v: 0.62, stop: false, name: '' }, { u: 0.74, v: 0.72, stop: true, name: 'Hafen' },
+      ];
+      cm.routeDone = hash.get('route') !== 'entwurf';
+    }
+    loadMap(cm.mapId).then(() => draw());
+    return true;
+  }
+  draw();
+  return true;
+
+  function draw(): void {
   const dpi = +(hash.get('dpi') ?? 100);
   const { w, h } = pixelSize(project.format, dpi);
   const canvas = document.createElement('canvas');
@@ -46,5 +103,5 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
   if (hash.get('guides')) drawGuides(ctx, project, dpi / 25.4);
   console.log(`render ${Math.round(performance.now() - t0)} ms, ${w}x${h}`);
   app.appendChild(canvas);
-  return true;
+  }
 }

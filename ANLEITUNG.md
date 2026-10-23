@@ -42,7 +42,7 @@ Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
 | **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip |
 | **Schrift-Set** | Elegant · Modern · Verspielt |
 | **Farbpalette** | 8 Paletten, jede Farbe einzeln änderbar, oder **🖼 Palette aus Foto** |
-| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 82 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. |
+| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 91 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. |
 | **Ort & Karte** | Region (z. B. „Ligurien“), Mini-Karte an/aus, Ausschnitt (Region, Italien, automatisch), Koordinaten-Schmuckzeile |
 | **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
 | **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |
@@ -80,6 +80,18 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
 
 **Motiv-Übersicht:** Der Knopf über der Vorschau zeigt alle Motive auf einer Seite. Auch diese Seite lässt sich exportieren.
+
+**🗺 Stadtplan mit Route:** Wähle für einen Tag das Layout **Stadtplan**. Passend zum Ort wird automatisch ein historischer Plan gewählt (Genua 1766, Lucca 1820 oder 1720, La Spezia um 1740 oder 1893), unter „Historische Karte“ kannst du ihn wechseln. Darunter wählst du den Stil (Original, Kupferstich, Aquarell, Seitenfarben, Blaupause, Nacht & Gold) und den Ausschnitt (Zoom, waagrecht, senkrecht).
+
+So zeichnest du eure Route:
+1. **✎ Route beginnen** anklicken.
+2. In der Vorschau auf die Karte klicken: Jeder Klick setzt einen nummerierten **Stopp**. **Umschalt+Klick** setzt einen **Wegpunkt**, der die Linie nur formt, z. B. entlang einer Gasse.
+3. Punkte lassen sich mit der Maus verschieben. **Alt+Klick** löscht einen Punkt, die **Rücktaste** den letzten.
+4. **✓ Route beenden** (oder **Enter**): Jetzt erscheint die fertige Linie mit Richtungspfeilen.
+
+Wähle den Linienstil (Gestrichelt, Linie, Fußspuren). Gibst du den Stopps unter „Route“ Namen, erscheinen sie als Legende in der Kartusche. **⤢ Auf Route zoomen** passt den Ausschnitt an die Route an. Die Kartusche mit Titel lässt sich wie alle Elemente verschieben.
+
+**🏆 Erfolge:** Der Knopf über der Vorschau öffnet die Erfolge, kleine Abzeichen für besondere Momente (z. B. „Wildschwein überlebt“). Wähle oben einen von vier Stilen: Buchmalerei, Medaille, Wachssiegel oder Majolika-Fliese. Pro Erfolg stellst du Titel, Kurztext (für Schriftband und Siegel), Initiale, Grundfarbe, Motiv und „geschafft“ ein. Nicht geschaffte Erfolge erscheinen grau mit Schloss. Ein Klick auf ein Abzeichen speichert es als PNG (1200 × 1200 px, transparent), **⬇ Alle Abzeichen als ZIP** speichert alle. Zusätzlich gibt es eine Erfolge-Seite fürs Fotobuch, die beim Export „Alle als ZIP“ mitkommt (abschaltbar).
 
 ---
 

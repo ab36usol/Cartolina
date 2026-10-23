@@ -6,7 +6,7 @@ import { beginTracking, drawMotif, endTracking, placementRect, registerBase, tra
 import { MOTIF_MAP } from '../motifs/library';
 import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
-import { LAYOUT_RENDERERS, renderOverview, renderMotifSheet } from './layouts';
+import { LAYOUT_RENDERERS, renderAchievements, renderOverview, renderMotifSheet } from './layouts';
 
 export interface RenderOpts {
   pxPerMm: number;
@@ -70,6 +70,11 @@ export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Proj
     seed = r0.seed;
     photo = (r0.photoId && o.photos.get(r0.photoId)) || null;
     focus = [r0.photoFocusX, r0.photoFocusY];
+  } else if (page.kind === 'achievements') {
+    const a = project.achievements;
+    paletteId = a.palette;
+    overrides = a.colors;
+    fontSet = a.fontSet;
   }
   const info: PageInfo = rows.length
     ? pageInfo(rows)
@@ -114,10 +119,12 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
   try {
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);
+    else if (page.kind === 'achievements') renderAchievements(rc);
     else {
       const layout = page.rows[0].layout;
       (LAYOUT_RENDERERS[layout] ?? LAYOUT_RENDERERS.postkarte)(rc);
-      if (!o.noExtras) placeExtras(rc, layout);
+      // Auf dem Stadtplan stehen keine Motive – die Karte ist das Bild
+      if (!o.noExtras && layout !== 'stadtplan') placeExtras(rc, layout);
     }
   } finally {
     ctx.restore();

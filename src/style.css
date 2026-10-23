@@ -164,3 +164,30 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 .suggest { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .sug { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px 2px 3px; border-style: dashed; }
 .sug img { width: 22px; height: 22px; border-radius: 50%; }
+
+/* Erfolge */
+.ach-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.ach { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; }
+.ach.locked { background: #f3f2ef; }
+.ach-thumb { width: 72px; height: 72px; flex: none; cursor: pointer; border-radius: 6px; background: #22262c; }
+.ach-thumb:hover { outline: 2px solid var(--accent, #2f7ea8); }
+.ach-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ach-fields input[type=text] { width: 100%; min-width: 0; }
+.ach-title { font-weight: 600; }
+.ach-row { display: flex; gap: 4px; align-items: center; }
+.ach-row > input[type=text] { flex: 1; }
+.ach-row > input.ach-letter[type=text] { flex: none; width: 2.8em; text-align: center; }
+.ach-row button { padding: 2px 7px; }
+.ach-motif { display: inline-flex; align-items: center; gap: 4px; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; }
+.ach-motif img { width: 22px; height: 22px; border-radius: 4px; }
+
+/* Stadtplan & Route */
+.slider { display: grid; grid-template-columns: 11em 1fr; align-items: center; gap: 8px; font-size: 13px; margin: 2px 0; }
+.route-status { margin: 0 0 6px; font-weight: 600; }
+.route-status.active { color: var(--warn); }
+.route-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.route-pt { display: flex; align-items: center; gap: 6px; }
+.route-pt input[type=text] { flex: 1; }
+.route-pt button { padding: 2px 7px; }
+.route-num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #b0281f; color: #fff; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.route-pt.way .route-num { background: none; color: var(--muted); }
