@@ -1,12 +1,12 @@
 import {
-  LAYOUTS, buildPages, defaultProject, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
+  LAYOUTS, buildPages, defaultProject, pageFormat, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
   parseCoords, randomSeed, saveLocal, slug, cityMapOf, activeDesign, applyDesign, designDataOf, designsOf, photoInUse, syncActiveDesign,
   syncAllDesigns, uniqueDesignName, type CityMapSettings, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project,
   type RouteLineStyle, type Row,
 } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
 import { FONT_SETS, type FontSetId } from '../fonts';
-import { FORMAT_PRESETS, geometry, pixelSize } from '../formats';
+import { FORMAT_PRESETS, formatLabel, geometry, pixelSize, sameFormat, type PageFormat } from '../formats';
 import { drawGuides, editsFor, motifUnit, renderPage } from '../render/page';
 import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
 import { drawMotif, placementCorners, type Placement } from '../motifs/draw';
@@ -201,7 +201,10 @@ export class App {
   /** Nach jeder Änderung: speichern + Vorschau aktualisieren. */
   changed(opts: { table?: boolean; inspector?: boolean } = {}): void {
     if (opts.table) this.renderTable();
-    if (opts.inspector) this.renderInspector();
+    if (opts.inspector) {
+      this.renderInspector();
+      this.renderFormat();
+    }
     this.requestPreview();
     this.setDirty(true);
     clearTimeout(this.saveTimer);
@@ -255,6 +258,7 @@ export class App {
       }
     }
     this.sel = s;
+    this.renderFormat();
     this.renderTable();
     this.renderInspector();
     this.requestPreview();
@@ -339,35 +343,89 @@ export class App {
 
   // ------------------------------------------------------------------ Format
 
+  /** Format der gerade gezeigten Seite */
+  private curFormat(): PageFormat {
+    return pageFormat(this.currentPage(), this.project);
+  }
+
   private renderFormat(): void {
-    const f = this.project.format;
     const box = this.formatBox;
     clear(box);
+    const own = this.ownFormatOwner();
+    append(box,
+      h('span', { class: 'fmt-label', title: 'Gilt für alle Seiten ohne eigenes Format' }, 'Projektformat'),
+      ...this.formatControls(this.project.format, () => { this.renderFormat(); this.changed({ inspector: true }); }),
+      own?.format ? h('button', {
+        class: 'fmt-own', title: 'Diese Seite hat ein eigenes Format – im Detailbereich unter „Format dieser Seite“ ändern',
+        onclick: () => this.inspector.querySelector('.format-sec')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      }, `Diese Seite: ${formatLabel(own.format)}`) : null,
+    );
+  }
+
+  /** Objekt, in dem das eigene Format der aktuellen Seite steht (erste Zeile, Übersicht, Erfolge). */
+  private ownFormatOwner(): { format?: PageFormat } | null {
+    const page = this.currentPage();
+    if (page.kind === 'day') return page.rows[0];
+    if (page.kind === 'overview') return this.project.overview;
+    if (page.kind === 'achievements') return this.project.achievements;
+    return null;
+  }
+
+  /** Bereich „Format dieser Seite“ im Detailbereich. */
+  private pageFormatSection(): HTMLElement | null {
+    const owner = this.ownFormatOwner();
+    if (!owner) return null;
+    const page = this.currentPage();
+    const r = this.selectedRow();
+    if (page.kind === 'day' && r && page.rows[0].id !== r.id) {
+      return section('Format dieser Seite', h('p', { class: 'muted' }, `Diese Zeile teilt sich die Seite mit „${page.rows[0].place}“ – das Format wird dort eingestellt.`));
+    }
+    const done = () => { this.renderFormat(); this.changed({ table: true, inspector: true }); };
+    const sec = section('Format dieser Seite',
+      h('label', { class: 'chk', title: 'Aus: Diese Seite bekommt eigene Maße, alle anderen Seiten bleiben unverändert' },
+        h('input', {
+          type: 'checkbox', checked: !owner.format,
+          onchange: (e: Event) => {
+            if ((e.target as HTMLInputElement).checked) delete owner.format;
+            else owner.format = { ...this.project.format };
+            done();
+          },
+        }), ` Projektformat verwenden (${formatLabel(this.project.format)})`),
+      owner.format ? h('div', { class: 'format page-format' }, ...this.formatControls(owner.format, done)) : null,
+      owner.format && sameFormat(owner.format, this.project.format)
+        ? h('p', { class: 'muted' }, 'Noch gleich wie das Projektformat – jetzt Maße ändern. Sie gelten nur für diese Seite (und dieses Design).')
+        : owner.format ? h('p', { class: 'muted' }, 'Eigenes Format: gilt nur für diese Seite und wird mit dem Design gespeichert.') : null,
+    );
+    sec.classList.add('format-sec');
+    return sec;
+  }
+
+  /** Eingabefelder für ein Format (Projekt- oder Seitenformat). */
+  private formatControls(f: PageFormat, changed: () => void): HTMLElement[] {
     const num = (val: number, step: number, min: number, onchange: (v: number) => void, w = '4.2em') =>
       h('input', { type: 'number', value: val, step, min, style: { width: w }, onchange: (e: Event) => { const v = parseFloat((e.target as HTMLInputElement).value); if (isFinite(v) && v >= min) onchange(v); } });
-    append(box,
-      h('label', { title: 'Gängige CEWE-Fotobuchformate (ungefähre Maße)' }, 'Format ',
+    return [
+      h('label', { title: 'Gängige CEWE-Fotobuchformate (ungefähre Maße)' },
         h('select', {
           onchange: (e: Event) => {
             const id = (e.target as HTMLSelectElement).value;
             const p = FORMAT_PRESETS.find((x) => x.id === id)!;
             f.presetId = id;
             if (id !== 'custom') { f.widthCm = p.w; f.heightCm = p.h; }
-            this.renderFormat();
-            this.changed();
+            changed();
           },
         }, FORMAT_PRESETS.map((p) => h('option', { value: p.id, selected: p.id === f.presetId }, p.name)))),
-      h('label', {}, num(f.widthCm, 0.1, 5, (v) => { f.widthCm = v; f.presetId = 'custom'; this.renderFormat(); this.changed(); }), ' × ',
-        num(f.heightCm, 0.1, 5, (v) => { f.heightCm = v; f.presetId = 'custom'; this.renderFormat(); this.changed(); }), ' cm'),
+      h('label', {}, num(f.widthCm, 0.1, 5, (v) => { f.widthCm = v; f.presetId = 'custom'; changed(); }), ' × ',
+        num(f.heightCm, 0.1, 5, (v) => { f.heightCm = v; f.presetId = 'custom'; changed(); }), ' cm'),
       h('label', { class: 'chk', title: 'Zwei Seiten nebeneinander (Breite × 2)' },
-        h('input', { type: 'checkbox', checked: f.spread, onchange: (e: Event) => { f.spread = (e.target as HTMLInputElement).checked; this.renderFormat(); this.changed(); } }), ' Doppelseite'),
-      f.spread ? h('select', { title: 'Auf welcher Seite steht der Text?', onchange: (e: Event) => { f.spreadTextSide = (e.target as HTMLSelectElement).value as 'left' | 'right'; this.changed(); } },
+        h('input', { type: 'checkbox', checked: f.spread, onchange: (e: Event) => { f.spread = (e.target as HTMLInputElement).checked; changed(); } }), ' Doppelseite'),
+      f.spread ? h('select', { title: 'Auf welcher Seite steht der Text?', onchange: (e: Event) => { f.spreadTextSide = (e.target as HTMLSelectElement).value as 'left' | 'right'; changed(); } },
         h('option', { value: 'right', selected: f.spreadTextSide === 'right' }, 'Text rechts'),
         h('option', { value: 'left', selected: f.spreadTextSide === 'left' }, 'Text links')) : null,
-      h('label', { title: 'Zugabe, die beim Binden abgeschnitten wird' }, 'Beschnitt ', num(f.bleedMm, 0.5, 0, (v) => { f.bleedMm = v; this.changed(); }, '3.4em'), ' mm'),
-      h('label', { title: 'Wichtige Inhalte bleiben innerhalb dieses Abstands' }, 'Rand ', num(f.safeMm, 0.5, 0, (v) => { f.safeMm = v; this.changed(); }, '3.4em'), ' mm'),
+      h('label', { title: 'Zugabe, die beim Binden abgeschnitten wird' }, 'Beschnitt ', num(f.bleedMm, 0.5, 0, (v) => { f.bleedMm = v; changed(); }, '3.4em'), ' mm'),
+      h('label', { title: 'Wichtige Inhalte bleiben innerhalb dieses Abstands' }, 'Rand ', num(f.safeMm, 0.5, 0, (v) => { f.safeMm = v; changed(); }, '3.4em'), ' mm'),
       h('span', { class: 'hint', title: 'Die Formate sind Richtwerte. Bitte die exakten Seitenmaße in der CEWE-Software nachsehen.' }, 'ⓘ Maße in CEWE prüfen'),
-    );
+    ].filter(Boolean) as HTMLElement[];
   }
 
   // ------------------------------------------------------------------ Tabelle
@@ -583,6 +641,7 @@ export class App {
         h('p', { class: 'muted' }, lay?.hint ?? ''),
       ),
       ...(page.kind === 'day' && page.rows[0].layout === 'stadtplan' ? this.cityMapSection(page.rows[0]) : []),
+      this.pageFormatSection(),
       section('Schrift-Set', this.fontSetButtons(r.fontSet, (v) => { r.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette', ...this.paletteEditor(r, () => this.changed({ table: true, inspector: true }))),
       section('Motive',
@@ -645,6 +704,7 @@ export class App {
       this.arrangeSection(),
       section('Schrift-Set', this.fontSetButtons(o.fontSet, (v) => { o.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette', ...this.paletteEditor(o, () => this.changed({ inspector: true }))),
+      this.pageFormatSection(),
     );
   }
 
@@ -842,6 +902,7 @@ export class App {
       ),
       section('Schrift-Set', this.fontSetButtons(st.fontSet, (v) => { st.fontSet = v; this.changed({ inspector: true }); })),
       section('Farbpalette der Seite', ...this.paletteEditor(st, () => this.changed({ inspector: true }))),
+      this.pageFormatSection(),
     );
   }
 
@@ -1040,7 +1101,8 @@ export class App {
   private renderPreview(): void {
     const page = this.currentPage();
     this.updatePageLabel();
-    const g = geometry(this.project.format);
+    const fmt = this.curFormat();
+    const g = geometry(fmt);
     const stage = this.stage.getBoundingClientRect();
     const pad = 28;
     const availW = Math.max(100, stage.width - pad * 2), availH = Math.max(100, stage.height - pad * 2);
@@ -1063,14 +1125,15 @@ export class App {
     try {
       this.placements = renderPage(ctx, page, this.project, { pxPerMm, preview: true, photos: this.photos });
       this.pxPerMm = pxPerMm;
-      if (this.showGuides) drawGuides(ctx, this.project, pxPerMm);
+      if (this.showGuides) drawGuides(ctx, fmt, pxPerMm);
     } catch (e) {
       console.error(e);
       toast('Fehler beim Zeichnen: ' + (e as Error).message);
     }
-    const px = pixelSize(this.project.format);
-    const f = this.project.format;
+    const px = pixelSize(fmt);
+    const f = fmt;
     this.infoLine.textContent =
+      (fmt !== this.project.format ? 'Eigenes Seitenformat · ' : '') +
       `${f.spread ? 'Doppelseite ' : ''}${(g.trimW / 10).toLocaleString('de-DE')} × ${(g.trimH / 10).toLocaleString('de-DE')} cm` +
       ` + ${f.bleedMm.toLocaleString('de-DE')} mm Beschnitt · Export: ${px.w} × ${px.h} px bei 300 dpi` +
       (this.showGuides ? ' · rot gestrichelt = Schnittkante, blau = Sicherheitsabstand' : '') +
@@ -1144,7 +1207,7 @@ export class App {
     const r = this.overlay.getBoundingClientRect();
     const px = ((e.clientX - r.left) * this.overlay.width) / r.width;
     const py = ((e.clientY - r.top) * this.overlay.height) / r.height;
-    const b = geometry(this.project.format).bleed;
+    const b = geometry(this.curFormat()).bleed;
     return { x: px / this.pxPerMm - b, y: py / this.pxPerMm - b };
   }
 
@@ -1274,7 +1337,7 @@ export class App {
       const ed = this.editOf(d.key, true)!;
       if (d.mode === 'move') {
         const loc = localDelta(d.m, p.x - d.start.x, p.y - d.start.y);
-        const unit = motifUnit(this.project);
+        const unit = motifUnit(this.curFormat());
         ed.dx = d.startEdit.dx + loc.x / unit;
         ed.dy = d.startEdit.dy + loc.y / unit;
       } else if (d.mode === 'resize') {
@@ -1354,7 +1417,7 @@ export class App {
     const g = ov.getContext('2d')!;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, ov.width, ov.height);
-    const b = geometry(this.project.format).bleed;
+    const b = geometry(this.curFormat()).bleed;
     const toPx = (pt: DOMPoint): [number, number] => [(pt.x + b) * this.pxPerMm, (pt.y + b) * this.pxPerMm];
     const dpr = window.devicePixelRatio || 1;
     const outline = (pl: Placement, selected: boolean) => {

@@ -1,6 +1,6 @@
 import type { Colors } from '../palettes';
 import type { FontRole, FontSpec } from '../fonts';
-import type { Geometry } from '../formats';
+import type { Geometry, PageFormat } from '../formats';
 import type { Project, Row } from '../model';
 
 export interface Box {
@@ -47,6 +47,8 @@ export interface PageInfo {
 
 export interface RC {
   ctx: CanvasRenderingContext2D;
+  /** Format dieser Seite (eigenes oder Projektformat) */
+  format: PageFormat;
   g: Geometry;
   /** inkl. Beschnitt */
   full: Box;

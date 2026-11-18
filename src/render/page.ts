@@ -1,7 +1,7 @@
-import { geometry } from '../formats';
+import { geometry, type PageFormat } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
-import { formatCoords, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
+import { formatCoords, pageFormat, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
 import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect } from '../motifs/draw';
 import { MOTIF_MAP } from '../motifs/library';
 import { mix } from '../palettes';
@@ -40,19 +40,20 @@ export function pageInfo(rows: Row[]): PageInfo {
 }
 
 export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): RC {
-  const g = geometry(project.format);
+  const format = pageFormat(page, project);
+  const g = geometry(format);
   const full: Box = { x: -g.bleed, y: -g.bleed, w: g.fullW, h: g.fullH };
   const trim: Box = { x: 0, y: 0, w: g.trimW, h: g.trimH };
-  const s = Math.min(project.format.safeMm, g.trimW / 4, g.trimH / 4);
+  const s = Math.min(format.safeMm, g.trimW / 4, g.trimH / 4);
   const safe: Box = { x: s, y: s, w: g.trimW - 2 * s, h: g.trimH - 2 * s };
   let box = safe;
   let other: Box | null = null;
-  if (project.format.spread) {
+  if (format.spread) {
     const half = g.trimW / 2;
     const left: Box = { x: s, y: s, w: half - 2 * s, h: g.trimH - 2 * s };
     const right: Box = { x: half + s, y: s, w: half - 2 * s, h: g.trimH - 2 * s };
-    box = project.format.spreadTextSide === 'left' ? left : right;
-    other = project.format.spreadTextSide === 'left' ? right : left;
+    box = format.spreadTextSide === 'left' ? left : right;
+    other = format.spreadTextSide === 'left' ? right : left;
   }
   let rows: Row[] = [];
   let paletteId = project.overview.palette;
@@ -80,7 +81,7 @@ export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Proj
     ? pageInfo(rows)
     : { title: project.overview.title, day: 0, subtitle: project.overview.subtitle, date: '', country: 'Italien', region: '', coords: '', motifs: [], rows: [] };
   return {
-    ctx, g, full, trim, safe, box, other,
+    ctx, format, g, full, trim, safe, box, other,
     colors: resolveColors(paletteId, overrides),
     fonts: (FONT_SETS[fontSet] ?? FONT_SETS.elegant).roles,
     rng: mulberry32(seed * 7919 + 13),
@@ -108,14 +109,15 @@ export function editsFor(page: Page, project: Project): Record<string, MotifEdit
  * Liefert die Lage aller gezeichneten Motive (für Drag & Drop in der Vorschau).
  */
 export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): Placement[] {
-  const g = geometry(project.format);
+  const format = pageFormat(page, project);
+  const g = geometry(format);
   ctx.save();
   ctx.setTransform(o.pxPerMm, 0, 0, o.pxPerMm, g.bleed * o.pxPerMm, g.bleed * o.pxPerMm);
   registerBase(ctx);
   ctx.imageSmoothingQuality = 'high';
   const rc = buildRC(ctx, page, project, o);
   const edits = editsFor(page, project);
-  if (edits) beginTracking(edits, motifUnit(project));
+  if (edits) beginTracking(edits, motifUnit(format));
   try {
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);
@@ -133,15 +135,15 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
 }
 
 /** Bezugsgröße für Verschiebungen: 1 % der kürzeren Kante des Endformats (passt sich Formatwechseln an). */
-export function motifUnit(project: Project): number {
-  const g = geometry(project.format);
+export function motifUnit(format: PageFormat): number {
+  const g = geometry(format);
   return Math.min(g.trimW, g.trimH) / 100;
 }
 
 /** Hilfslinien nur für die Vorschau: Beschnitt, Sicherheitsabstand, Bundmitte. */
-export function drawGuides(ctx: CanvasRenderingContext2D, project: Project, pxPerMm: number): void {
-  const g = geometry(project.format);
-  const s = Math.min(project.format.safeMm, g.trimW / 4, g.trimH / 4);
+export function drawGuides(ctx: CanvasRenderingContext2D, format: PageFormat, pxPerMm: number): void {
+  const g = geometry(format);
+  const s = Math.min(format.safeMm, g.trimW / 4, g.trimH / 4);
   ctx.save();
   ctx.setTransform(pxPerMm, 0, 0, pxPerMm, g.bleed * pxPerMm, g.bleed * pxPerMm);
   const lw = 1 / pxPerMm;
@@ -159,14 +161,14 @@ export function drawGuides(ctx: CanvasRenderingContext2D, project: Project, pxPe
   ctx.strokeRect(0, 0, g.trimW, g.trimH);
   ctx.strokeStyle = 'rgba(30,120,220,0.9)';
   ctx.setLineDash([lw * 3, lw * 4]);
-  const boxes = project.format.spread
+  const boxes = format.spread
     ? [
         { x: s, y: s, w: g.trimW / 2 - 2 * s, h: g.trimH - 2 * s },
         { x: g.trimW / 2 + s, y: s, w: g.trimW / 2 - 2 * s, h: g.trimH - 2 * s },
       ]
     : [{ x: s, y: s, w: g.trimW - 2 * s, h: g.trimH - 2 * s }];
   for (const b of boxes) ctx.strokeRect(b.x, b.y, b.w, b.h);
-  if (project.format.spread) {
+  if (format.spread) {
     ctx.strokeStyle = 'rgba(120,120,120,0.9)';
     ctx.setLineDash([lw * 8, lw * 4, lw * 2, lw * 4]);
     ctx.beginPath();
@@ -194,7 +196,8 @@ function placeExtras(rc: RC, layout: string): void {
   const style: MotifStyle =
     layout === 'skizzenbuch' ? { colors: c, sketch: true, weight: 0.9 }
     : layout === 'stempel' ? { colors: c, mono: mix(c.ink, c.bg, 0.45), weight: 1.2 }
-    : layout === 'krimi' || layout === 'unterwasser' || layout === 'fotoBanner' ? { colors: c }
+    : layout === 'reisefuehrer' ? { colors: c, mono: c.ink, weight: 0.9 }
+    : layout === 'krimi' || layout === 'unterwasser' || layout === 'fotoBanner' || layout === 'pinnwand' || layout === 'kofferlabel' ? { colors: c }
     : { colors: c, offset: 1.2 };
   const occ: Rect[] = [...st.occupied, ...st.placed.map((p) => placementRect(p))];
   const areas: Box[] = [rc.box, ...(rc.other ? [rc.other] : [])];

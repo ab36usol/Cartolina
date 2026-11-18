@@ -64,6 +64,30 @@ export function geometry(f: PageFormat): Geometry {
 export const DPI = 300;
 export const PX_PER_MM_300 = DPI / 25.4;
 
+/** Füllt ein (evtl. unvollständiges) Format mit Standardwerten auf. */
+export function normalizeFormat(raw: any, base: PageFormat = DEFAULT_FORMAT): PageFormat {
+  const f = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) } as PageFormat;
+  const num = (v: unknown, d: number, min: number) => (typeof v === 'number' && isFinite(v) && v >= min ? v : d);
+  f.widthCm = num(f.widthCm, base.widthCm, 1);
+  f.heightCm = num(f.heightCm, base.heightCm, 1);
+  f.bleedMm = num(f.bleedMm, base.bleedMm, 0);
+  f.safeMm = num(f.safeMm, base.safeMm, 0);
+  f.spread = !!f.spread;
+  f.spreadTextSide = f.spreadTextSide === 'left' ? 'left' : 'right';
+  if (typeof f.presetId !== 'string') f.presetId = 'custom';
+  return f;
+}
+
+export function sameFormat(a: PageFormat, b: PageFormat): boolean {
+  return a.widthCm === b.widthCm && a.heightCm === b.heightCm && a.spread === b.spread && a.bleedMm === b.bleedMm &&
+    a.safeMm === b.safeMm && a.spreadTextSide === b.spreadTextSide;
+}
+
+export function formatLabel(f: PageFormat): string {
+  const n = (v: number) => v.toLocaleString('de-DE');
+  return `${f.spread ? 'Doppelseite ' : ''}${n(f.widthCm)} × ${n(f.heightCm)} cm`;
+}
+
 export function pixelSize(f: PageFormat, dpi = DPI): { w: number; h: number } {
   const g = geometry(f);
   const k = dpi / 25.4;

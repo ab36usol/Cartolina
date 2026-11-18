@@ -23,7 +23,7 @@ export function renderFotoBanner(rc: RC): void {
   if (variant === 'bottom') {
     linear(ctx, { x: full.x, y: full.y + full.h * 0.35, w: full.w, h: full.h * 0.65 }, [[0, rgba(dark, 0)], [0.55, rgba(dark, 0.45)], [1, rgba(dark, 0.78)]]);
   } else if (variant === 'side') {
-    const left = rc.other && rc.project.format.spreadTextSide === 'right' ? false : true;
+    const left = rc.other && rc.format.spreadTextSide === 'right' ? false : true;
     const g = ctx.createLinearGradient(left ? full.x : full.x + full.w, 0, left ? full.x + full.w * 0.7 : full.x + full.w * 0.3, 0);
     g.addColorStop(0, rgba(dark, 0.8));
     g.addColorStop(0.6, rgba(dark, 0.35));

@@ -90,8 +90,8 @@ function drawStampCorner(rc: RC): void {
   const { ctx, trim, colors: c, u, rng: r, info, fonts: F } = rc;
   const s = Math.min(trim.w, trim.h);
   const w = s * 0.12, h = w * 1.22;
-  const m = Math.max(rc.project.format.safeMm, s * 0.045);
-  const half = rc.other && rc.project.format.spreadTextSide === 'left' ? trim.w / 2 : trim.w;
+  const m = Math.max(rc.format.safeMm, s * 0.045);
+  const half = rc.other && rc.format.spreadTextSide === 'left' ? trim.w / 2 : trim.w;
   const x = trim.x + half - m - w, y = trim.y + m;
   const rot = rnd(r, -4, 5) * (Math.PI / 180);
   occupyRect(ctx, x - w * 3.6, y - w * 0.1, w * 4.7, h * 1.6);

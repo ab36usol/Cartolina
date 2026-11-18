@@ -75,7 +75,7 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 - **＋ Neu:** neues Design mit gleichen Motiven, neuer Zufallsvariante und ohne Verschiebungen.
 - **⧉ Duplizieren:** exakte Kopie des aktuellen Designs, z. B. um eine Farbe auszuprobieren.
 - **✎** benennt das Design um, **✕** löscht es. Das letzte Design eines Tages bleibt immer erhalten.
-- Ein Design merkt sich Layout, Farbpalette und eigene Farben, Schrift-Set, Variante, Motive und Vorschläge, alle Verschiebungen, Größen, Drehungen und ausgeblendeten Elemente, Mini-Karte, Stadtplan mit Route sowie Foto und Bildausschnitt.
+- Ein Design merkt sich Layout, Farbpalette und eigene Farben, Schrift-Set, Variante, Motive und Vorschläge, alle Verschiebungen, Größen, Drehungen und ausgeblendeten Elemente, Mini-Karte, Stadtplan mit Route, Foto und Bildausschnitt sowie ein eigenes **Seitenformat** (siehe Abschnitt 3).
 - **Ort, Datum, Untertitel, Land, Koordinaten und Notiz** gehören zum Tag und gelten für alle seine Designs.
 - Hat ein Tag mehrere Designs, steht der Name des aktiven Designs in der Tabelle unter dem Layout. Exportiert wird immer das aktive Design.
 
@@ -84,7 +84,7 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 | Bereich | Was du einstellst |
 |---|---|
 | **🎲 Neu würfeln** | Neue Variante desselben Layouts (Alt + W). Die Nummer daneben macht das Ergebnis wiederholbar. |
-| **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip |
+| **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip, Stadtplan, Briefmarke, Zugfahrkarte, Polaroid-Collage, Majolika-Fliesen, Speisekarte, Reiseführer, Wegweiser, Kofferaufkleber, Pinnwand (Krimi) – siehe „Die Layouts im Überblick“ |
 | **Schrift-Set** | Elegant · Modern · Verspielt |
 | **Farbpalette** | 8 Paletten, jede Farbe einzeln änderbar, oder **🖼 Palette aus Foto** |
 | **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 91 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. |
@@ -122,6 +122,22 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 - Titel und Texte behalten ihre Anpassung auch dann, wenn du den Text in der Tabelle änderst.
 - **„Neu würfeln“** oder ein **anderes Layout** setzen die Anpassungen dieser Seite zurück. Vorher fragt die App nach.
 
+### Die Layouts im Überblick
+
+| Layout | So sieht es aus |
+|---|---|
+| **Briefmarke** | Große gezähnte Briefmarke mit dem Hauptmotiv, der Tag als Wertangabe, runder Poststempel mit Ort und Datum, oft mit Luftpost-Rand. Begleitmotive werden zu kleinen Zusatzmarken. |
+| **Zugfahrkarte** | Altes Bahnticket „Biglietto“ von der vorherigen Station zum heutigen Ort, mit Abriss, Strichcode und violettem Entwerter-Stempel. |
+| **Polaroid-Collage** | Zwei bis vier schräg geklebte Sofortbilder mit Klebeband und Handschrift. Ein eigenes Foto erscheint im ersten Bild. |
+| **Majolika-Fliesen** | Bemalte Fliesenwand mit durchlaufendem Ornament, große Bildfliese mit Schriftband, kleine Motivfliesen. |
+| **Speisekarte** | Trattoria-Karte „Menù del Giorno“ auf kariertem Tischtuch. Die Motive werden zu Gängen, das Hauptmotiv liegt auf dem Teller. |
+| **Reiseführer** | Seite aus einem alten Reiseführer: Kolumnentitel, Blocksatz mit Initiale, Kupferstich-Tafel, Umgebungskarte, Fußnote mit Koordinaten. |
+| **Wegweiser** | Wanderwegweiser mit rot-weißer Markierung: Schilder für Ort, Tag, nächstes Ziel, dazu Berge und ein Höhenprofil. |
+| **Kofferaufkleber** | Retro-Hotel-Etiketten auf Lederkoffer mit Messingecken, dazu ein Gepäckanhänger mit dem Untertitel. |
+| **Pinnwand (Krimi)** | Ermittler-Pinnwand aus Kork bzw. dunklem Filz: Fallkarte mit Stempel „UNGELÖST“, Beweisstücke, Verdächtige, Notizzettel und Zeitungsausschnitt, verbunden mit **roter Schnur**. Verschiebst du einen Zettel, **wandert die Schnur mit**. Im Beispielprojekt ist sie beim Krimidinner als zweites Design „Pinnwand“ angelegt. |
+
+Alle Layouts funktionieren mit jeder Farbpalette und jedem Schrift-Set, im Hoch- und Querformat und als Doppelseite. Jedes Element lässt sich verschieben, skalieren und drehen. Beispiele liegen in `Beispiele/Layout_….png`.
+
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
 
 **Motiv-Übersicht:** Der Knopf über der Vorschau zeigt alle Motive auf einer Seite. Auch diese Seite lässt sich exportieren.
@@ -142,7 +158,14 @@ Wähle den Linienstil (Gestrichelt, Linie, Fußspuren). Gibst du den Stopps unte
 
 ## 3. Seitenformat
 
-Oben links wählst du das **CEWE-Format** (z. B. „Groß Panorama 28 × 21 cm“) oder gibst eigene Maße in cm ein.
+Oben links stellst du das **Projektformat** ein: ein CEWE-Format (z. B. „Groß Panorama 28 × 21 cm“) oder eigene Maße in cm. Es gilt für alle Seiten, die kein eigenes Format haben.
+
+**Eigenes Format für eine Seite:** Im Detailbereich jedes Tages (und der Übersicht bzw. Erfolge-Seite) gibt es den Bereich **„Format dieser Seite“**. Nimm dort den Haken bei **„Projektformat verwenden“** heraus. Dann stellst du für genau diese Seite Vorlage, Breite × Höhe, Doppelseite, Beschnitt und Rand ein. Alle anderen Seiten bleiben unverändert. Haken wieder setzen, und die Seite folgt wieder dem Projektformat.
+
+- Oben in der Kopfzeile erscheint dann „Diese Seite: 21 × 28 cm“ und die Infozeile unter der Vorschau zeigt „Eigenes Seitenformat“.
+- Das Seitenformat gehört zum **Design**: Ein Tag kann z. B. ein Design „Doppelseite“ und eines „Hochformat“ haben. Es wird mit dem Design im Projektordner gespeichert.
+- Bei zwei Tagen auf einer gemeinsamen Seite gilt das Format der ersten Zeile.
+- Beim Export bekommt jede Seite ihre eigene Pixelgröße (300 dpi).
 
 - **Doppelseite:** zwei Seiten nebeneinander. Text und Motiv stehen auf einer Hälfte, die Karte auf der anderen.
 - **Beschnitt** (Standard 3 mm): Zugabe am Rand, die beim Binden abgeschnitten wird.

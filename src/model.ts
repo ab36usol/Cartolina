@@ -1,6 +1,6 @@
 import type { Colors, PaletteId } from './palettes';
 import type { FontSetId } from './fonts';
-import { DEFAULT_FORMAT, type PageFormat } from './formats';
+import { DEFAULT_FORMAT, normalizeFormat, type PageFormat } from './formats';
 import type { Achievement, BadgeStyle } from './achievements/badge';
 import { defaultAchievements } from './achievements/list';
 import { mapForPlace } from './citymaps/catalog';
@@ -8,7 +8,8 @@ import type { MapStyle } from './citymaps/styles';
 
 export type LayoutId =
   | 'postkarte' | 'grosseZahl' | 'stempel' | 'editorial' | 'skizzenbuch'
-  | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip' | 'stadtplan';
+  | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip' | 'stadtplan'
+  | 'briefmarke' | 'fahrkarte' | 'polaroid' | 'fliesen' | 'speisekarte' | 'reisefuehrer' | 'wegweiser' | 'kofferlabel' | 'pinnwand';
 
 export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'postkarte', name: 'Postkarte', hint: 'Ort groß in Schreibschrift, „TAG 3“ gesperrt mit Linien, Motiv darüber' },
@@ -21,6 +22,15 @@ export const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'unterwasser', name: 'Unterwasser', hint: 'Blautöne, Luftblasen, Quallen' },
   { id: 'roadtrip', name: 'Roadtrip', hint: 'Straße quer über die Seite, Ortsschild-Optik' },
   { id: 'stadtplan', name: 'Stadtplan', hint: 'Historischer Stadtplan (Genua, Lucca, La Spezia) mit eurer gelaufenen Route' },
+  { id: 'briefmarke', name: 'Briefmarke', hint: 'Große gezähnte Briefmarke mit Motiv, Tag als Wertangabe, Poststempel mit Ort und Datum' },
+  { id: 'fahrkarte', name: 'Zugfahrkarte', hint: 'Altes Bahnticket „Biglietto“: von gestern nach heute, Abriss, Entwerter-Stempel' },
+  { id: 'polaroid', name: 'Polaroid-Collage', hint: 'Schräg geklebte Sofortbilder mit Klebeband und Handschrift (eigenes Foto im ersten Bild)' },
+  { id: 'fliesen', name: 'Majolika-Fliesen', hint: 'Fliesenwand mit Ornamenten, große Bildfliese und Schriftband' },
+  { id: 'speisekarte', name: 'Speisekarte', hint: 'Trattoria-Karte „Menù del Giorno“ auf kariertem Tischtuch, Motiv auf dem Teller' },
+  { id: 'reisefuehrer', name: 'Reiseführer', hint: 'Seite aus einem alten Reiseführer: Spaltensatz, Initiale, Kupferstich-Tafel, Karte' },
+  { id: 'wegweiser', name: 'Wegweiser', hint: 'Wanderwegweiser mit rot-weißer Markierung, Pfeilschildern und Höhenprofil' },
+  { id: 'kofferlabel', name: 'Kofferaufkleber', hint: 'Retro-Hotel-Etiketten auf Lederkoffer, dazu ein Gepäckanhänger' },
+  { id: 'pinnwand', name: 'Pinnwand (Krimi)', hint: 'Ermittler-Pinnwand: Beweisstücke und Verdächtige, verbunden mit roter Schnur' },
 ];
 
 export type MapZoom = 'auto' | 'land' | 'region';
@@ -110,6 +120,8 @@ export interface Row {
   motifEdits: Record<string, MotifEdit>;
   /** Layout „Stadtplan“: Karte, Stil, Ausschnitt und Route */
   cityMap?: CityMapSettings;
+  /** Eigenes Seitenformat dieses Tages (fehlt = Projektformat) */
+  format?: PageFormat;
   /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
   designs?: RowDesign[];
   activeDesignId?: string;
@@ -120,8 +132,10 @@ export interface Row {
 /** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
 export const DESIGN_KEYS = [
   'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
-  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format',
 ] as const;
+/** Designfelder, die fehlen dürfen (fehlt = Standard) */
+const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format'];
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 export type DesignData = Pick<Row, DesignKey>;
 
@@ -177,7 +191,7 @@ export function applyDesign(r: Row, d: RowDesign): void {
   const data = clone(d.data) as any;
   for (const k of DESIGN_KEYS) {
     if (k in data) (r as any)[k] = data[k];
-    else if (k === 'cityMap') delete r.cityMap;
+    else if (OPTIONAL_DESIGN_KEYS.includes(k)) delete (r as any)[k];
   }
   r.activeDesignId = d.id;
 }
@@ -205,6 +219,8 @@ export interface OverviewSettings {
   mapZoom: MapZoom;
   showMotifs: boolean;
   motifEdits: Record<string, MotifEdit>;
+  /** Eigenes Seitenformat der Übersicht (fehlt = Projektformat) */
+  format?: PageFormat;
 }
 
 /** Erfolge (Abzeichen) und die zugehörige Fotobuch-Seite */
@@ -220,6 +236,8 @@ export interface AchievementSettings {
   colors: Partial<Colors>;
   fontSet: FontSetId;
   items: Achievement[];
+  /** Eigenes Seitenformat der Erfolge-Seite (fehlt = Projektformat) */
+  format?: PageFormat;
 }
 
 export function defaultAchievementSettings(): AchievementSettings {
@@ -321,8 +339,19 @@ export function defaultProject(): Project {
       motifEdits: {},
     },
     achievements: defaultAchievementSettings(),
-    rows: defaultRows(),
+    rows: withExampleDesigns(defaultRows()),
   };
+}
+
+/** Beispiel für Design-Varianten: Krimidinner als Noir-Akte und als Ermittler-Pinnwand. */
+function withExampleDesigns(rows: Row[]): Row[] {
+  const krimi = rows.find((r) => r.layout === 'krimi');
+  if (krimi) {
+    const [first] = designsOf(krimi);
+    first.name = 'Noir-Akte';
+    krimi.designs!.push({ id: newId(), name: 'Pinnwand', updated: first.updated, data: { ...designDataOf(krimi), layout: 'pinnwand', seed: krimi.seed + 3 } });
+  }
+  return rows;
 }
 
 // ---------- Seiten aus Zeilen bilden ----------
@@ -341,6 +370,14 @@ export interface AchievementsPage {
   kind: 'achievements';
 }
 export type Page = DayPage | OverviewPage | MotifSheetPage | AchievementsPage;
+
+/** Format einer Seite: eigenes Format (erste Zeile, Übersicht bzw. Erfolge) oder das Projektformat. */
+export function pageFormat(page: Page, p: Project): PageFormat {
+  if (page.kind === 'day') return page.rows[0]?.format ?? p.format;
+  if (page.kind === 'overview') return p.overview.format ?? p.format;
+  if (page.kind === 'achievements') return p.achievements.format ?? p.format;
+  return p.format;
+}
 
 export function buildPages(p: Project): Page[] {
   const pages: Page[] = [{ kind: 'overview' }];
@@ -400,15 +437,17 @@ export function normalizeProject(raw: any): Project {
       suggested: Array.isArray(r.suggested) ? r.suggested.map(String) : [],
       designs: normalizeDesigns(r.designs),
     } as Row;
+    if (out.format) out.format = normalizeFormat(out.format);
+    else delete out.format;
     designsOf(out);
     return out;
   });
   return {
     version: typeof raw.version === 'number' ? raw.version : 1,
     name: typeof raw.name === 'string' ? raw.name : '',
-    format: { ...d.format, ...(raw.format ?? {}) },
+    format: normalizeFormat(raw.format),
     paperTexture: raw.paperTexture ?? true,
-    overview: { ...d.overview, ...(raw.overview ?? {}) },
+    overview: withFormat({ ...d.overview, ...(raw.overview ?? {}) }),
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
@@ -441,6 +480,7 @@ export function normalizeDesignData(raw: any): DesignData {
   d.suggested = d.suggested.map(String);
   if (typeof d.colors !== 'object' || !d.colors) d.colors = {};
   if (typeof d.motifEdits !== 'object' || !d.motifEdits) d.motifEdits = {};
+  if (d.format) d.format = normalizeFormat(d.format);
   return d;
 }
 
@@ -458,7 +498,13 @@ function normalizeAchievements(raw: any, d: AchievementSettings): AchievementSet
         unlocked: a.unlocked !== false,
       }))
     : d.items;
-  return { ...d, ...raw, colors: raw.colors ?? {}, items };
+  return withFormat({ ...d, ...raw, colors: raw.colors ?? {}, items });
+}
+
+function withFormat<T extends { format?: PageFormat }>(o: T): T {
+  if (o.format) o.format = normalizeFormat(o.format);
+  else delete o.format;
+  return o;
 }
 
 // ---------- Hilfen ----------

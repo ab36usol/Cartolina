@@ -11,6 +11,15 @@ import { renderKrimi } from './krimi';
 import { renderUnterwasser } from './unterwasser';
 import { renderRoadtrip } from './roadtrip';
 import { renderStadtplan } from './stadtplan';
+import { renderBriefmarke } from './briefmarke';
+import { renderFahrkarte } from './fahrkarte';
+import { renderPolaroid } from './polaroid';
+import { renderFliesen } from './fliesen';
+import { renderSpeisekarte } from './speisekarte';
+import { renderReisefuehrer } from './reisefuehrer';
+import { renderWegweiser } from './wegweiser';
+import { renderKofferlabel } from './kofferlabel';
+import { renderPinnwand } from './pinnwand';
 
 export { renderMotifSheet };
 
@@ -28,4 +37,13 @@ export const LAYOUT_RENDERERS: Record<LayoutId, (rc: RC) => void> = {
   unterwasser: renderUnterwasser,
   roadtrip: renderRoadtrip,
   stadtplan: renderStadtplan,
+  briefmarke: renderBriefmarke,
+  fahrkarte: renderFahrkarte,
+  polaroid: renderPolaroid,
+  fliesen: renderFliesen,
+  speisekarte: renderSpeisekarte,
+  reisefuehrer: renderReisefuehrer,
+  wegweiser: renderWegweiser,
+  kofferlabel: renderKofferlabel,
+  pinnwand: renderPinnwand,
 };

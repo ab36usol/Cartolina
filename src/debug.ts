@@ -1,5 +1,5 @@
 // Test-Ansicht (nur für Entwicklung/Prüfung): #page=3&layout=stempel&dpi=100&w=21&h=28&spread=1&seed=5
-import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page } from './model';
+import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat } from './model';
 import { loadMap } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
 import { pixelSize } from './formats';
@@ -93,14 +93,14 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
 
   function draw(): void {
   const dpi = +(hash.get('dpi') ?? 100);
-  const { w, h } = pixelSize(project.format, dpi);
+  const { w, h } = pixelSize(pageFormat(page, project), dpi);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const t0 = performance.now();
   renderPage(ctx, page, project, { pxPerMm: dpi / 25.4, preview: false, photos: new Map() });
-  if (hash.get('guides')) drawGuides(ctx, project, dpi / 25.4);
+  if (hash.get('guides')) drawGuides(ctx, pageFormat(page, project), dpi / 25.4);
   console.log(`render ${Math.round(performance.now() - t0)} ms, ${w}x${h}`);
   app.appendChild(canvas);
   }

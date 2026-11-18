@@ -33,7 +33,7 @@ export function renderEditorial(rc: RC): void {
     ctx.fillStyle = mix(c.bg, c.a2, 0.32);
     if (landscape) {
       const x0 = colR.x - box.w * 0.035;
-      const right = rc.other && rc.project.format.spreadTextSide === 'left' ? trim.w / 2 : full.x + full.w;
+      const right = rc.other && rc.format.spreadTextSide === 'left' ? trim.w / 2 : full.x + full.w;
       ctx.fillRect(x0, full.y, right - x0, full.h);
     } else {
       const y0 = colR.y - box.h * 0.03;

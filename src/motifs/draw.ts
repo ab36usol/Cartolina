@@ -132,6 +132,23 @@ export function trackElement(ctx: CanvasRenderingContext2D, kind: 'text' | 'obj'
   }
 }
 
+/**
+ * Wo landet ein Punkt eines verschiebbaren Elements (key wie bei trackElement, einmal pro Seite) nach der
+ * manuellen Anpassung? null = ausgeblendet. Für Verbindungen, die dem Element folgen (z. B. rote Schnur).
+ */
+export function editedPoint(key: string, rect: Rect, x: number, y: number): { x: number; y: number } | null {
+  const e = tracker?.edits[`${key}#0`];
+  if (!e) return { x, y };
+  if (e.hidden) return null;
+  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+  const a = ((e.r ?? 0) * Math.PI) / 180, s = e.s ?? 1;
+  const px = (x - cx) * s, py = (y - cy) * s;
+  return {
+    x: cx + (e.dx ?? 0) * tracker!.unit + px * Math.cos(a) - py * Math.sin(a),
+    y: cy + (e.dy ?? 0) * tracker!.unit + px * Math.sin(a) + py * Math.cos(a),
+  };
+}
+
 /** Seitenbereich eines gezeichneten Elements (achsparallel, Motive ohne Innenabstand). */
 export function placementRect(pl: Placement, pad = 0.82): Rect {
   const pts = placementCorners(pl, pl.kind === 'motif' ? pad : 1);

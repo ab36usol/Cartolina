@@ -3,7 +3,8 @@
 Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · Cinque Terre“. Vorausgefüllt ist eine 11-tägige Reise durch Ligurien und die Toskana.
 
 - Läuft komplett **offline**: keine CDNs, keine Online-Schriften, keine Karten- oder KI-Dienste. Eine Content-Security-Policy mit `connect-src 'none'` blockiert Netzwerkzugriffe.
-- 10 Layouts, 91 selbst gezeichnete Motive, Mini-Karte (Natural Earth), 8 Farbpaletten, 3 Schrift-Sets.
+- 19 Layouts, 91 selbst gezeichnete Motive, Mini-Karte (Natural Earth), 8 Farbpaletten, 3 Schrift-Sets. Neu: Briefmarke, Zugfahrkarte, Polaroid-Collage, Majolika-Fliesen, Speisekarte, Reiseführer, Wegweiser, Kofferaufkleber und eine Krimi-Pinnwand mit roter Schnur, die verschobenen Zetteln folgt.
+- **Format pro Seite:** Jede Seite kann vom Projektformat abweichen (z. B. ein Tag hochkant, einer als Doppelseite). Das Format gehört zum Design und wird mitgespeichert.
 - Motive, Texte, Schilder, Stempel und Karten per Drag & Drop in der Vorschau verschieben, skalieren und drehen. Beliebig viele Motive pro Seite: Zusätzliche werden automatisch an freie Stellen gesetzt.
 - **Stadtplan mit Route:** historische, gemeinfreie Stadtpläne von Genua (1766), Lucca (1720/1820) und La Spezia (um 1740/1893) in sechs Stilen. Route per Klick in die Karte setzen; nach „Route beenden“ erscheint eine schöne Linie (gestrichelt, durchgezogen oder als Fußspuren) mit nummerierten Stopps.
 - **Erfolge:** kleine Abzeichen-Grafiken in vier Stilen (Buchmalerei, Medaille, Wachssiegel, Majolika-Fliese), einzeln als transparentes PNG oder gesammelt auf einer eigenen Fotobuch-Seite.
