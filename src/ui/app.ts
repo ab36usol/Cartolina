@@ -1,6 +1,7 @@
 import {
   LAYOUTS, buildPages, defaultProject, formatCoords, loadLocal, newId, normalizeProject, pageFileName, pageTitle,
-  parseCoords, randomSeed, saveLocal, cityMapOf, type CityMapSettings, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project,
+  parseCoords, randomSeed, saveLocal, slug, cityMapOf, activeDesign, applyDesign, designDataOf, designsOf, photoInUse, syncActiveDesign,
+  syncAllDesigns, uniqueDesignName, type CityMapSettings, type LayoutId, type MapZoom, type MotifEdit, type Page, type Project,
   type RouteLineStyle, type Row,
 } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
@@ -17,6 +18,10 @@ import { migrateProject } from '../migrate';
 import { BADGE_STYLES, BADGE_TINTS, drawBadge, type Achievement } from '../achievements/badge';
 import { renderBadgeFile, renderBadgesZip } from '../export/badges';
 import { CITY_MAPS, CITY_MAP_MAP, onMapLoaded } from '../citymaps/catalog';
+import {
+  ensurePermission, fileListToFiles, filesToZip, hasFolderApi, pickProjectFolder, pickSaveFolder, projectFromFiles, projectToFiles,
+  readDirectory, recentFolder, rememberFolder, writeDirectory, zipToFiles, type DirHandle, type FileMap,
+} from '../storage/folder';
 import { MAP_STYLES } from '../citymaps/styles';
 import { fitRoute, mapToPage, mapViewport, pageToMap, type MapViewport } from '../render/layouts/stadtplan';
 
@@ -55,12 +60,22 @@ export class App {
   // Routen-Modus (Layout „Stadtplan“)
   private routeMode = false;
   private routeDrag: { idx: number; moved: boolean } | null = null;
+  // Projektordner
+  private folder: DirHandle | null = null;
+  private dirty = false;
+  private dirtySince = 0;
+  private lastReminder = 0;
+  private savedAt: Date | null = null;
+  private saving = false;
+  private projName!: HTMLElement;
 
   constructor(root: HTMLElement) {
     this.root = root;
     this.project = loadLocal() ?? defaultProject();
     if (migrateProject(this.project)) saveLocal(this.project);
     if (this.project.rows[0]) this.sel = { kind: 'row', id: this.project.rows[0].id };
+    this.dirty = localStorage.getItem(DIRTY_KEY) === '1';
+    this.dirtySince = Date.now();
     this.build();
     this.loadPhotos();
     this.refreshAll();
@@ -74,26 +89,34 @@ export class App {
   private build(): void {
     clear(this.root);
     this.formatBox = h('div', { class: 'format' });
-    this.saveState = h('span', { class: 'save-state', title: 'Wird automatisch in diesem Browser gespeichert' }, '✓ gespeichert');
+    this.saveState = h('span', { class: 'save-state' });
+    this.projName = h('span', { class: 'sub proj-name' });
     const fileInput = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onchange: (e: Event) => this.importJson(e) }) as HTMLInputElement;
     const header = h('header', { class: 'topbar' },
-      h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'Cartolina'), h('span', { class: 'sub' }, 'Kapitelseiten fürs Fotobuch · offline')),
+      h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'Cartolina'), this.projName),
       this.formatBox,
       h('div', { class: 'actions' },
         h('select', { class: 'ft', title: 'Dateityp für den Export', onchange: (e: Event) => (this.fileType = (e.target as HTMLSelectElement).value as FileType) },
           h('option', { value: 'png' }, 'PNG'), h('option', { value: 'jpg' }, 'JPG')),
         h('button', { class: 'primary', onclick: () => this.exportCurrent(), title: 'Aktuelle Seite in voller Auflösung (300 dpi) speichern' }, '⬇ Seite exportieren'),
         h('button', { class: 'primary', onclick: () => this.exportAll(), title: 'Alle Seiten (inkl. Übersicht) als ZIP speichern' }, '⬇ Alle als ZIP'),
+        h('button', { class: 'save-btn', onclick: () => this.saveProject(), title: 'Projekt mit allen Tagen und Designs im Projektordner speichern (Strg+S)' }, '💾 Speichern'),
+        this.saveState,
         h('div', { class: 'menu' },
-          h('button', { onclick: (e: Event) => (e.currentTarget as HTMLElement).parentElement!.classList.toggle('open') }, 'Reiseplan ▾'),
+          h('button', { onclick: (e: Event) => (e.currentTarget as HTMLElement).parentElement!.classList.toggle('open') }, 'Projekt ▾'),
           h('div', { class: 'menu-list' },
-            h('button', { onclick: () => this.exportJson() }, 'Reiseplan speichern (JSON) …'),
-            h('button', { onclick: () => fileInput.click() }, 'Reiseplan laden (JSON) …'),
-            h('button', { onclick: () => this.resetProject() }, 'Auf Beispiel-Reise zurücksetzen'),
+            h('button', { onclick: () => this.saveProject() }, '💾 Speichern (Strg+S)'),
+            h('button', { onclick: () => this.saveProject(true) }, hasFolderApi() ? 'Speichern unter (anderer Ordner) …' : 'Speichern unter (ZIP) …'),
+            h('button', { onclick: () => this.openProjectFolder() }, '📂 Projektordner öffnen …'),
+            h('button', { onclick: () => this.openProjectZip() }, 'Projekt aus ZIP öffnen …'),
+            h('hr'),
+            h('button', { onclick: () => this.exportJson() }, 'Reiseplan als eine JSON-Datei speichern …'),
+            h('button', { onclick: () => fileInput.click() }, 'Reiseplan-JSON laden …'),
+            h('hr'),
+            h('button', { onclick: () => this.resetProject() }, 'Neues Projekt (Beispiel-Reise)'),
           ),
           fileInput,
         ),
-        this.saveState,
       ),
     );
 
@@ -180,13 +203,38 @@ export class App {
     if (opts.table) this.renderTable();
     if (opts.inspector) this.renderInspector();
     this.requestPreview();
-    this.saveState.textContent = '… speichert';
+    this.setDirty(true);
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
-      const ok = saveLocal(this.project);
-      this.saveState.textContent = ok ? '✓ gespeichert' : '⚠ nicht gespeichert';
-      this.saveState.title = ok ? 'Wird automatisch in diesem Browser gespeichert' : 'Der Browser erlaubt keinen Speicher – bitte „Reiseplan speichern (JSON)“ nutzen.';
+      // Notfall-Kopie im Browser; das eigentliche Speichern geht in den Projektordner
+      if (!saveLocal(this.project)) this.saveState.title = 'Auch die Sicherung im Browser ist fehlgeschlagen – bitte im Projektordner speichern.';
     }, 400);
+  }
+
+  private setDirty(d: boolean): void {
+    if (d && !this.dirty) this.dirtySince = Date.now();
+    this.dirty = d;
+    try {
+      localStorage.setItem(DIRTY_KEY, d ? '1' : '0');
+    } catch { /* egal */ }
+    this.renderSaveState();
+  }
+
+  private renderSaveState(): void {
+    const name = this.project.name;
+    this.projName.textContent = name ? `Projekt: ${name}` : 'Neues Projekt · noch nicht gespeichert';
+    this.projName.title = this.folder ? `Projektordner „${this.folder.name}“` : 'Noch mit keinem Projektordner verbunden';
+    const st = this.saveState;
+    st.classList.toggle('dirty', this.dirty && !this.saving);
+    if (this.saving) {
+      st.textContent = '… speichert';
+    } else if (this.dirty) {
+      st.textContent = '● ungespeichert';
+      st.title = 'Änderungen liegen nur als Sicherung in diesem Browser – „💾 Speichern“ (Strg+S) schreibt sie in den Projektordner.';
+    } else {
+      st.textContent = '✓ gespeichert';
+      st.title = this.savedAt ? `Zuletzt gespeichert um ${this.savedAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Stand aus dem Projektordner';
+    }
   }
 
   refreshAll(): void {
@@ -247,6 +295,9 @@ export class App {
         t.cm.route.pop();
         this.changed({ inspector: true });
       }
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
+      e.preventDefault();
+      this.saveProject(e.shiftKey);
     } else if (!editing && (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault();
       this.undoLast();
@@ -377,7 +428,8 @@ export class App {
         h('td', { class: 'c-country' }, text('country')),
         h('td', { class: 'c-coords' }, coords),
         motifs,
-        h('td', { class: 'c-layout' }, layout),
+        h('td', { class: 'c-layout' }, layout,
+          (r.designs?.length ?? 0) > 1 ? h('span', { class: 'design-tag', title: `${r.designs!.length} Designs – aktiv: ${activeDesign(r).name}` }, activeDesign(r).name) : null),
       );
       if (r.note && /\[ORT\]/.test(r.note)) tr.title = r.note;
       body.append(tr);
@@ -446,7 +498,7 @@ export class App {
     if (!confirm(`Zeile „Tag ${r.day} · ${r.place || 'ohne Titel'}“ wirklich löschen?`)) return;
     const i = this.project.rows.indexOf(r);
     this.project.rows.splice(i, 1);
-    if (r.photoId && !this.project.rows.some((x) => x.photoId === r.photoId)) deletePhoto(r.photoId);
+    for (const id of new Set([r.photoId, ...(r.designs ?? []).map((d) => d.data.photoId)])) if (id && !photoInUse(this.project, id)) deletePhoto(id);
     const next = this.project.rows[Math.min(i, this.project.rows.length - 1)];
     if (next && next.mergeWithPrev && i === 0) next.mergeWithPrev = false;
     this.sel = next ? { kind: 'row', id: next.id } : { kind: 'overview' };
@@ -519,6 +571,7 @@ export class App {
         ),
       ),
       r.note ? h('p', { class: 'note' }, '📝 ', r.note) : null,
+      this.designSection(r),
       page.kind === 'day' && page.rows.length > 1 && page.rows[0].id !== r.id
         ? h('p', { class: 'note merged-note' }, `🔗 Diese Zeile steht auf der gemeinsamen Seite „${pageTitle(page.rows)}“. Layout, Farben, Schrift und Variante werden in der ersten Zeile („${page.rows[0].place}“) eingestellt.`)
         : null,
@@ -902,7 +955,8 @@ export class App {
           await savePhoto(id, blob);
           const old = r.photoId;
           r.photoId = id;
-          if (old && !this.project.rows.some((x) => x.photoId === old)) deletePhoto(old);
+          syncActiveDesign(r);
+          if (old && !photoInUse(this.project, old)) deletePhoto(old);
           if (r.layout !== 'fotoBanner') r.layout = 'fotoBanner';
           this.changed({ table: true, inspector: true });
           toast('Foto übernommen – es bleibt nur in diesem Browser.');
@@ -915,7 +969,7 @@ export class App {
       h('p', { class: 'muted' }, 'Für das Layout „Foto-Banner“. Das Foto wird nur hier im Browser verarbeitet und nie hochgeladen.'),
       h('div', { class: 'row-actions' },
         h('button', { onclick: () => fileIn.click() }, img ? 'Anderes Foto …' : '📷 Foto wählen …'),
-        img ? h('button', { onclick: () => { const id = r.photoId; r.photoId = null; if (id && !this.project.rows.some((x) => x.photoId === id)) deletePhoto(id); this.changed({ inspector: true }); } }, 'Foto entfernen') : null,
+        img ? h('button', { onclick: () => { const id = r.photoId; r.photoId = null; syncActiveDesign(r); if (id && !photoInUse(this.project, id)) deletePhoto(id); this.changed({ inspector: true }); } }, 'Foto entfernen') : null,
         fileIn,
       ),
     ];
@@ -1465,12 +1519,11 @@ export class App {
   // ------------------------------------------------------------------ JSON
 
   private async exportJson(): Promise<void> {
+    syncAllDesigns(this.project);
     const photos: Record<string, string> = {};
-    for (const r of this.project.rows) {
-      if (r.photoId && !photos[r.photoId]) {
-        const b = await loadPhotoBlob(r.photoId);
-        if (b) photos[r.photoId] = await blobToDataUrl(b);
-      }
+    for (const id of this.photoIds()) {
+      const b = await loadPhotoBlob(id);
+      if (b) photos[id] = await blobToDataUrl(b);
     }
     const data = { ...this.project, photos };
     downloadBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), 'Reiseplan.json');
@@ -1495,6 +1548,7 @@ export class App {
         }
       }
       this.project = p;
+      this.folder = null; // anderes Projekt – nicht versehentlich in den alten Ordner schreiben
       this.sel = p.rows[0] ? { kind: 'row', id: p.rows[0].id } : { kind: 'overview' };
       this.build();
       this.refreshAll();
@@ -1506,16 +1560,34 @@ export class App {
   }
 
   private resetProject(): void {
-    if (!confirm('Den Beispiel-Reiseplan wiederherstellen? Deine Änderungen gehen verloren (vorher ggf. als JSON speichern).')) return;
+    if (!confirm(this.dirty
+      ? 'Neues Projekt mit der Beispiel-Reise beginnen? Nicht gespeicherte Änderungen gehen verloren.'
+      : 'Neues Projekt mit der Beispiel-Reise beginnen? Der bisherige Projektordner bleibt unverändert.')) return;
+    this.startNew();
+  }
+
+  private startNew(): void {
     this.project = defaultProject();
+    this.folder = null;
+    this.savedAt = null;
+    this.undo = [];
     this.sel = { kind: 'row', id: this.project.rows[0].id };
     this.build();
     this.refreshAll();
     this.changed();
   }
 
+  private photoIds(): string[] {
+    const ids = new Set<string>();
+    for (const r of this.project.rows) {
+      if (r.photoId) ids.add(r.photoId);
+      for (const d of r.designs ?? []) if (d.data.photoId) ids.add(d.data.photoId);
+    }
+    return Array.from(ids);
+  }
+
   private async loadPhotos(): Promise<void> {
-    const ids = Array.from(new Set(this.project.rows.map((r) => r.photoId).filter(Boolean))) as string[];
+    const ids = this.photoIds();
     for (const id of ids) {
       const b = await loadPhotoBlob(id);
       if (b) this.photos.set(id, await blobToImage(b));
@@ -1525,6 +1597,260 @@ export class App {
       this.requestPreview();
     }
   }
+
+  // ------------------------------------------------------------------ Design-Varianten
+
+  private designSection(r: Row): HTMLElement {
+    const designs = designsOf(r);
+    const act = activeDesign(r);
+    const sel = h('select', {
+      title: 'Gespeicherte Designs dieses Tages',
+      onchange: (e: Event) => this.switchDesign(r, (e.target as HTMLSelectElement).value),
+    }, designs.map((d) => h('option', { value: d.id, selected: d.id === act.id }, d.name)));
+    return section(`Designs (${designs.length})`,
+      h('div', { class: 'design-row' }, sel,
+        h('button', { onclick: () => this.addDesign(r, false), title: 'Neues Design mit frischer Variante (gleiche Motive, ohne Verschiebungen)' }, '＋ Neu'),
+        h('button', { onclick: () => this.addDesign(r, true), title: 'Aktuelles Design als Kopie unter neuem Namen anlegen' }, '⧉ Duplizieren'),
+        h('button', { onclick: () => this.renameDesign(r), title: 'Design umbenennen' }, '✎'),
+        h('button', { onclick: () => this.deleteDesign(r), title: 'Design löschen', disabled: designs.length < 2 }, '✕'),
+      ),
+      h('p', { class: 'muted' }, 'Jedes Design merkt sich Layout, Farben, Schrift, Motive, alle Verschiebungen sowie Karte und Foto. Ort, Datum und Untertitel gelten für alle Designs des Tages.'),
+    );
+  }
+
+  private switchDesign(r: Row, id: string): void {
+    const d = designsOf(r).find((x) => x.id === id);
+    if (!d || d.id === r.activeDesignId) return;
+    syncActiveDesign(r);
+    applyDesign(r, d);
+    this.undo = [];
+    this.selKey = this.hoverKey = null;
+    this.changed({ table: true, inspector: true });
+    toast(`Design „${d.name}“`);
+  }
+
+  private addDesign(r: Row, copy: boolean): void {
+    syncActiveDesign(r);
+    const act = activeDesign(r);
+    const name = prompt('Name des neuen Designs:', uniqueDesignName(r, copy ? `${act.name} Kopie` : LAYOUTS.find((l) => l.id === r.layout)?.name ?? 'Design'));
+    if (name == null) return;
+    const data = designDataOf(r);
+    if (!copy) {
+      data.seed = randomSeed();
+      data.motifEdits = {};
+      delete data.cityMap;
+    }
+    const d = { id: newId(), name: uniqueDesignName(r, name), updated: new Date().toISOString(), data };
+    designsOf(r).push(d);
+    applyDesign(r, d);
+    this.undo = [];
+    this.selKey = null;
+    this.changed({ table: true, inspector: true });
+  }
+
+  private renameDesign(r: Row): void {
+    const act = activeDesign(r);
+    const name = prompt('Neuer Name für das Design:', act.name);
+    if (name == null || !name.trim()) return;
+    act.name = uniqueDesignName(r, name, act.id);
+    this.changed({ table: true, inspector: true });
+  }
+
+  private deleteDesign(r: Row): void {
+    const designs = designsOf(r);
+    if (designs.length < 2) return toast('Das letzte Design eines Tages kann nicht gelöscht werden.');
+    const act = activeDesign(r);
+    if (!confirm(`Design „${act.name}“ von Tag ${r.day} löschen?`)) return;
+    const i = designs.indexOf(act);
+    designs.splice(i, 1);
+    const photo = r.photoId;
+    applyDesign(r, designs[Math.max(0, i - 1)]);
+    if (photo && !photoInUse(this.project, photo)) deletePhoto(photo);
+    this.undo = [];
+    this.selKey = null;
+    this.changed({ table: true, inspector: true });
+  }
+
+  // ------------------------------------------------------------------ Projektordner
+
+  /** Speichert in den verbundenen Projektordner (bzw. fragt nach einem). as = immer neu wählen. */
+  async saveProject(as = false): Promise<void> {
+    if (this.saving) return;
+    const p = this.project;
+    if (!p.name || as) {
+      const name = prompt('Name des Projekts (wird zum Ordnernamen):', p.name || p.overview.title || 'Unsere Reise');
+      if (name == null || !name.trim()) return;
+      p.name = name.trim();
+    }
+    this.saving = true;
+    this.renderSaveState();
+    try {
+      const files = await projectToFiles(p);
+      if (hasFolderApi()) {
+        let dir = as ? null : this.folder;
+        if (dir && !(await ensurePermission(dir))) dir = null;
+        if (!dir) {
+          const picked = await pickSaveFolder(p.name);
+          if (!picked) return;
+          if (picked.existing && picked.dir !== this.folder && !confirm(`Im Ordner „${picked.dir.name}“ liegt schon ein Cartolina-Projekt. Überschreiben?`)) return;
+          dir = picked.dir;
+        }
+        await writeDirectory(dir, files);
+        this.folder = dir;
+        await rememberFolder({ handle: dir, name: p.name, saved: new Date().toISOString() });
+        toast(`Gespeichert im Ordner „${dir.name}“ (${p.rows.length} Tage, ${this.countDesigns()} Designs).`, 3500);
+      } else {
+        downloadBlob(await filesToZip(files, slug(p.name)), `${slug(p.name)}.zip`);
+        toast('Projekt als ZIP gespeichert – entpackt ist das dein Projektordner.', 5000);
+      }
+      saveLocal(p);
+      this.savedAt = new Date();
+      this.saving = false;
+      this.setDirty(false);
+    } catch (e) {
+      toast('Speichern fehlgeschlagen: ' + (e as Error).message, 7000);
+    } finally {
+      this.saving = false;
+      this.renderSaveState();
+    }
+  }
+
+  private countDesigns(): number {
+    return this.project.rows.reduce((n, r) => n + designsOf(r).length, 0);
+  }
+
+  private confirmDiscard(): boolean {
+    return !this.dirty || confirm('Es gibt ungespeicherte Änderungen. Trotzdem ein anderes Projekt öffnen?');
+  }
+
+  /** Projektordner wählen und laden. Liefert true, wenn ein Projekt geladen wurde. */
+  async openProjectFolder(ask = true): Promise<boolean> {
+    if (ask && !this.confirmDiscard()) return false;
+    if (!hasFolderApi()) {
+      // Ordner nur lesen; gespeichert wird dann als ZIP
+      return new Promise((res) => {
+        const inp = h('input', { type: 'file', webkitdirectory: true, multiple: true, style: { display: 'none' } }) as HTMLInputElement;
+        inp.onchange = () => (inp.files?.length ? this.loadFiles(fileListToFiles(inp.files), null) : Promise.resolve(false)).then(res);
+        inp.addEventListener('cancel', () => res(false));
+        inp.click();
+      });
+    }
+    try {
+      const dir = await pickProjectFolder();
+      return dir ? await this.loadFiles(await readDirectory(dir), dir) : false;
+    } catch (e) {
+      toast((e as Error).message, 6000);
+      return false;
+    }
+  }
+
+  private openProjectZip(): void {
+    if (!this.confirmDiscard()) return;
+    const inp = h('input', { type: 'file', accept: '.zip,application/zip', style: { display: 'none' } }) as HTMLInputElement;
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      try {
+        await this.loadFiles(await zipToFiles(f), null);
+      } catch (e) {
+        toast('ZIP konnte nicht gelesen werden: ' + (e as Error).message, 6000);
+      }
+    };
+    inp.click();
+  }
+
+  private async openRecent(): Promise<boolean> {
+    const rec = await recentFolder();
+    if (!rec) return false;
+    try {
+      if (!(await ensurePermission(rec.handle))) {
+        toast('Kein Zugriff auf den Ordner erlaubt.', 5000);
+        return false;
+      }
+      return await this.loadFiles(await readDirectory(rec.handle), rec.handle);
+    } catch (e) {
+      toast(`Projekt „${rec.name}“ konnte nicht geöffnet werden: ${(e as Error).message}`, 7000);
+      return false;
+    }
+  }
+
+  /** Lädt ein Projekt aus Ordner- bzw. ZIP-Dateien und zeigt es genau so an, wie es gespeichert wurde. */
+  private async loadFiles(files: FileMap, dir: DirHandle | null): Promise<boolean> {
+    try {
+      const { project, photos, warnings } = await projectFromFiles(files);
+      for (const [id, blob] of photos) {
+        await savePhoto(id, blob);
+        this.photos.set(id, await blobToImage(blob));
+      }
+      this.project = project;
+      this.folder = dir;
+      this.savedAt = null;
+      this.undo = [];
+      this.selKey = this.hoverKey = null;
+      this.sel = project.rows[0] ? { kind: 'row', id: project.rows[0].id } : { kind: 'overview' };
+      this.build();
+      this.refreshAll();
+      saveLocal(project);
+      this.setDirty(false);
+      if (dir) await rememberFolder({ handle: dir, name: project.name || dir.name, saved: new Date().toISOString() });
+      if (warnings.length) {
+        console.warn('Hinweise beim Laden:', warnings);
+        toast(`Projekt „${project.name}“ geladen – ${warnings.length} Hinweis(e): ${warnings.slice(0, 2).join('; ')}`, 9000);
+      } else toast(`Projekt „${project.name}“ geladen (${project.rows.length} Tage, ${this.countDesigns()} Designs).`, 3500);
+      return true;
+    } catch (e) {
+      toast('Projekt konnte nicht geladen werden: ' + (e as Error).message, 7000);
+      return false;
+    }
+  }
+
+  /** Startdialog (nur bei normaler Nutzung): zuletzt geöffnetes Projekt, Ordner öffnen, Browser-Stand oder neu. */
+  async showStartDialog(): Promise<void> {
+    window.addEventListener('beforeunload', (e) => {
+      if (!this.dirty) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
+    window.setInterval(() => {
+      const now = Date.now();
+      if (!this.dirty || this.saving || now - this.dirtySince < 2 * 60_000 || now - this.lastReminder < 5 * 60_000) return;
+      this.lastReminder = now;
+      toast('Du hast ungespeicherte Änderungen.', 12_000, { label: '💾 Jetzt speichern', run: () => this.saveProject() });
+    }, 20_000);
+
+    const rec = await recentFolder();
+    const hasLocal = loadLocal() != null;
+    const dlg = h('dialog', { class: 'start' });
+    const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+    /** run liefert false, wenn der Dialog offen bleiben soll */
+    const opt = (icon: string, title: string, sub: string, run: () => Promise<boolean | void> | boolean | void, primary = false) =>
+      h('button', {
+        class: 'start-opt' + (primary ? ' primary' : ''),
+        onclick: async () => { if ((await run()) !== false) { dlg.close(); dlg.remove(); } },
+      }, h('span', { class: 'ico' }, icon), h('span', { class: 'txt' }, h('b', {}, title), h('small', {}, sub)));
+    append(dlg,
+      h('h2', {}, 'Willkommen bei ', h('span', { class: 'logo' }, 'Cartolina')),
+      h('p', { class: 'muted' }, 'Ein Projekt ist ein Ordner mit einer JSON-Datei pro Tag und Design. Womit möchtest du weitermachen?'),
+      rec && hasFolderApi() ? opt('🕘', `Zuletzt geöffnet: ${rec.name}`, `Ordner „${rec.handle.name}“ · ${fmt(rec.saved)}`, () => this.openRecent(), true) : null,
+      opt('📂', 'Projektordner öffnen …', hasFolderApi() ? 'Einen gespeicherten Cartolina-Ordner wählen' : 'Ordner wählen (gespeichert wird in diesem Browser als ZIP)',
+        () => this.openProjectFolder(false), !(rec && hasFolderApi())),
+      hasLocal ? opt('💻', 'Weiter mit dem Stand im Browser',
+        `${this.project.name ? `„${this.project.name}“ · ` : ''}automatische Sicherung${this.dirty ? ' · mit ungespeicherten Änderungen' : ''}`, () => {
+          // gehört der Browser-Stand zum zuletzt geöffneten Ordner, wird wieder dorthin gespeichert
+          if (rec && this.project.name && rec.name === this.project.name) this.folder = rec.handle;
+          this.renderSaveState();
+        }) : null,
+      opt('✨', 'Neues Projekt', 'Mit der Beispiel-Reise (Ligurien & Toskana) beginnen', () => {
+        if (hasLocal && this.dirty && !confirm('Der Stand im Browser enthält ungespeicherte Änderungen. Trotzdem neu beginnen?')) return false;
+        this.startNew();
+      }),
+    );
+    // Escape = mit dem angezeigten Stand weiterarbeiten
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
 
   // ------------------------------------------------------------------ Test-Schnittstelle (für automatische Beispiel-Exporte)
 
@@ -1536,7 +1862,43 @@ export class App {
     for (let k = 0; k < f.data.length; k += 0x8000) bin += String.fromCharCode(...f.data.subarray(k, k + 0x8000));
     return { name: f.name, b64: btoa(bin), w: f.w, h: f.h };
   }
+
+  /** Rundlauf-Test: Projekt → Ordnerdateien → Projekt. Liefert die abweichenden Felder (leer = identisch). */
+  async folderRoundTrip(): Promise<{ files: string[]; diffs: string[] }> {
+    const files = await projectToFiles(this.project);
+    const { project } = await projectFromFiles(files);
+    const a = JSON.parse(JSON.stringify(this.project)), b = JSON.parse(JSON.stringify(project));
+    const diffs: string[] = [];
+    const cmp = (x: any, y: any, path: string) => {
+      for (const k of new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})])) {
+        if (k === 'rows') continue;
+        if (JSON.stringify(x?.[k]) !== JSON.stringify(y?.[k])) diffs.push(path + k);
+      }
+    };
+    cmp(a, b, '');
+    if (a.rows.length !== b.rows.length) diffs.push('rows.length');
+    a.rows.forEach((r: any, i: number) => cmp(r, b.rows[i], `rows[${i}].`));
+    return { files: Array.from(files.keys()), diffs };
+  }
+
+  /** Test: Rundlauf über die ZIP-Datei (Speichern ohne Ordnerzugriff). true = identisch. */
+  async zipRoundTrip(): Promise<boolean> {
+    const files = await projectToFiles(this.project);
+    const { project } = await projectFromFiles(await zipToFiles(await filesToZip(files, 'Test')));
+    return JSON.stringify(project) === JSON.stringify(this.project);
+  }
+
+  /** Test: Projekt in einen Ordner-Handle (z. B. OPFS) schreiben bzw. von dort laden. */
+  async folderTestWrite(dir: DirHandle): Promise<void> {
+    await writeDirectory(dir, await projectToFiles(this.project));
+  }
+
+  async folderTestRead(dir: DirHandle): Promise<void> {
+    await this.loadFiles(await readDirectory(dir), dir);
+  }
 }
+
+const DIRTY_KEY = 'cartolina.ungespeichert';
 
 // ---------- kleine UI-Bausteine ----------
 

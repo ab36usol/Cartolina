@@ -7,6 +7,8 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 - Motive, Texte, Schilder, Stempel und Karten per Drag & Drop in der Vorschau verschieben, skalieren und drehen. Beliebig viele Motive pro Seite: Zusätzliche werden automatisch an freie Stellen gesetzt.
 - **Stadtplan mit Route:** historische, gemeinfreie Stadtpläne von Genua (1766), Lucca (1720/1820) und La Spezia (um 1740/1893) in sechs Stilen. Route per Klick in die Karte setzen; nach „Route beenden“ erscheint eine schöne Linie (gestrichelt, durchgezogen oder als Fußspuren) mit nummerierten Stopps.
 - **Erfolge:** kleine Abzeichen-Grafiken in vier Stilen (Buchmalerei, Medaille, Wachssiegel, Majolika-Fliese), einzeln als transparentes PNG oder gesammelt auf einer eigenen Fotobuch-Seite.
+- **Mehrere Designs pro Tag:** benannte Varianten anlegen, duplizieren und wechseln. Jedes Design merkt sich Layout, Farben, Schrift, Motive und alle Verschiebungen.
+- **Projektordner:** 💾 Speichern (Strg+S) schreibt das Projekt als lesbare JSON-Dateien in einen Ordner, eine Datei pro Tag und Design, Fotos als Bilddateien. Beim Start öffnest du den Ordner wieder und alles erscheint genau wie gespeichert. Direktes Schreiben in Chrome und Edge, in anderen Browsern als ZIP mit gleicher Struktur.
 - Export als PNG mit 300 dpi oder alle Seiten als ZIP.
 
 ## Schnellstart

@@ -1,4 +1,4 @@
-import { buildPages, defaultRows, PROJECT_VERSION, type Project } from './model';
+import { buildPages, defaultRows, designsOf, PROJECT_VERSION, type Project } from './model';
 import { renderPage } from './render/page';
 import { lastContentIds } from './motifs/draw';
 
@@ -9,6 +9,14 @@ import { lastContentIds } from './motifs/draw';
  */
 export function migrateProject(p: Project): boolean {
   if (p.version >= PROJECT_VERSION) return false;
+  if (p.version < 2) migrateV1(p);
+  // Version 2 → 3: jede Zeile bekommt ihr erstes Design „Standard“ aus dem bisherigen Stand.
+  for (const r of p.rows) designsOf(r);
+  p.version = PROJECT_VERSION;
+  return true;
+}
+
+function migrateV1(p: Project): void {
   const canvas = document.createElement('canvas');
   canvas.width = 120;
   canvas.height = 90;
@@ -28,6 +36,4 @@ export function migrateProject(p: Project): boolean {
       r.motifs = keep;
     }
   }
-  p.version = PROJECT_VERSION;
-  return true;
 }

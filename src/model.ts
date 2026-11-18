@@ -110,6 +110,89 @@ export interface Row {
   motifEdits: Record<string, MotifEdit>;
   /** Layout „Stadtplan“: Karte, Stil, Ausschnitt und Route */
   cityMap?: CityMapSettings;
+  /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
+  designs?: RowDesign[];
+  activeDesignId?: string;
+}
+
+// ---------- Design-Varianten pro Tag ----------
+
+/** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
+export const DESIGN_KEYS = [
+  'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY',
+] as const;
+export type DesignKey = (typeof DESIGN_KEYS)[number];
+export type DesignData = Pick<Row, DesignKey>;
+
+export interface RowDesign {
+  id: string;
+  name: string;
+  /** ISO-Zeitpunkt der letzten Übernahme */
+  updated: string;
+  data: DesignData;
+}
+
+function clone<T>(v: T): T {
+  return v === undefined ? v : JSON.parse(JSON.stringify(v));
+}
+
+export function designDataOf(r: Row): DesignData {
+  const d: any = {};
+  for (const k of DESIGN_KEYS) if (r[k] !== undefined) d[k] = clone(r[k]);
+  return d;
+}
+
+/** Alle Designs einer Zeile (legt beim ersten Zugriff „Standard“ aus dem aktuellen Stand an). */
+export function designsOf(r: Row): RowDesign[] {
+  if (!r.designs?.length) {
+    const d: RowDesign = { id: newId(), name: 'Standard', updated: new Date().toISOString(), data: designDataOf(r) };
+    r.designs = [d];
+    r.activeDesignId = d.id;
+  }
+  if (!r.designs.some((d) => d.id === r.activeDesignId)) r.activeDesignId = r.designs[0].id;
+  return r.designs;
+}
+
+export function activeDesign(r: Row): RowDesign {
+  return designsOf(r).find((d) => d.id === r.activeDesignId)!;
+}
+
+/** Schreibt die Arbeitskopie (Felder der Zeile) in das aktive Design zurück. */
+export function syncActiveDesign(r: Row): void {
+  const d = activeDesign(r);
+  const data = designDataOf(r);
+  if (JSON.stringify(data) !== JSON.stringify(d.data)) {
+    d.data = data;
+    d.updated = new Date().toISOString();
+  }
+}
+
+export function syncAllDesigns(p: Project): void {
+  for (const r of p.rows) syncActiveDesign(r);
+}
+
+/** Übernimmt ein gespeichertes Design in die Arbeitskopie der Zeile. */
+export function applyDesign(r: Row, d: RowDesign): void {
+  const data = clone(d.data) as any;
+  for (const k of DESIGN_KEYS) {
+    if (k in data) (r as any)[k] = data[k];
+    else if (k === 'cityMap') delete r.cityMap;
+  }
+  r.activeDesignId = d.id;
+}
+
+/** Wird ein Foto noch von irgendeiner Zeile oder einem Design benutzt? */
+export function photoInUse(p: Project, id: string): boolean {
+  return p.rows.some((r) => r.photoId === id || (r.designs ?? []).some((d) => d.data.photoId === id));
+}
+
+/** Eindeutiger Designname innerhalb einer Zeile („Name“, „Name 2“, …). */
+export function uniqueDesignName(r: Row, name: string, exceptId?: string): string {
+  const base = name.trim() || 'Design';
+  const taken = new Set(designsOf(r).filter((d) => d.id !== exceptId).map((d) => d.name.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let i = 2; ; i++) if (!taken.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
 }
 
 export interface OverviewSettings {
@@ -153,11 +236,13 @@ export function defaultAchievementSettings(): AchievementSettings {
   };
 }
 
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 
 export interface Project {
-  /** 1 = alte Version (alle Tabellen-Motive in einer Liste), 2 = sichtbare Motive + Vorschläge */
+  /** 1 = alte Version (alle Tabellen-Motive in einer Liste), 2 = sichtbare Motive + Vorschläge, 3 = Design-Varianten pro Tag */
   version: number;
+  /** Projektname (Name des Projektordners) */
+  name: string;
   format: PageFormat;
   paperTexture: boolean;
   overview: OverviewSettings;
@@ -221,6 +306,7 @@ export function defaultRows(): Row[] {
 export function defaultProject(): Project {
   return {
     version: PROJECT_VERSION,
+    name: '',
     format: { ...DEFAULT_FORMAT },
     paperTexture: true,
     overview: {
@@ -276,6 +362,7 @@ const STORAGE_KEY = 'cartolina.projekt.v1';
 
 export function saveLocal(p: Project): boolean {
   try {
+    syncAllDesigns(p);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
     return true;
   } catch (e) {
@@ -308,19 +395,53 @@ export function normalizeProject(raw: any): Project {
       layout: r.layout ?? 'postkarte',
       palette: r.palette ?? 'meer',
     });
-    return {
+    const out = {
       ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {}, motifEdits: r.motifEdits ?? {},
       suggested: Array.isArray(r.suggested) ? r.suggested.map(String) : [],
+      designs: normalizeDesigns(r.designs),
     } as Row;
+    designsOf(out);
+    return out;
   });
   return {
     version: typeof raw.version === 'number' ? raw.version : 1,
+    name: typeof raw.name === 'string' ? raw.name : '',
     format: { ...d.format, ...(raw.format ?? {}) },
     paperTexture: raw.paperTexture ?? true,
     overview: { ...d.overview, ...(raw.overview ?? {}) },
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
+}
+
+export function normalizeDesigns(raw: any): RowDesign[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: RowDesign[] = [];
+  for (const d of raw) {
+    if (!d || typeof d !== 'object' || !d.data || typeof d.data !== 'object') continue;
+    out.push({
+      id: typeof d.id === 'string' && d.id ? d.id : newId(),
+      name: String(d.name ?? '').trim() || 'Design',
+      updated: typeof d.updated === 'string' ? d.updated : new Date().toISOString(),
+      data: normalizeDesignData(d.data),
+    });
+  }
+  return out.length ? out : undefined;
+}
+
+/** Füllt fehlende Designfelder mit Standardwerten auf. */
+export function normalizeDesignData(raw: any): DesignData {
+  const base = row({ day: 1, place: '', subtitle: '', motifs: [], layout: 'postkarte', palette: 'meer' });
+  const d: any = designDataOf(base);
+  for (const k of DESIGN_KEYS) if (raw[k] !== undefined && raw[k] !== null) d[k] = clone(raw[k]);
+  if (raw.photoId === null) d.photoId = null;
+  if (!Array.isArray(d.motifs)) d.motifs = [];
+  if (!Array.isArray(d.suggested)) d.suggested = [];
+  d.motifs = d.motifs.map(String);
+  d.suggested = d.suggested.map(String);
+  if (typeof d.colors !== 'object' || !d.colors) d.colors = {};
+  if (typeof d.motifEdits !== 'object' || !d.motifEdits) d.motifEdits = {};
+  return d;
 }
 
 function normalizeAchievements(raw: any, d: AchievementSettings): AchievementSettings {

@@ -18,6 +18,8 @@ async function boot() {
     return;
   }
   const ui = new App(app);
+  // Startdialog nur bei normaler Nutzung (nicht bei Test-/Screenshot-Links)
+  if (!hash.has('ansicht') && !hash.has('zeile')) ui.showStartDialog();
   if (hash.get('ansicht') === 'erfolge') ui.select({ kind: 'achievements' });
   // Direkt zu einer Zeile springen, z. B. #zeile=9 (für Tests/Screenshots)
   const zi = hash.get('zeile');

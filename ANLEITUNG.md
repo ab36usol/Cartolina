@@ -19,7 +19,41 @@ Mit Cartolina gestaltest du Kapitelseiten für dein CEWE-Fotobuch, zum Beispiel 
 - Diese Datei kannst du auch auf einen USB-Stick kopieren.
 - Nach Änderungen am Programmcode erzeugst du sie mit `npm run build` neu.
 
-> Hinweis: Variante A und B speichern ihren Stand getrennt, weil der Browser sie wie zwei verschiedene Webseiten behandelt. Zum Umziehen nutzt du **Reiseplan ▾ → Reiseplan speichern (JSON)** und in der anderen Variante **Reiseplan laden**.
+> Hinweis: Variante A und B haben getrennte Browser-Sicherungen, weil der Browser sie wie zwei verschiedene Webseiten behandelt. Mit einem **Projektordner** (siehe unten) arbeitest du in beiden Varianten am selben Stand.
+
+**Beim Start** fragt Cartolina, womit du weitermachen möchtest:
+
+- **Zuletzt geöffnet:** öffnet den zuletzt benutzten Projektordner. Der Browser fragt einmal, ob Cartolina darauf zugreifen darf.
+- **Projektordner öffnen …:** einen gespeicherten Cartolina-Ordner wählen.
+- **Weiter mit dem Stand im Browser:** die automatische Sicherung, z. B. nach versehentlichem Schließen.
+- **Neues Projekt:** beginnt mit der Beispiel-Reise.
+
+---
+
+## Projekt speichern und öffnen
+
+Ein Projekt ist ein **Ordner** mit lesbaren JSON-Dateien. Für jeden Tag gibt es einen Unterordner und darin **eine Datei pro Design**:
+
+```
+Unsere-Reise/
+  cartolina-projekt.json        Format, Übersicht, Erfolge, alle Tage mit Texten und aktivem Design
+  tage/
+    Tag02_La-Spezia/
+      Standard.json
+      Noir-Stempel.json
+    Tag03_Cinque-Terre/
+      Standard.json
+  fotos/
+    foto_….jpg
+```
+
+- **💾 Speichern** (oben rechts oder **Strg + S**): Beim ersten Mal gibst du einen Projektnamen ein und wählst einen Ordner. Ist der Ordner nicht leer, legt Cartolina darin einen Unterordner mit dem Projektnamen an. Danach speichert jeder Klick direkt in diesen Ordner.
+- Neben dem Knopf steht **„● ungespeichert“** oder **„✓ gespeichert“**. Bleiben Änderungen länger ungespeichert, erinnert dich ein Hinweis mit einem Speichern-Knopf. Beim Schließen des Tabs mit ungespeicherten Änderungen fragt der Browser nach.
+- **Projekt ▾ → Speichern unter …** speichert eine Kopie in einen anderen Ordner (**Strg + Umschalt + S**).
+- Beim Öffnen wird alles genau so angezeigt, wie es gespeichert wurde: Motive, Verschiebungen, Größen, Drehungen, Farben, Schriften, Karten, Routen und Fotos.
+- Kopierst du eine Design-Datei von Hand in einen Tagesordner, erscheint sie beim nächsten Öffnen als weiteres Design.
+- **Firefox und Safari** dürfen nicht direkt in Ordner schreiben. Dort lädt „Speichern“ eine **ZIP-Datei** mit genau dieser Ordnerstruktur herunter. Zum Öffnen wählst du den entpackten Ordner oder **Projekt ▾ → Projekt aus ZIP öffnen**. Direktes Speichern in den Ordner klappt in **Chrome und Edge**.
+- Zusätzlich sichert Cartolina jeden Schritt automatisch im Browser. Das ist nur eine Notfall-Kopie, maßgeblich ist der Projektordner.
 
 ---
 
@@ -32,7 +66,18 @@ Links siehst du die **Reiseplan-Tabelle**, rechts die **Live-Vorschau**.
 - **Koordinaten:** im Format `44.10, 9.82` (Breite, Länge). Einen Ort findest du zum Beispiel in einer Karten-App per Rechtsklick → Koordinaten kopieren. Leer lassen geht auch, dann fehlt der Ort nur auf der Karte.
 - **Platzhalter:** Unterkunft, Fluss, Klamm und Kiesstrand sind als „[ORT]“ markiert, das steht in der gelben Notiz. Trag dort Name und Koordinaten ein, dann erscheinen sie auch auf den Karten.
 - **Knöpfe über der Tabelle:** ＋ Zeile, Duplizieren, Löschen, ↑ ↓ (verschieben), Nach Tag sortieren.
-- Alles wird **automatisch im Browser gespeichert** (oben rechts „✓ gespeichert“).
+- Jeder Schritt wird automatisch im Browser gesichert. Dauerhaft gespeichert wird mit **💾 Speichern** im Projektordner (siehe oben).
+
+### Designs: mehrere Varianten pro Tag
+
+Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehrere benannte Gestaltungen an und wechselst über die Auswahlliste zwischen ihnen.
+
+- **＋ Neu:** neues Design mit gleichen Motiven, neuer Zufallsvariante und ohne Verschiebungen.
+- **⧉ Duplizieren:** exakte Kopie des aktuellen Designs, z. B. um eine Farbe auszuprobieren.
+- **✎** benennt das Design um, **✕** löscht es. Das letzte Design eines Tages bleibt immer erhalten.
+- Ein Design merkt sich Layout, Farbpalette und eigene Farben, Schrift-Set, Variante, Motive und Vorschläge, alle Verschiebungen, Größen, Drehungen und ausgeblendeten Elemente, Mini-Karte, Stadtplan mit Route sowie Foto und Bildausschnitt.
+- **Ort, Datum, Untertitel, Land, Koordinaten und Notiz** gehören zum Tag und gelten für alle seine Designs.
+- Hat ein Tag mehrere Designs, steht der Name des aktiven Designs in der Tabelle unter dem Layout. Exportiert wird immer das aktive Design.
 
 ### Unten im Detailbereich (für die ausgewählte Zeile)
 
@@ -137,7 +182,7 @@ In der **CEWE Fotowelt**-Software. Je nach Version heißen die Menüpunkte leich
 
 - Die App baut **keine Internetverbindung** auf. Eine Content-Security-Policy im Programm (`connect-src 'none'`) blockiert Netzwerkzugriffe zusätzlich.
 - Keine Online-Schriften, keine Karten-Dienste, keine KI-Dienste, keine Statistik.
-- **Eigene Fotos** werden nur im Browser verarbeitet und nie hochgeladen. Sie liegen im lokalen Speicher deines Browsers (IndexedDB). In die JSON-Datei kommen sie nur, wenn du „Reiseplan speichern“ wählst.
+- **Eigene Fotos** werden nur im Browser verarbeitet und nie hochgeladen. Sie liegen im lokalen Speicher deines Browsers (IndexedDB). Beim Speichern landen sie als Bilddateien im Ordner `fotos/` deines Projektordners.
 - Einmalig beim Einrichten wurden öffentliche, frei lizenzierte Daten ins Projekt gelegt (Lizenzen siehe `assets/LIZENZEN.md`):
   - **Schriften:** Google Fonts. Alle stehen unter der SIL Open Font License, nur Special Elite unter der Apache-Lizenz 2.0.
   - **Länderumrisse:** Natural Earth 1:50m, Public Domain.
@@ -152,4 +197,5 @@ In der **CEWE Fotowelt**-Software. Je nach Version heißen die Menüpunkte leich
 | Fenster schließt sich sofort / Fehler bei der Installation | Beim ersten Start Internet prüfen. Danach wird kein Internet mehr gebraucht. |
 | „Port 5173 is already in use“ | Cartolina läuft schon, also das andere schwarze Fenster schließen oder einfach den Browser-Tab nutzen. |
 | Vorschau bleibt leer | Seite neu laden (F5). |
-| Foto nach Neustart weg | Manche Browser löschen lokale Daten beim Schließen. Dann den Reiseplan als JSON speichern, Fotos sind dort enthalten. |
+| Foto nach Neustart weg | Manche Browser löschen lokale Daten beim Schließen. Projekt mit **💾 Speichern** in einen Ordner sichern und beim Start „Projektordner öffnen“ wählen. Fotos liegen dort im Ordner `fotos/`. |
+| „Zuletzt geöffnet“ fehlt im Startdialog | Der Browser kennt den Ordner nicht mehr (z. B. nach dem Löschen der Browserdaten) oder kann nicht direkt in Ordner schreiben. Dann **Projektordner öffnen …** wählen. |

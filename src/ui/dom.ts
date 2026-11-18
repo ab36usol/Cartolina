@@ -27,10 +27,20 @@ export function clear(el: HTMLElement): void {
 }
 
 let toastTimer = 0;
-export function toast(msg: string, ms = 2600): void {
+export function toast(msg: string, ms = 2600, action?: { label: string; run: () => void }): void {
   const t = document.getElementById('toast');
   if (!t) return;
   t.textContent = msg;
+  t.classList.toggle('has-action', !!action);
+  if (action) {
+    const b = document.createElement('button');
+    b.textContent = action.label;
+    b.onclick = () => {
+      t.classList.remove('show');
+      action.run();
+    };
+    t.append(b);
+  }
   t.classList.add('show');
   clearTimeout(toastTimer);
   if (ms > 0) toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
