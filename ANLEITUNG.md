@@ -136,6 +136,18 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 | **Kofferaufkleber** | Retro-Hotel-Etiketten auf Lederkoffer mit Messingecken, dazu ein Gepäckanhänger mit dem Untertitel. |
 | **Pinnwand (Krimi)** | Ermittler-Pinnwand aus Kork bzw. dunklem Filz: Fallkarte mit Stempel „UNGELÖST“, Beweisstücke, Verdächtige, Notizzettel und Zeitungsausschnitt, verbunden mit **roter Schnur**. Verschiebst du einen Zettel, **wandert die Schnur mit**. Im Beispielprojekt ist sie beim Krimidinner als zweites Design „Pinnwand“ angelegt. |
 
+**🧵 Rote Schnur selbst ziehen (Pinnwand):** Im Detailbereich unter **„Rote Schnur“** auf **✎ Schnur bearbeiten** klicken. Alle Schnurpunkte bekommen Anfasser: **blau** = an einem Zettel festgepinnt, **weiß** = frei auf der Wand.
+
+- **Klick auf die Wand** setzt einen freien Punkt und verlängert die aktive Schnur. **Klick auf oder neben eine Reißzwecke** pinnt die Schnur am Zettel fest.
+- **Umschalt+Klick** oder **＋ Neue Schnur** beginnt eine neue Schnur.
+- **Klick auf die Schnur** fügt dort einen Punkt ein. Du kannst ihn gleich weiterziehen.
+- **Punkt ziehen** verschiebt ihn. Lässt du ihn an einer Reißzwecke los, wird er dort festgepinnt.
+- **Klick auf einen Punkt** wählt seine Schnur. Liegt er an einem Ende, geht die Schnur dort weiter.
+- **Alt+Klick** oder **Entf** löscht einen Punkt, die **Rücktaste** den letzten Punkt, **Strg+Z** macht rückgängig, **Enter** beendet.
+- Die Linien dazwischen berechnet Cartolina bei jeder Änderung neu, mit leichtem Durchhang. Festgepinnte Punkte wandern mit, wenn du danach einen Zettel verschiebst oder drehst.
+- **↺ Automatisch** verwirft die eigenen Schnüre. **Alle entfernen** lässt die Wand ohne Schnur.
+- Die Schnüre gehören zum Design und werden im Projektordner gespeichert.
+
 Alle Layouts funktionieren mit jeder Farbpalette und jedem Schrift-Set, im Hoch- und Querformat und als Doppelseite. Jedes Element lässt sich verschieben, skalieren und drehen. Beispiele liegen in `Beispiele/Layout_….png`.
 
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.

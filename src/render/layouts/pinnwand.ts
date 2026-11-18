@@ -6,6 +6,7 @@ import { MOTIF_MAP } from '../../motifs/library';
 import type { FontSpec } from '../../fonts';
 import { isDark, mix, rgba } from '../../palettes';
 import { motifList } from './common';
+import type { StringPoint, StringThread } from '../../model';
 import { coverImage, paperStyle, pushpin, rotPoint, string, tape, withShadow } from './kit';
 
 const TYPE: FontSpec = { family: 'Special Elite', weight: 400 };
@@ -94,31 +95,80 @@ export function renderPinnwand(rc: RC): void {
   drawCaseCard(rc, card);
   for (const it of order) drawItem(rc, it);
 
-  // ---- Reißzwecken-Positionen (folgen manuellen Verschiebungen)
+  // ---- Reißzwecken-Positionen (folgen manuellen Verschiebungen; null = ausgeblendet)
   const pinOf = (it: Item) => {
     const p = rotPoint(it.x, it.y, 0, -it.h / 2 + it.h * 0.07, it.rot);
     return editedPoint(it.key, { x: it.x - it.w / 2, y: it.y - it.h / 2, w: it.w, h: it.h }, p.x, p.y);
   };
-  const cardPin = pinOf(card);
-  const pins = order.map(pinOf);
+  const pins: Record<string, { x: number; y: number } | null> = { [card.key]: pinOf(card) };
+  for (const it of order) pins[it.key] = pinOf(it);
 
-  // ---- Rote Schnur
+  // ---- Schnüre: eigene (bearbeitet) oder automatisch zwischen Fallkarte und Zetteln
+  const auto: StringThread[] = [];
+  order.forEach((it, i) => {
+    const a = (k: string): StringPoint => ({ anchor: k, u: 0.5, v: 0.5 });
+    if (it.kind === 'zeitung' || it.kind === 'notiz' ? r() < 0.5 : true) auto.push({ points: [a(card.key), a(it.key)] });
+    if (r() < 0.45 && order.length > 2) auto.push({ points: [a(it.key), a(order[(i + 1) % order.length].key)] });
+  });
+  if (!auto.some((t) => t.points[0].anchor === card.key) && order[0]) auto.push({ points: [{ anchor: card.key, u: 0.5, v: 0.5 }, { anchor: order[0].key, u: 0.5, v: 0.5 }] });
+  const sags = auto.map(() => rnd(r, 0.03, 0.08));
+  const own = info.rows[0]?.pinboard;
+  const threads = own ? own.threads : auto;
+  const { trim } = rc;
+  const resolve = (pt: StringPoint) => {
+    if (pt.anchor) return pt.anchor in pins ? pins[pt.anchor] : { x: trim.x + pt.u * trim.w, y: trim.y + pt.v * trim.h };
+    return { x: trim.x + pt.u * trim.w, y: trim.y + pt.v * trim.h };
+  };
   const lw = u * 0.32;
   const strCol = mix(RED_STRING, c.a1, 0.15);
-  const edges: [number, number][] = [];
-  order.forEach((it, i) => {
-    if (it.kind === 'zeitung' || it.kind === 'notiz' ? r() < 0.5 : true) edges.push([-1, i]);
-    if (r() < 0.45 && order.length > 2) edges.push([i, (i + 1) % order.length]);
+  const geo: PinboardGeometry = { rowId: info.rows[0]?.id ?? '', trim, pins, items: [card, ...order].map((it) => ({ key: it.key, label: it.label })), threads: [], auto: !own };
+  const tied = new Set<string>();
+  threads.forEach((t, ti) => {
+    const pts = t.points.map((pt, i) => ({ i, p: resolve(pt), anchor: pt.anchor }));
+    geo.threads.push(pts.map(({ i, p, anchor }) => ({ x: p?.x ?? NaN, y: p?.y ?? NaN, i, anchor, hidden: !p })));
+    const vis = pts.filter((q) => q.p) as { i: number; p: { x: number; y: number }; anchor?: string }[];
+    for (let k = 1; k < vis.length; k++) string(rc, vis[k - 1].p, vis[k].p, strCol, lw, own ? 0.05 : sags[ti]);
+    if (vis.length > 1) for (const q of vis) if (q.anchor) tied.add(q.anchor);
   });
-  if (!edges.some(([a]) => a === -1)) edges.push([-1, 0]);
-  for (const [a, b] of edges) {
-    const pa = a < 0 ? cardPin : pins[a], pb = pins[b];
-    if (pa && pb) string(rc, pa, pb, strCol, lw, rnd(r, 0.03, 0.08));
-  }
-  // ---- Reißzwecken obenauf
+  // ---- Reißzwecken obenauf: an jedem Zettel, dazu an jedem freien Schnurpunkt
   const pinCols = [c.a1, '#e2b33c', '#3f78b5', '#4f9a5a', c.a3];
-  pins.forEach((p, i) => { if (p) pushpin(rc, p.x, p.y, u * 1.25, edges.some(([a, b]) => a < 0 && b === i) ? RED_STRING : pick(r, pinCols)); });
-  if (cardPin) pushpin(rc, cardPin.x, cardPin.y, u * 1.4, RED_STRING);
+  for (const it of order) {
+    const p = pins[it.key];
+    const col = pick(r, pinCols);
+    if (p) pushpin(rc, p.x, p.y, u * 1.25, tied.has(it.key) ? RED_STRING : col);
+  }
+  const cp = pins[card.key];
+  if (cp) pushpin(rc, cp.x, cp.y, u * 1.4, RED_STRING);
+  for (const t of geo.threads) for (const q of t) if (!q.anchor && !q.hidden) pushpin(rc, q.x, q.y, u * 1.05, RED_STRING);
+  if (rc.preview) lastGeometry = geo;
+}
+
+/** Lage der Reißzwecken und Schnurpunkte der zuletzt gezeigten Pinnwand (für den Schnur-Editor). */
+export interface PinboardGeometry {
+  rowId: string;
+  trim: Box;
+  pins: Record<string, { x: number; y: number } | null>;
+  items: { key: string; label: string }[];
+  threads: { x: number; y: number; i: number; anchor?: string; hidden: boolean }[][];
+  /** true = automatisch erzeugte Schnüre (noch nicht bearbeitet) */
+  auto: boolean;
+}
+
+let lastGeometry: PinboardGeometry | null = null;
+
+export function pinboardGeometry(): PinboardGeometry | null {
+  return lastGeometry;
+}
+
+/** Die Schnüre so, wie sie gerade zu sehen sind, als bearbeitbare Daten (Startpunkt für den Editor). */
+export function threadsFromGeometry(g: PinboardGeometry): StringThread[] {
+  return g.threads.map((t) => ({
+    points: t.map((q) => ({
+      ...(q.anchor ? { anchor: q.anchor } : {}),
+      u: q.hidden ? 0.5 : (q.x - g.trim.x) / g.trim.w,
+      v: q.hidden ? 0.5 : (q.y - g.trim.y) / g.trim.h,
+    })),
+  }));
 }
 
 /** Korkwand bzw. dunkler Filz mit Holzrahmen. */

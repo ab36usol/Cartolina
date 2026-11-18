@@ -81,6 +81,23 @@ export function defaultCityMap(place: string): CityMapSettings {
   };
 }
 
+/** Punkt einer roten Schnur (Pinnwand): an der Reißzwecke eines Zettels (anchor) oder frei (u, v = Anteil der Seite). */
+export interface StringPoint {
+  /** Kennung des Zettels, z. B. 'beweis1' oder 'fallkarte' */
+  anchor?: string;
+  u: number;
+  v: number;
+}
+
+export interface StringThread {
+  points: StringPoint[];
+}
+
+/** Eigene Schnüre der Pinnwand. Fehlt sie, verbindet das Layout die Zettel automatisch. */
+export interface PinboardSettings {
+  threads: StringThread[];
+}
+
 /** Karteneinstellungen einer Zeile (werden beim ersten Zugriff angelegt). */
 export function cityMapOf(r: Row): CityMapSettings {
   if (!r.cityMap) r.cityMap = defaultCityMap(r.place);
@@ -122,6 +139,8 @@ export interface Row {
   cityMap?: CityMapSettings;
   /** Eigenes Seitenformat dieses Tages (fehlt = Projektformat) */
   format?: PageFormat;
+  /** Layout „Pinnwand“: selbst gezogene rote Schnüre */
+  pinboard?: PinboardSettings;
   /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
   designs?: RowDesign[];
   activeDesignId?: string;
@@ -132,10 +151,10 @@ export interface Row {
 /** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
 export const DESIGN_KEYS = [
   'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
-  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard',
 ] as const;
 /** Designfelder, die fehlen dürfen (fehlt = Standard) */
-const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format'];
+const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard'];
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 export type DesignData = Pick<Row, DesignKey>;
 
@@ -439,6 +458,9 @@ export function normalizeProject(raw: any): Project {
     } as Row;
     if (out.format) out.format = normalizeFormat(out.format);
     else delete out.format;
+    const pb = normalizePinboard(out.pinboard);
+    if (pb) out.pinboard = pb;
+    else delete out.pinboard;
     designsOf(out);
     return out;
   });
@@ -481,7 +503,21 @@ export function normalizeDesignData(raw: any): DesignData {
   if (typeof d.colors !== 'object' || !d.colors) d.colors = {};
   if (typeof d.motifEdits !== 'object' || !d.motifEdits) d.motifEdits = {};
   if (d.format) d.format = normalizeFormat(d.format);
+  if (d.pinboard) d.pinboard = normalizePinboard(d.pinboard);
+  if (!d.pinboard) delete d.pinboard;
   return d;
+}
+
+export function normalizePinboard(raw: any): PinboardSettings | undefined {
+  if (!raw || !Array.isArray(raw.threads)) return undefined;
+  const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? Math.max(-0.1, Math.min(1.1, v)) : 0.5);
+  return {
+    threads: raw.threads
+      .filter((t: any) => t && Array.isArray(t.points))
+      .map((t: any) => ({
+        points: t.points.map((p: any) => ({ ...(typeof p?.anchor === 'string' && p.anchor ? { anchor: p.anchor } : {}), u: num(p?.u), v: num(p?.v) })),
+      })),
+  };
 }
 
 function normalizeAchievements(raw: any, d: AchievementSettings): AchievementSettings {

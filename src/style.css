@@ -215,3 +215,7 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 .route-pt button { padding: 2px 7px; }
 .route-num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #b0281f; color: #fff; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .route-pt.way .route-num { background: none; color: var(--muted); }
+
+/* ---------- Pinnwand: Schnur-Liste ---------- */
+.route-pt.active { background: var(--accent-soft); border-radius: 6px; }
+.string-desc { min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
