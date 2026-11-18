@@ -164,17 +164,19 @@ So zeichnest du eure Route:
 
 Wähle den Linienstil (Gestrichelt, Linie, Fußspuren). Gibst du den Stopps unter „Route“ Namen, erscheinen sie als Legende in der Kartusche. **⤢ Auf Route zoomen** passt den Ausschnitt an die Route an. Die Kartusche mit Titel lässt sich wie alle Elemente verschieben.
 
-**🏆 Erfolge:** Der Knopf über der Vorschau öffnet die Erfolge, kleine Abzeichen für besondere Momente (z. B. „Wildschwein überlebt“). Wähle oben einen von vier Stilen: Buchmalerei, Medaille, Wachssiegel oder Majolika-Fliese. Pro Erfolg stellst du Titel, Kurztext (für Schriftband und Siegel), Initiale, Grundfarbe, Motiv und „geschafft“ ein. Nicht geschaffte Erfolge erscheinen grau mit Schloss. Ein Klick auf ein Abzeichen speichert es als PNG (1200 × 1200 px, transparent), **⬇ Alle Abzeichen als ZIP** speichert alle. Zusätzlich gibt es eine Erfolge-Seite fürs Fotobuch, die beim Export „Alle als ZIP“ mitkommt (abschaltbar).
+**🏆 Erfolge:** Der Knopf über der Vorschau öffnet die Erfolge, kleine Abzeichen für besondere Momente (z. B. „Wildschwein überlebt“). Wähle oben einen von vier Stilen: Buchmalerei, Medaille, Wachssiegel oder Majolika-Fliese. Pro Erfolg stellst du Titel, Kurztext (für Schriftband und Siegel), Initiale, Grundfarbe, Motiv und „geschafft“ ein. Die **Initiale** (großer Goldbuchstabe der Buchmalerei) ist standardmäßig leer, dann steht nur das Motiv im Bild. Die Abzeichen sind bewusst schlicht gehalten, damit sie auch klein im Fotobuch klar erkennbar bleiben. Nicht geschaffte Erfolge erscheinen grau mit Schloss. Ein Klick auf ein Abzeichen speichert es als PNG (1200 × 1200 px, transparent), **⬇ Alle Abzeichen als ZIP** speichert alle. Zusätzlich gibt es eine Erfolge-Seite fürs Fotobuch, die beim Export „Alle als ZIP“ mitkommt (abschaltbar).
 
 ---
 
 ## 3. Seitenformat
 
-Oben links stellst du das **Projektformat** ein: ein CEWE-Format (z. B. „Groß Panorama 28 × 21 cm“) oder eigene Maße in cm. Es gilt für alle Seiten, die kein eigenes Format haben.
+Oben links unter **„Format dieser Seite“** stellst du das Format der **gerade angezeigten Seite** ein: ein CEWE-Format (z. B. „Groß Panorama 28 × 21 cm“) oder eigene Maße in cm, dazu Doppelseite, Beschnitt und Rand. **Die Änderung gilt nur für diese Seite**, alle anderen bleiben, wie sie sind.
 
-**Eigenes Format für eine Seite:** Im Detailbereich jedes Tages (und der Übersicht bzw. Erfolge-Seite) gibt es den Bereich **„Format dieser Seite“**. Nimm dort den Haken bei **„Projektformat verwenden“** heraus. Dann stellst du für genau diese Seite Vorlage, Breite × Höhe, Doppelseite, Beschnitt und Rand ein. Alle anderen Seiten bleiben unverändert. Haken wieder setzen, und die Seite folgt wieder dem Projektformat.
-
-- Oben in der Kopfzeile erscheint dann „Diese Seite: 21 × 28 cm“ und die Infozeile unter der Vorschau zeigt „Eigenes Seitenformat“.
+- Daneben steht **„Standard“** (die Seite nutzt das Standardformat des Projekts) oder **„eigenes Format“**.
+- **↺ Standard** setzt die Seite wieder auf das Standardformat zurück.
+- **Für alle Seiten** macht das angezeigte Format zum Standard für alle Seiten. Eigene Formate anderer Seiten werden dabei entfernt (die App fragt vorher).
+- Dasselbe findest du im Detailbereich unter **„Format dieser Seite“** (Haken „Projektformat verwenden“).
+- Die Infozeile unter der Vorschau zeigt bei abweichenden Seiten „Eigenes Seitenformat“.
 - Das Seitenformat gehört zum **Design**: Ein Tag kann z. B. ein Design „Doppelseite“ und eines „Hochformat“ haben. Es wird mit dem Design im Projektordner gespeichert.
 - Bei zwei Tagen auf einer gemeinsamen Seite gilt das Format der ersten Zeile.
 - Beim Export bekommt jede Seite ihre eigene Pixelgröße (300 dpi).

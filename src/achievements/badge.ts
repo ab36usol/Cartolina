@@ -56,8 +56,9 @@ const GOLD = { hi: '#FFF1BF', light: '#F3D27A', mid: '#D3A23C', dark: '#8A5A14',
 
 const CAPS: FontSpec = { family: 'Josefin Sans', weight: 700, tracking: 0.14 };
 
+/** Initiale der Buchmalerei – leer = keine (kein automatischer Anfangsbuchstabe mehr). */
 export function badgeLetter(a: Achievement): string {
-  return (a.letter || a.title.trim().charAt(0) || '?').charAt(0).toLocaleUpperCase('de-DE');
+  return (a.letter ?? '').trim().charAt(0).toLocaleUpperCase('de-DE');
 }
 
 export function badgeText(a: Achievement): string {
@@ -236,104 +237,32 @@ function buchmalerei(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, 
   bevel([[x0 + o1, y0 + o1], [x0 + o2, y0 + o2], [x0 + o2, y0 + e - o2], [x0 + o1, y0 + e - o1]], 'rgba(255,250,220,0.18)');
   bevel([[x0 + o1, y0 + e - o1], [x0 + o2, y0 + e - o2], [x0 + e - o2, y0 + e - o2], [x0 + e - o1, y0 + e - o1]], 'rgba(60,30,0,0.35)');
   bevel([[x0 + e - o1, y0 + o1], [x0 + e - o1, y0 + e - o1], [x0 + e - o2, y0 + e - o2], [x0 + e - o2, y0 + o2]], 'rgba(60,30,0,0.22)');
-  // Punzierte Perlen in der Goldleiste
-  ctx.fillStyle = 'rgba(90,55,5,0.45)';
-  const mid = (b1 + b2) / 2, n = 14;
-  for (let i = 0; i <= n; i++) {
-    const t = b2 + ((s - 2 * b2) * i) / n;
-    for (const [px, py] of [[x0 + t, y0 + mid], [x0 + t, y0 + s - mid], [x0 + mid, y0 + t], [x0 + s - mid, y0 + t]]) {
-      ctx.beginPath();
-      ctx.arc(px, py, s * 0.0085, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Dunkle Zierleiste mit Würfelmuster
+  // Schlichte dunkle Zierleiste
   const b3 = s * 0.115;
   ctx.fillStyle = dark;
   ctx.fillRect(x0 + b2, y0 + b2, s - 2 * b2, s - 2 * b2);
-  const cell = (b3 - b2) / 2;
-  ctx.fillStyle = rgba(light, 0.55);
-  for (let i = 0; i * cell < s - 2 * b2; i++) {
-    const t = b2 + i * cell;
-    for (let j = 0; j < 2; j++) {
-      if ((i + j) % 2) continue;
-      ctx.fillRect(x0 + t, y0 + b2 + j * cell, cell, cell);
-      ctx.fillRect(x0 + t, y0 + s - b2 - (j + 1) * cell, cell, cell);
-      ctx.fillRect(x0 + b2 + j * cell, y0 + t, cell, cell);
-      ctx.fillRect(x0 + s - b2 - (j + 1) * cell, y0 + t, cell, cell);
-    }
-  }
   ctx.strokeStyle = GOLD.mid;
   ctx.lineWidth = s * 0.006;
   ctx.strokeRect(x0 + b3, y0 + b3, s - 2 * b3, s - 2 * b3);
 
-  // Gemusterter Grund (Rautenmuster mit Vierpass)
+  // Ruhiger Grund: weicher Verlauf, damit das Motiv auch klein klar erkennbar bleibt
   const fx = x0 + b3, fy = y0 + b3, fw = s - 2 * b3;
   ctx.save();
   ctx.beginPath();
   ctx.rect(fx, fy, fw, fw);
   ctx.clip();
-  ctx.fillStyle = base;
+  const fg = ctx.createRadialGradient(cx, cy - fw * 0.1, fw * 0.05, cx, cy, fw * 0.75);
+  fg.addColorStop(0, light);
+  fg.addColorStop(0.55, base);
+  fg.addColorStop(1, dark);
+  ctx.fillStyle = fg;
   ctx.fillRect(fx, fy, fw, fw);
-  const step = fw / 5;
-  ctx.strokeStyle = rgba(light, 0.55);
-  ctx.lineWidth = s * 0.006;
-  ctx.beginPath();
-  for (let i = -6; i <= 6; i++) {
-    ctx.moveTo(fx + i * step, fy);
-    ctx.lineTo(fx + i * step + fw, fy + fw);
-    ctx.moveTo(fx + i * step, fy + fw);
-    ctx.lineTo(fx + i * step + fw, fy);
-  }
-  ctx.stroke();
-  for (let i = 0; i <= 5; i++) {
-    for (let j = 0; j <= 5; j++) {
-      // Vierpass an den Kreuzungen
-      const px = fx + i * step, py = fy + j * step;
-      ctx.fillStyle = rgba(GOLD.light, 0.5);
-      for (let q = 0; q < 4; q++) {
-        const ang = (q * Math.PI) / 2;
-        ctx.beginPath();
-        ctx.arc(px + Math.cos(ang) * step * 0.07, py + Math.sin(ang) * step * 0.07, step * 0.06, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Punkt in der Raute
-      ctx.fillStyle = rgba(light, 0.6);
-      ctx.beginPath();
-      ctx.arc(px + step / 2, py + step / 2, step * 0.045, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  const vg = ctx.createRadialGradient(cx, cy, fw * 0.2, cx, cy, fw * 0.75);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, rgba(dark, 0.75));
-  ctx.fillStyle = vg;
-  ctx.fillRect(fx, fy, fw, fw);
-
-  // Ranken in den Ecken
-  ctx.strokeStyle = rgba(GOLD.light, 0.85);
-  ctx.fillStyle = rgba(GOLD.light, 0.85);
-  ctx.lineWidth = s * 0.01;
-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    const ox = sx > 0 ? fx : fx + fw, oy = sy > 0 ? fy : fy + fw;
-    ctx.beginPath();
-    ctx.moveTo(ox + sx * fw * 0.03, oy + sy * fw * 0.03);
-    ctx.bezierCurveTo(ox + sx * fw * 0.2, oy + sy * fw * 0.02, ox + sx * fw * 0.24, oy + sy * fw * 0.16, ox + sx * fw * 0.14, oy + sy * fw * 0.17);
-    ctx.bezierCurveTo(ox + sx * fw * 0.08, oy + sy * fw * 0.18, ox + sx * fw * 0.08, oy + sy * fw * 0.1, ox + sx * fw * 0.13, oy + sy * fw * 0.11);
-    ctx.stroke();
-    for (const t of [0.4, 0.7]) {
-      const lx = ox + sx * fw * (0.05 + t * 0.14), ly = oy + sy * fw * (0.02 + t * 0.05);
-      ctx.beginPath();
-      ctx.ellipse(lx, ly + sy * fw * 0.035, fw * 0.03, fw * 0.012, sx * sy * 0.9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
   ctx.restore();
 
   // Goldene Initiale
   const letter = badgeLetter(a);
   const lsize = fw * 0.92;
+  if (letter) {
   const lc = layer(ctx, fx, fy, fw, fw, (g) => {
     g.font = `900 ${lsize}px "Playfair Display"`;
     g.textAlign = 'center';
@@ -367,13 +296,14 @@ function buchmalerei(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, 
   ctx.shadowOffsetY = fw * 0.018 * k;
   ctx.drawImage(lc, fx, fy, fw, fw);
   ctx.restore();
+  }
 
-  // Figur vor der Initiale
+  // Figur (vor der Initiale bzw. mittig, wenn keine Initiale gesetzt ist)
   ctx.save();
   ctx.beginPath();
   ctx.rect(fx, fy, fw, fw);
   ctx.clip();
-  figure(ctx, a.motif, cx + fw * 0.04, cy + fw * 0.05, fw * 0.84, { colors: figureColors('buchmalerei'), weight: 0.95 },
+  figure(ctx, a.motif, letter ? cx + fw * 0.04 : cx, letter ? cy + fw * 0.05 : cy, letter ? fw * 0.84 : fw * 0.9, { colors: figureColors('buchmalerei'), weight: 0.95 },
     { color: 'rgba(0,0,0,0.6)', blur: fw * 0.025, dx: fw * 0.01, dy: fw * 0.016 });
   ctx.restore();
 }
@@ -404,35 +334,12 @@ function medaille(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy:
   ctx.restore();
 
   if (glow) {
-    // Strahlenkranz
-    ctx.save();
-    const rays = 24;
-    for (let i = 0; i < rays; i++) {
-      const a0 = (i / rays) * Math.PI * 2, a1 = a0 + Math.PI / rays;
-      const gr = ctx.createRadialGradient(cx, my, r, cx, my, r * 1.5);
-      gr.addColorStop(0, 'rgba(255,214,110,0.9)');
-      gr.addColorStop(1, 'rgba(255,214,110,0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.moveTo(cx, my);
-      ctx.arc(cx, my, r * (i % 2 ? 1.32 : 1.5), a0, a1);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
     halo(ctx, s * 0.7, () => { ctx.beginPath(); ctx.arc(cx, my, r, 0, Math.PI * 2); });
   }
 
-  // Geriffelter Goldrand
-  const teeth = 60;
+  // Glatter Goldrand
   ctx.beginPath();
-  for (let i = 0; i <= teeth * 2; i++) {
-    const ang = (i / (teeth * 2)) * Math.PI * 2;
-    const rr2 = i % 2 ? r : r * 0.965;
-    const px = cx + Math.cos(ang) * rr2, py = my + Math.sin(ang) * rr2;
-    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-  }
-  ctx.closePath();
+  ctx.arc(cx, my, r, 0, Math.PI * 2);
   ctx.fillStyle = goldLinear(ctx, cx - r, my - r, cx + r, my + r);
   ctx.fill();
   ctx.strokeStyle = GOLD.deep;
@@ -456,14 +363,6 @@ function medaille(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy:
   ctx.strokeStyle = GOLD.dark;
   ctx.lineWidth = s * 0.01;
   ctx.stroke();
-  // Punktkranz
-  ctx.fillStyle = rgba(GOLD.light, 0.75);
-  for (let i = 0; i < 36; i++) {
-    const ang = (i / 36) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(ang) * er * 0.92, my + Math.sin(ang) * er * 0.92, s * 0.006, 0, Math.PI * 2);
-    ctx.fill();
-  }
   // Figur
   ctx.save();
   ctx.beginPath();
@@ -556,7 +455,7 @@ function siegel(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy: n
   ctx.fill();
   ctx.restore();
   // Gepresste Mulde
-  const ir = r * 0.76;
+  const ir = r * 0.66;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, ir, 0, Math.PI * 2);
@@ -582,10 +481,9 @@ function siegel(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy: n
     arcText(ctx, text, cx, cy, ring + (bottom ? -fsz * 0.45 : -fsz * 0.38), center, CAPS, fsz, { color: mix(wax, '#000000', 0.55), bottom, maxAngle: maxA, tracking: 0.12 });
   };
   embossText(badgeText(a).toLocaleUpperCase('de-DE'), -Math.PI / 2, false, Math.PI * 1.15);
-  embossText('✦ ERFOLG ✦', Math.PI / 2, true, Math.PI * 0.5);
   // Geprägtes Motiv: heller Grat + dunkle Vertiefung
   const st: MotifStyle = { colors: figureColors('siegel'), mono: mix(wax, '#000000', 0.55), weight: 1.1 };
-  const size = ir * 1.5;
+  const size = ir * 1.6;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, ir * 0.97, 0, Math.PI * 2);
@@ -627,28 +525,7 @@ function majolika(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy:
   ctx.lineWidth = s * 0.008;
   roundRect(ctx, x0 + s * 0.085, y0 + s * 0.085, s * 0.83, s * 0.83, rad * 0.4);
   ctx.stroke();
-  // Eckblüten (Viertelrosetten)
-  for (const [ox, oy] of [[x0, y0], [x0 + s, y0], [x0, y0 + s], [x0 + s, y0 + s]]) {
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * Math.PI * 2;
-      ctx.save();
-      ctx.translate(ox, oy);
-      ctx.rotate(ang);
-      ctx.fillStyle = i % 2 ? yellow : accent;
-      ctx.beginPath();
-      ctx.ellipse(s * 0.1, 0, s * 0.075, s * 0.03, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = cobalt;
-      ctx.lineWidth = s * 0.006;
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = cobalt;
-    ctx.beginPath();
-    ctx.arc(ox, oy, s * 0.045, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Mittelfeld: gelber Ring mit Blattkranz
+  // Mittelfeld: gelber Ring
   const r = s * 0.34;
   ctx.fillStyle = '#FBF5E4';
   ctx.beginPath();
@@ -664,17 +541,6 @@ function majolika(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy:
   ctx.moveTo(cx + r - s * 0.019, cy);
   ctx.arc(cx, cy, r - s * 0.019, 0, Math.PI * 2);
   ctx.stroke();
-  for (let i = 0; i < 16; i++) {
-    const ang = (i / 16) * Math.PI * 2 + Math.PI / 16;
-    ctx.save();
-    ctx.translate(cx + Math.cos(ang) * (r + s * 0.06), cy + Math.sin(ang) * (r + s * 0.06));
-    ctx.rotate(ang + Math.PI / 2);
-    ctx.fillStyle = i % 2 ? cobalt : accent;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, s * 0.012, s * 0.024, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
   // Figur (leicht versetzt gemalt)
   ctx.beginPath();
   ctx.arc(cx, cy, r - s * 0.02, 0, Math.PI * 2);
