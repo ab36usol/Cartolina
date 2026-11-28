@@ -98,7 +98,9 @@ export function renderPinnwand(rc: RC): void {
 
   // ---- Reißzwecken-Positionen (folgen manuellen Verschiebungen; null = ausgeblendet)
   const pinOf = (it: Item) => {
-    const p = rotPoint(it.x, it.y, 0, -it.h / 2 + it.h * 0.07, it.rot);
+    // Beutel und Zeitung haben oben eine Kopfzeile – dort sitzt die Reißzwecke an der Oberkante, damit sie nichts verdeckt
+    const top = it.kind === 'beutel' || it.kind === 'zeitung' ? 0 : it.h * 0.07;
+    const p = rotPoint(it.x, it.y, 0, -it.h / 2 + top, it.rot);
     return editedPoint(it.key, { x: it.x - it.w / 2, y: it.y - it.h / 2, w: it.w, h: it.h }, p.x, p.y);
   };
   const pins: Record<string, { x: number; y: number } | null> = { [card.key]: pinOf(card) };
@@ -274,7 +276,7 @@ function drawItem(rc: RC, it: Item): void {
       withShadow(rc, u * 1.2, u * 0.4, u * 0.8, 0.3, () => { ctx.fillStyle = 'rgba(235,240,245,0.55)'; ctx.fillRect(x, y, w, h); });
       ctx.fillStyle = '#c0392b';
       ctx.fillRect(x, y, w, h * 0.17);
-      drawText(ctx, 'BEWEISMITTEL', 0, y + h * 0.11, { family: 'Josefin Sans', weight: 700 }, h * 0.065, { align: 'center', color: '#ffffff', tracking: 0.15, maxW: w * 0.9 });
+      drawText(ctx, 'BEWEISMITTEL', 0, y + h * 0.125, { family: 'Josefin Sans', weight: 700 }, h * 0.065, { align: 'center', color: '#ffffff', tracking: 0.15, maxW: w * 0.9 });
       ctx.strokeStyle = 'rgba(255,255,255,0.7)';
       ctx.lineWidth = u * 0.2;
       ctx.strokeRect(x + w * 0.04, y + h * 0.2, w * 0.92, h * 0.76);
