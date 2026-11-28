@@ -1,0 +1,76 @@
+# Automatische Prüfung bei Push und Pull Request: Typprüfung, Unit-Tests, visuelle Tests, E2E-Test, Build.
+#
+# Referenzbilder für Linux erzeugen (einmalig bzw. nach bewusster Änderung am Aussehen):
+#   GitHub → Actions → „CI“ → „Run workflow“ → Haken bei „Referenzbilder für Linux neu erzeugen“.
+#   Das Ergebnis liegt danach als Artefakt „referenzbilder-linux“ beim Lauf (Anleitung in README.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      referenzbilder:
+        description: 'Referenzbilder für Linux neu erzeugen (statt zu vergleichen)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typprüfung
+        run: npx tsc --noEmit
+
+      - name: Unit-Tests
+        run: npm test
+
+      - name: Chromium für Playwright installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Visuelle Tests und E2E-Test
+        if: ${{ !inputs.referenzbilder }}
+        run: npx playwright test
+
+      - name: Referenzbilder für Linux erzeugen
+        if: ${{ inputs.referenzbilder }}
+        run: npx playwright test --update-snapshots
+
+      - name: Referenzbilder hochladen
+        if: ${{ inputs.referenzbilder }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: referenzbilder-linux
+          path: tests/visual/__screenshots__/linux/
+          if-no-files-found: error
+
+      - name: Unterschiede hochladen (bei Fehlern)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-unterschiede
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build (Offline-Einzeldatei)
+        run: npm run build
+
+      - name: Build-Ergebnis prüfen
+        run: test -s dist/Cartolina.html
