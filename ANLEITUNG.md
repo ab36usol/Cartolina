@@ -50,6 +50,9 @@ Unsere-Reise/
 - **💾 Speichern** (oben rechts oder **Strg + S**): Beim ersten Mal gibst du einen Projektnamen ein und wählst einen Ordner. Ist der Ordner nicht leer, legt Cartolina darin einen Unterordner mit dem Projektnamen an. Danach speichert jeder Klick direkt in diesen Ordner.
 - Neben dem Knopf steht **„● ungespeichert“** oder **„✓ gespeichert“**. Bleiben Änderungen länger ungespeichert, erinnert dich ein Hinweis mit einem Speichern-Knopf. Beim Schließen des Tabs mit ungespeicherten Änderungen fragt der Browser nach.
 - **Projekt ▾ → Speichern unter …** speichert eine Kopie in einen anderen Ordner (**Strg + Umschalt + S**).
+- **Projekt ▾ → Automatisch speichern:** Ist ein Projektordner verbunden, speichert Cartolina eine Minute nach der letzten Änderung von selbst (Chrome und Edge). Die Einstellung gilt für diesen Browser.
+- Wurde der Projektordner inzwischen an anderer Stelle gespeichert – etwa in einem zweiten Browser-Tab –, fragt Cartolina, bevor es ihn überschreibt.
+- **Neues Projekt:** im Startdialog oder unter **Projekt ▾** – mit der Beispiel-Reise oder als **leeres Projekt** mit einem leeren Tag.
 - Beim Öffnen wird alles genau so angezeigt, wie es gespeichert wurde: Motive, Verschiebungen, Größen, Drehungen, Farben, Schriften, Karten, Routen und Fotos.
 - Kopierst du eine Design-Datei von Hand in einen Tagesordner, erscheint sie beim nächsten Öffnen als weiteres Design.
 - **Firefox und Safari** dürfen nicht direkt in Ordner schreiben. Dort lädt „Speichern“ eine **ZIP-Datei** mit genau dieser Ordnerstruktur herunter. Zum Öffnen wählst du den entpackten Ordner oder **Projekt ▾ → Projekt aus ZIP öffnen**. Direktes Speichern in den Ordner klappt in **Chrome und Edge**.

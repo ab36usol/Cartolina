@@ -412,6 +412,22 @@ export function defaultProject(): Project {
   };
 }
 
+/** Leere Zeile für einen neuen Tag (Standardwerte, noch ohne Ort und Motive). */
+export function emptyRow(day: number): Row {
+  return row({ day, place: '', subtitle: '', motifs: [], layout: 'postkarte', palette: 'meer' });
+}
+
+/** Neues Projekt ohne Beispielreise: ein leerer Tag, Übersicht ohne Untertitel, keine Erfolge. */
+export function emptyProject(): Project {
+  const p = defaultProject();
+  p.overview.title = 'Meine Reise';
+  p.overview.subtitle = '';
+  p.achievements.subtitle = '';
+  p.achievements.items = [];
+  p.rows = [emptyRow(1)];
+  return p;
+}
+
 /** Beispiel für Design-Varianten: Krimidinner als Noir-Akte und als Ermittler-Pinnwand. */
 function withExampleDesigns(rows: Row[]): Row[] {
   const krimi = rows.find((r) => r.layout === 'krimi');

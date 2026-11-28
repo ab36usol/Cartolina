@@ -3,8 +3,19 @@
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
 import type { App } from './app';
-import { defaultProject, loadLocal, saveLocal, slug, designsOf } from '../model';
+import { defaultProject, emptyProject, loadLocal, saveLocal, slug, designsOf } from '../model';
 import { versionLabel } from '../version';
+
+/** Einstellung „Automatisch speichern“ (gilt für diesen Browser) */
+const AUTOSAVE_KEY = 'cartolina.automatisch-speichern';
+
+export function readAutosave(): boolean {
+  try {
+    return localStorage.getItem(AUTOSAVE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 import { downloadBlob } from '../export/binary';
 import { blobToImage, loadPhotoBlob, savePhoto } from '../photos';
 import { h, toast } from './dom';
@@ -15,15 +26,19 @@ import { append } from './widgets';
 
 export const projectFolderMethods = {
 
-  resetProject(this: App): void {
+  /** Neues Projekt (Projektmenü); empty = ohne Beispielreise. */
+  resetProject(this: App, empty = false): void {
+    const what = empty ? 'Neues leeres Projekt beginnen?' : 'Neues Projekt mit der Beispiel-Reise beginnen?';
     if (!confirm(this.dirty
-      ? 'Neues Projekt mit der Beispiel-Reise beginnen? Nicht gespeicherte Änderungen gehen verloren.'
-      : 'Neues Projekt mit der Beispiel-Reise beginnen? Der bisherige Projektordner bleibt unverändert.')) return;
-    this.startNew();
+      ? `${what} Nicht gespeicherte Änderungen gehen verloren.`
+      : `${what} Der bisherige Projektordner bleibt unverändert.`)) return;
+    this.startNew(empty);
   },
 
-  startNew(this: App): void {
-    this.project = defaultProject();
+  /** Neues Projekt: Beispielreise oder (empty) ein leerer Tag. */
+  startNew(this: App, empty = false): void {
+    this.project = empty ? emptyProject() : defaultProject();
+    this.folderStamp = null;
     this.folder = null;
     this.savedAt = null;
     this.undo = [];
@@ -57,7 +72,7 @@ export const projectFolderMethods = {
   // ------------------------------------------------------------------ Projektordner
 
   /** Speichert in den verbundenen Projektordner (bzw. fragt nach einem). as = immer neu wählen. */
-  async saveProject(this: App, as = false): Promise<void> {
+  async saveProject(this: App, as = false, auto = false): Promise<void> {
     if (this.saving) return;
     const p = this.project;
     if (!p.name || as) {
@@ -89,7 +104,7 @@ Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
         this.folder = dir;
         this.folderStamp = await filesSavedStamp(files);
         await rememberFolder({ handle: dir, name: p.name, saved: new Date().toISOString() });
-        toast(`Gespeichert im Ordner „${dir.name}“ (${p.rows.length} Tage, ${this.countDesigns()} Designs).`, 3500);
+        toast(auto ? `Automatisch gespeichert im Ordner „${dir.name}“.` : `Gespeichert im Ordner „${dir.name}“ (${p.rows.length} Tage, ${this.countDesigns()} Designs).`, auto ? 2000 : 3500);
       } else {
         downloadBlob(await filesToZip(files, slug(p.name)), `${slug(p.name)}.zip`);
         toast('Projekt als ZIP gespeichert – entpackt ist das dein Projektordner.', 5000);
@@ -104,6 +119,25 @@ Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
       this.saving = false;
       this.renderSaveState();
     }
+  },
+
+  /** Automatisches Speichern ein-/ausschalten (gilt für diesen Browser). */
+  setAutosave(this: App, on: boolean): void {
+    this.autosave = on;
+    try {
+      localStorage.setItem(AUTOSAVE_KEY, on ? '1' : '0');
+    } catch { /* egal */ }
+    if (on && !this.folder) toast(hasFolderApi() ? 'Automatisch gespeichert wird, sobald das Projekt einmal in einen Ordner gespeichert ist.' : 'Automatisches Speichern geht nur in Chrome und Edge (direkter Ordnerzugriff).', 5000);
+    this.scheduleAutosave();
+  },
+
+  /** Nach einer Änderung: in autosaveDelay ms in den verbundenen Ordner speichern (nur mit direktem Ordnerzugriff). */
+  scheduleAutosave(this: App): void {
+    clearTimeout(this.autosaveTimer);
+    if (!this.autosave || !this.folder || !hasFolderApi()) return;
+    this.autosaveTimer = window.setTimeout(() => {
+      if (this.dirty && !this.saving && this.folder && this.project.name) this.saveProject(false, true);
+    }, this.autosaveDelay);
   },
 
   countDesigns(this: App): number {
@@ -235,6 +269,10 @@ Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
       opt('✨', 'Neues Projekt', 'Mit der Beispiel-Reise (Ligurien & Toskana) beginnen', () => {
         if (hasLocal && this.dirty && !confirm('Der Stand im Browser enthält ungespeicherte Änderungen. Trotzdem neu beginnen?')) return false;
         this.startNew();
+      }),
+      opt('📄', 'Leeres Projekt', 'Ohne Beispiel-Reise mit einem leeren Tag beginnen', () => {
+        if (hasLocal && this.dirty && !confirm('Der Stand im Browser enthält ungespeicherte Änderungen. Trotzdem neu beginnen?')) return false;
+        this.startNew(true);
       }),
     );
     dlg.append(h('p', { class: 'start-version' }, `Cartolina · ${versionLabel()}`));

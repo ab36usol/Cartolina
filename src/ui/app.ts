@@ -25,7 +25,7 @@ import { motifEditsMethods } from './motif-edits';
 import { dragMethods } from './drag';
 import { exportMethods } from './export';
 import { designsMethods } from './designs';
-import { projectFolderMethods } from './project-folder';
+import { projectFolderMethods, readAutosave } from './project-folder';
 import { testApiMethods } from './test-api';
 import { textEditMethods } from './text-edit';
 import { preflightUiMethods } from './preflight-ui';
@@ -86,6 +86,11 @@ export class App {
   folder: DirHandle | null = null;
   /** Zeitpunkt des Speicherns, den dieser Tab zuletzt im Projektordner gelesen bzw. geschrieben hat */
   folderStamp: string | null = null;
+  /** Automatisch in den verbundenen Projektordner speichern (Einstellung bleibt im Browser) */
+  autosave = readAutosave();
+  /** Wartezeit nach der letzten Änderung (ms) */
+  autosaveDelay = 60_000;
+  autosaveTimer = 0;
   dirty = false;
   dirtySince = 0;
   lastReminder = 0;
@@ -138,6 +143,11 @@ export class App {
             h('button', { onclick: () => fileInput.click() }, 'Reiseplan-JSON laden …'),
             h('hr'),
             h('button', { onclick: () => this.resetProject() }, 'Neues Projekt (Beispiel-Reise)'),
+            h('button', { onclick: () => this.resetProject(true) }, 'Neues leeres Projekt'),
+            h('hr'),
+            h('label', { class: 'menu-check', title: 'Speichert eine Minute nach der letzten Änderung von selbst in den verbundenen Projektordner (nur Chrome/Edge)' },
+              h('input', { type: 'checkbox', checked: this.autosave, onchange: (e: Event) => this.setAutosave((e.target as HTMLInputElement).checked) }),
+              ' Automatisch speichern'),
             h('hr'),
             h('div', { class: 'menu-version' }, `Cartolina · ${versionLabel()}`),
           ),
@@ -235,6 +245,7 @@ export class App {
     }
     this.requestPreview();
     this.setDirty(true);
+    this.scheduleAutosave();
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       // Notfall-Kopie im Browser; das eigentliche Speichern geht in den Projektordner

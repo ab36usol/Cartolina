@@ -243,3 +243,4 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 .preflight-item.warn { background: rgba(214, 40, 40, 0.08); }
 .preflight-item.info { background: rgba(230, 150, 20, 0.08); }
 .preflight-item:hover { outline: 1px dashed currentColor; }
+.menu-check { display: flex; align-items: center; gap: 6px; padding: 6px 10px; white-space: nowrap; cursor: pointer; }

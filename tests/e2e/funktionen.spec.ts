@@ -236,3 +236,39 @@ test('Druckprüfung: Doppelseite meldet Text im Falz', async ({ page }) => {
   await expect(page.locator('.preflight-badge')).toContainText('Warnung');
   expect(await app(page, (a) => a.preflightIssues.map((i: any) => i.text).join(' | '))).toContain('Falz');
 });
+
+test('Leeres Projekt aus dem Startdialog', async ({ page }) => {
+  await page.goto('/');
+  await warteBis(page, () => (window as any).__ready === true);
+  await page.locator('dialog.start').getByRole('button', { name: /Leeres Projekt/ }).click();
+  const p = await app(page, (a) => ({ rows: a.project.rows.length, place: a.project.rows[0].place, titel: a.project.overview.title, erfolge: a.project.achievements.items.length, seiten: a.pages.length }));
+  expect(p).toEqual({ rows: 1, place: '', titel: 'Meine Reise', erfolge: 0, seiten: 2 });
+  await expect(page.locator('.inspector h3').first()).toHaveText('Tag 1 · ohne Titel');
+});
+
+test('Automatisch speichern in den verbundenen Projektordner', async ({ page }) => {
+  await starteNeuesProjekt(page);
+  await page.evaluate(async () => {
+    const a = (window as any).__cartolina;
+    a.project.name = 'Auto-Test';
+    const root = await (navigator as any).storage.getDirectory();
+    const dir = await root.getDirectoryHandle(`auto-${Date.now()}`, { create: true });
+    dir.queryPermission = async () => 'granted';
+    await a.folderTestWrite(dir);
+    await a.folderTestRead(dir);
+    (window as any).__testDir = dir;
+    a.autosaveDelay = 500;
+  });
+  // einschalten über das Projektmenü
+  await page.getByRole('button', { name: 'Projekt ▾' }).click();
+  await page.getByLabel('Automatisch speichern').check();
+  expect(await page.evaluate(() => localStorage.getItem('cartolina.automatisch-speichern'))).toBe('1');
+  // Änderung → nach kurzer Zeit automatisch gespeichert
+  await page.evaluate(() => { const a = (window as any).__cartolina; a.project.rows[1].palette = 'noir'; a.changed(); });
+  await expect.poll(async () => page.evaluate(async () => {
+    const dir = (window as any).__testDir;
+    const f = await (await (await (await dir.getDirectoryHandle('tage')).getDirectoryHandle('Tag02_La-Spezia')).getFileHandle('Standard.json')).getFile();
+    return JSON.parse(await f.text()).design.palette;
+  }), { timeout: 10_000 }).toBe('noir');
+  expect(await app(page, (a) => a.dirty)).toBe(false);
+});
