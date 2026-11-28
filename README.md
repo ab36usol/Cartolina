@@ -20,7 +20,7 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 
 - **Im Browser öffnen:** [ab36usol.github.io/Cartolina](https://ab36usol.github.io/Cartolina/) – ohne Installation. Nach dem Laden läuft alles lokal, Projekte und Fotos verlassen den Rechner nicht.
 - **Windows:** Doppelklick auf `Start.bat`. Voraussetzung ist [Node.js](https://nodejs.org/de).
-- **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen.
+- **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen. Die Datei gibt es auch als Download unter [Releases](https://github.com/ab36usol/Cartolina/releases).
 - **Entwicklung:** `npm install`, dann `npm run dev`. Die Offline-Einzeldatei erzeugst du mit `npm run build`.
 
 Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md).
@@ -47,7 +47,7 @@ Alle Beispielseiten liegen in [`Beispiele/`](Beispiele/), dazu die [Motiv-Übers
 |---|---|
 | `npm test` | Unit-Tests (Vitest): Datenmodell, Migration alter Projektstände, Seitenformate, Speichern und Laden im Projektordner (Byte für Byte gegen das heutige Format, Round-Trip über Ordner und ZIP), Motiv-Bibliothek |
 | `npm run test:visual` | Visuelle Regressionstests (Playwright, Chromium): 67 Ansichten – alle Layouts, alle Seiten der Beispielreise, Formate, Paletten, Schrift-Sets, Stadtplan-Stile, Erfolge – werden über die Test-Ansicht gerendert und Pixel für Pixel mit Referenzbildern verglichen |
-| `npm run test:e2e` | Bedienung im Browser: Tag und Layout wechseln, Motiv per Maus verschieben, Design duplizieren, PNG exportieren; dazu die Migration eines alten Reiseplans mit echtem Rendering |
+| `npm run test:e2e` | Bedienung im Browser: Tag und Layout wechseln, Motiv verschieben, Designs, Texte direkt bearbeiten, Export als PNG, JPG und ZIP, Erfolge, Stadtplan-Route, Pinnwand-Schnur, Speichern im Projektordner (inkl. Warnung bei Änderungen aus einem anderen Tab); dazu die Migration eines alten Reiseplans mit echtem Rendering |
 | `npm run previews` | Erzeugt die Vorschaubilder in `Beispiele/` neu, direkt aus der App |
 
 Einmalig vorher: `npx playwright install chromium`. Die Browser-Tests starten den Vite-Dev-Server selbst.
@@ -58,7 +58,7 @@ Einmalig vorher: `npx playwright install chromium`. Die Browser-Tests starten de
 
 **Test-Ansicht:** Mit Hash-Parametern zeigt die App statt der Oberfläche nur eine gerenderte Seite, z. B. `#page=3&layout=stempel&dpi=100&seed=5` (weitere Parameter in `src/debug.ts`). Darauf bauen die visuellen Tests und `npm run previews` auf.
 
-Die GitHub Action (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Typprüfung, Unit-Tests, visuelle Tests, E2E-Test und Build aus und lädt bei Fehlern die Diff-Bilder als Artefakt hoch. Ist sie auf `main` grün, veröffentlicht `.github/workflows/pages.yml` den frischen Build auf GitHub Pages.
+Die GitHub Action (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Typprüfung, Unit-Tests, visuelle Tests, E2E-Test und Build aus und lädt bei Fehlern die Diff-Bilder als Artefakt hoch. Ist sie auf `main` grün, veröffentlicht `.github/workflows/pages.yml` den frischen Build auf GitHub Pages. Ein Tag wie `v1.1.0` erzeugt über `.github/workflows/release.yml` ein Release mit der Offline-Einzeldatei.
 
 ## Projektstruktur
 

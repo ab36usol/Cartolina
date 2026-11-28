@@ -1,0 +1,48 @@
+# Offline-Einzeldatei als GitHub-Release: Tag anlegen und pushen, z. B.
+#   git tag v1.1.0 && git push origin v1.1.0
+# Der Workflow baut dist/Cartolina.html (nach Typprüfung und Unit-Tests) und hängt sie an das Release.
+# Die Tag-Version muss zur Version in package.json passen.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Version prüfen (Tag = package.json)
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} passt nicht zu package.json ($v)"; exit 1; fi
+
+      - name: Typprüfung und Unit-Tests
+        run: |
+          npx tsc --noEmit
+          npm test
+
+      - name: Build (Offline-Einzeldatei)
+        run: npm run build
+
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/Cartolina.html "Cartolina-${GITHUB_REF_NAME}.html"
+          gh release create "${GITHUB_REF_NAME}" "Cartolina-${GITHUB_REF_NAME}.html" \
+            --title "Cartolina ${GITHUB_REF_NAME}" \
+            --notes "Offline-Einzeldatei: herunterladen und per Doppelklick im Browser öffnen – ohne Installation und ohne Internet. Im Browser direkt: https://ab36usol.github.io/Cartolina/"

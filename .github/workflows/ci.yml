@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -52,7 +52,7 @@ jobs:
 
       - name: Referenzbilder hochladen
         if: ${{ inputs.referenzbilder }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: referenzbilder-linux
           path: tests/visual/__screenshots__/linux/
@@ -60,7 +60,7 @@ jobs:
 
       - name: Unterschiede hochladen (bei Fehlern)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-unterschiede
           path: |
