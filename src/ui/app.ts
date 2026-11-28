@@ -6,6 +6,7 @@
 import { buildPages, defaultProject, loadLocal, saveLocal, type MotifEdit, type Page, type Project, type Row } from '../model';
 import type { Placement, TextSpot } from '../motifs/draw';
 import type { PreflightIssue } from '../preflight';
+import type { HistoryEntry } from './history';
 import type { FileType } from '../export/exporter';
 import { clear, h } from './dom';
 import { migrateProject } from '../migrate';
@@ -31,6 +32,7 @@ import { textEditMethods } from './text-edit';
 import { preflightUiMethods } from './preflight-ui';
 import { styleTransferMethods } from './style-transfer';
 import { pageGridMethods } from './page-grid';
+import { historyMethods } from './history';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
@@ -73,6 +75,14 @@ export class App {
   pageGrid!: HTMLElement;
   gridButton: HTMLButtonElement | null = null;
   gridRaf = 0;
+  // Rückgängig/Wiederholen für alle Änderungen
+  histPast: HistoryEntry[] = [];
+  histFuture: HistoryEntry[] = [];
+  histLast: HistoryEntry | null = null;
+  histTime = 0;
+  histRestoring = false;
+  undoButton: HTMLButtonElement | null = null;
+  redoButton: HTMLButtonElement | null = null;
   pxPerMm = 1;
   selKey: string | null = null;
   hoverKey: string | null = null;
@@ -185,6 +195,9 @@ export class App {
       h('button', { onclick: () => this.moveRow(-1), title: 'Zeile nach oben' }, '↑'),
       h('button', { onclick: () => this.moveRow(1), title: 'Zeile nach unten' }, '↓'),
       h('button', { onclick: () => this.sortByDay(), title: 'Alle Zeilen nach Tag sortieren' }, 'Nach Tag sortieren'),
+      h('span', { class: 'sep' }),
+      (this.undoButton = h('button', { onclick: () => this.historyUndo(), title: 'Rückgängig (Strg+Z)', disabled: true }, '↶') as HTMLButtonElement),
+      (this.redoButton = h('button', { onclick: () => this.historyRedo(), title: 'Wiederholen (Strg+Y)', disabled: true }, '↷') as HTMLButtonElement),
       h('span', { class: 'grow' }),
       h('span', { class: 'kbd-hint' }, h('kbd', {}, 'Alt'), '+', h('kbd', {}, '↑'), h('kbd', {}, '↓'), ' Zeile wechseln'),
     );
@@ -224,6 +237,7 @@ export class App {
     document.addEventListener('click', (e) => {
       document.querySelectorAll('.menu.open').forEach((m) => { if (!m.contains(e.target as Node)) m.classList.remove('open'); });
     });
+    this.resetHistory();
   }
 
   // ------------------------------------------------------------------ Zustand
@@ -255,6 +269,7 @@ export class App {
     this.requestPreview();
     this.setDirty(true);
     this.scheduleAutosave();
+    this.recordHistory();
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       // Notfall-Kopie im Browser; das eigentliche Speichern geht in den Projektordner
@@ -360,7 +375,8 @@ export interface App extends
   Methods<typeof textEditMethods>,
   Methods<typeof preflightUiMethods>,
   Methods<typeof styleTransferMethods>,
-  Methods<typeof pageGridMethods> {}
+  Methods<typeof pageGridMethods>,
+  Methods<typeof historyMethods> {}
 
 Object.assign(
   App.prototype,
@@ -383,4 +399,5 @@ Object.assign(
   preflightUiMethods,
   styleTransferMethods,
   pageGridMethods,
+  historyMethods,
 );

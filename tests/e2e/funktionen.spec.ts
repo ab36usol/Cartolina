@@ -93,10 +93,12 @@ test('Stadtplan: Route per Klick setzen und beenden', async ({ page }) => {
   await waehleTag(page, 'Genua');
   await page.locator('.layout-btn', { hasText: 'Stadtplan' }).click();
   await page.getByRole('button', { name: '✎ Route beginnen' }).click();
-  // drei Klicks in die Seitenmitte (dort liegt die Karte)
-  const g = await app(page, (a) => { const f = a.curFormat(); return { w: f.widthCm * 10, h: f.heightCm * 10 }; });
-  for (const [fx, fy] of [[0.4, 0.4], [0.5, 0.5], [0.6, 0.45]]) {
-    const p = await seitenPunkt(page, g.w * fx, g.h * fy);
+  // warten, bis das Kartenbild geladen und gezeichnet ist (erst dann kennt die App den Kartenausschnitt)
+  await warteBis(page, () => { const t = (window as any).__cartolina.routeTarget(); return !!t && t.vp.box.w > 0; });
+  // drei Klicks in den Kartenausschnitt
+  const box = await app(page, (a) => a.routeTarget().vp.box);
+  for (const [fx, fy] of [[0.35, 0.4], [0.5, 0.5], [0.65, 0.45]]) {
+    const p = await seitenPunkt(page, box.x + box.w * fx, box.y + box.h * fy);
     await page.mouse.click(p.x, p.y);
   }
   expect(await app(page, (a) => a.selectedRow().cityMap.route.length)).toBe(3);
@@ -305,4 +307,43 @@ test('Seitenübersicht: alle Seiten als Vorschaubilder, Klick springt zur Seite'
   await expect(page.locator('.page-grid')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.page-grid')).toBeHidden();
+});
+
+test('Rückgängig und Wiederholen für alle Änderungen (Strg+Z / Strg+Y)', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'Cinque Terre');
+  const undo = page.locator('.table-tools button[title="Rückgängig (Strg+Z)"]');
+  await expect(undo).toBeDisabled();
+
+  // 1) Palette ändern (Inspektor), 2) Untertitel tippen (Tabelle), 3) Tag löschen
+  const palette0 = await app(page, (a) => a.selectedRow().palette);
+  await page.evaluate(() => { const a = (window as any).__cartolina; a.selectedRow().palette = 'noir'; a.changed({ inspector: true }); });
+  await page.waitForTimeout(1100); // eigener Schritt
+  const zeile = await app(page, (a) => a.selectedRow().id as string);
+  await page.locator(`tr[data-id="${zeile}"] td.c-sub input`).fill('Neuer Untertitel');
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: '✕ Löschen' }).click();
+  expect(await app(page, (a) => a.project.rows.length)).toBe(11);
+  await expect(undo).toBeEnabled();
+
+  // Strg+Z nimmt Schritt für Schritt zurück (Fokus nicht in einem Eingabefeld)
+  await page.locator('.page-label').click();
+  await page.keyboard.press('Control+z');
+  expect(await app(page, (a) => a.project.rows.length)).toBe(12);
+  expect(await app(page, (a) => a.project.rows[2].subtitle)).toBe('Neuer Untertitel');
+  await page.keyboard.press('Control+z');
+  expect(await app(page, (a) => a.project.rows[2].subtitle)).toBe('Wanderung durch die fünf Dörfer');
+  expect(await app(page, (a) => a.project.rows[2].palette)).toBe('noir');
+  await page.keyboard.press('Control+z');
+  expect(await app(page, (a) => a.project.rows[2].palette)).toBe(palette0);
+  await expect(undo).toBeDisabled();
+
+  // Strg+Y stellt wieder her
+  await page.keyboard.press('Control+y');
+  await page.keyboard.press('Control+y');
+  await page.keyboard.press('Control+y');
+  expect(await app(page, (a) => a.project.rows.length)).toBe(11);
+  // Tabelle zeigt den wiederhergestellten Stand
+  await expect(page.locator('table.plan tbody tr[data-id]')).toHaveCount(11);
 });

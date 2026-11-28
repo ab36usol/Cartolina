@@ -3,11 +3,10 @@
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
 import type { App } from './app';
-import { LAYOUTS, newId, parseCoords, randomSeed, activeDesign, photoInUse, type LayoutId, type Row } from '../model';
+import { LAYOUTS, newId, parseCoords, randomSeed, activeDesign, type LayoutId, type Row } from '../model';
 import { resolveColors, type Colors, type PaletteId } from '../palettes';
 import { MOTIF_MAP } from '../motifs/library';
 import { drawMotif } from '../motifs/draw';
-import { deletePhoto } from '../photos';
 import { clear, h, toast } from './dom';
 
 /** Beschriftung der Tabellenfelder für Screenreader */
@@ -142,7 +141,7 @@ export const tableMethods = {
     if (!confirm(`Zeile „Tag ${r.day} · ${r.place || 'ohne Titel'}“ wirklich löschen?`)) return;
     const i = this.project.rows.indexOf(r);
     this.project.rows.splice(i, 1);
-    for (const id of new Set([r.photoId, ...(r.designs ?? []).map((d) => d.data.photoId)])) if (id && !photoInUse(this.project, id)) deletePhoto(id);
+    // Fotos bleiben im Browser gespeichert, damit Rückgängig sie wiederherstellen kann (im Projektordner landen nur benutzte)
     const next = this.project.rows[Math.min(i, this.project.rows.length - 1)];
     if (next && next.mergeWithPrev && i === 0) next.mergeWithPrev = false;
     this.sel = next ? { kind: 'row', id: next.id } : { kind: 'overview' };

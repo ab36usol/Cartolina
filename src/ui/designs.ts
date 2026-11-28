@@ -4,9 +4,8 @@
  */
 import type { App } from './app';
 import {
-  LAYOUTS, newId, randomSeed, activeDesign, applyDesign, designDataOf, designsOf, photoInUse, syncActiveDesign, uniqueDesignName, type Row,
+  LAYOUTS, newId, randomSeed, activeDesign, applyDesign, designDataOf, designsOf, syncActiveDesign, uniqueDesignName, type Row,
 } from '../model';
-import { deletePhoto } from '../photos';
 import { h, toast } from './dom';
 import { section } from './widgets';
 
@@ -80,9 +79,8 @@ export const designsMethods = {
     if (!confirm(`Design „${act.name}“ von Tag ${r.day} löschen?`)) return;
     const i = designs.indexOf(act);
     designs.splice(i, 1);
-    const photo = r.photoId;
     applyDesign(r, designs[Math.max(0, i - 1)]);
-    if (photo && !photoInUse(this.project, photo)) deletePhoto(photo);
+    // Fotos bleiben im Browser gespeichert, damit Rückgängig sie wiederherstellen kann (im Projektordner landen nur benutzte)
     this.undo = [];
     this.selKey = null;
     this.changed({ table: true, inspector: true });

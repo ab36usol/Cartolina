@@ -53,9 +53,12 @@ export const keyboardMethods = {
     } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
       e.preventDefault();
       this.saveProject(e.shiftKey);
+    } else if (!editing && (e.ctrlKey || e.metaKey) && ((e.key === 'z' || e.key === 'Z') && e.shiftKey || e.key === 'y' || e.key === 'Y')) {
+      e.preventDefault();
+      this.historyRedo();
     } else if (!editing && (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault();
-      this.undoLast();
+      this.historyUndo();
     } else if (!editing && this.selKey && !e.altKey && !e.ctrlKey) {
       const step = e.shiftKey ? 2 : 0.4;
       const nudge: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };

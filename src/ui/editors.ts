@@ -3,11 +3,11 @@
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
 import type { App } from './app';
-import { newId, photoInUse, syncActiveDesign, type Row } from '../model';
+import { newId, syncActiveDesign, type Row } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
 import { FONT_SETS, type FontSetId } from '../fonts';
 import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
-import { blobToImage, deletePhoto, paletteFromImage, prepareFile, savePhoto } from '../photos';
+import { blobToImage, paletteFromImage, prepareFile, savePhoto } from '../photos';
 import { clear, h, toast } from './dom';
 
 export const editorsMethods = {
@@ -73,10 +73,9 @@ export const editorsMethods = {
           const image = await blobToImage(blob);
           this.photos.set(id, image);
           await savePhoto(id, blob);
-          const old = r.photoId;
           r.photoId = id;
           syncActiveDesign(r);
-          if (old && !photoInUse(this.project, old)) deletePhoto(old);
+          // Fotos bleiben im Browser gespeichert, damit Rückgängig sie wiederherstellen kann (im Projektordner landen nur benutzte)
           if (r.layout !== 'fotoBanner') this.changeLayout(r, 'fotoBanner');
           this.changed({ table: true, inspector: true });
           toast('Foto übernommen – es bleibt nur in diesem Browser.');
@@ -89,7 +88,7 @@ export const editorsMethods = {
       h('p', { class: 'muted' }, 'Für das Layout „Foto-Banner“. Das Foto wird nur hier im Browser verarbeitet und nie hochgeladen.'),
       h('div', { class: 'row-actions' },
         h('button', { onclick: () => fileIn.click() }, img ? 'Anderes Foto …' : '📷 Foto wählen …'),
-        img ? h('button', { onclick: () => { const id = r.photoId; r.photoId = null; syncActiveDesign(r); if (id && !photoInUse(this.project, id)) deletePhoto(id); this.changed({ inspector: true }); } }, 'Foto entfernen') : null,
+        img ? h('button', { onclick: () => { r.photoId = null; syncActiveDesign(r); this.changed({ inspector: true }); } }, 'Foto entfernen') : null,
         fileIn,
       ),
     ];

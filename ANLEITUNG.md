@@ -120,7 +120,7 @@ Die zufällige Anordnung ist nur der Ausgangspunkt. In der **Vorschau rechts** k
 | **Entf** | ausblenden (unter „Elemente anordnen“ wieder einblendbar) |
 | **Doppelklick** | dieses Element zurücksetzen – auf einem **Text**: Text bearbeiten |
 | ausgewähltes Element **noch einmal auf einen Text klicken** oder **Enter** | Text bearbeiten (siehe unten) |
-| **Strg + Z** | letzten Schritt rückgängig machen |
+| **Strg + Z** / **Strg + Y** | letzten Schritt rückgängig machen / wiederherstellen – gilt für alle Änderungen (auch Texte, Farben, Layout, gelöschte Tage); Knöpfe ↶ ↷ über der Tabelle |
 
 Liegen Elemente übereinander, wird beim Klicken das **kleinste** gewählt. Ein Motiv auf der Akte greifst du also direkt, die Akte selbst an einer freien Stelle.
 
