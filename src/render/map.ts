@@ -1,3 +1,4 @@
+/** Mini-Karte aus Natural-Earth-Umrissen: Projektion, Ausschnitt, Orte und Route. */
 import geo from '../data/countries.json';
 import type { Box, RC } from './core';
 import type { MapZoom, Row } from '../model';

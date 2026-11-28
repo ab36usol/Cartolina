@@ -1,3 +1,4 @@
+/** Layout „Briefmarke“: Große gezähnte Briefmarke mit Motiv, Tag als Wertangabe, Poststempel mit Ort und Datum. */
 import { cx, pick, rnd, type Box, type RC } from '../core';
 import { arcText, drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, withLayer } from '../texture';

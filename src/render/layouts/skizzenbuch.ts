@@ -1,3 +1,4 @@
+/** Layout „Skizzenbuch“: Handschrift, Aquarell-Kleckse, gestrichelte Route. */
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain, watercolor } from '../texture';

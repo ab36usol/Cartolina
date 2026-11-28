@@ -1,3 +1,4 @@
+/** Export der Seiten in voller Auflösung (300 dpi) als PNG/JPG oder alle Seiten als ZIP. */
 import { pixelSize, DPI } from '../formats';
 import { buildPages, cityMapOf, pageFileName, pageFormat, type Page, type Project } from '../model';
 import { loadMap } from '../citymaps/catalog';
@@ -31,6 +32,7 @@ export async function renderPageFile(page: Page, project: Project, photos: Map<s
   return { name, data, w, h };
 }
 
+/** Alle Seiten nacheinander rendern und als ZIP packen; onProgress meldet den Fortschritt. */
 export async function renderAllZip(
   project: Project,
   photos: Map<string, HTMLImageElement>,

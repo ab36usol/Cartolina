@@ -1,3 +1,4 @@
+/** Layout „Unterwasser“: Blautöne, Luftblasen, Quallen. */
 import { rnd, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { linear, paperGrain } from '../texture';

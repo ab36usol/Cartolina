@@ -1,3 +1,4 @@
+/** Zuordnung Layout-ID → Zeichenfunktion. */
 import type { LayoutId } from '../../model';
 import type { RC } from '../core';
 import { renderMotifSheet } from './motifsheet';

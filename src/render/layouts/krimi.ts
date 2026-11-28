@@ -1,3 +1,4 @@
+/** Layout „Krimi“: Noir-Stil, Schreibmaschine, Akte „STRENG GEHEIM“. */
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, vignette, withLayer } from '../texture';

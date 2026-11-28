@@ -1,3 +1,4 @@
+/** Layout „Große Zahl“: Riesige Tageszahl in zarter Farbe, Ort überlappend. */
 import { cx, pick, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { fillBg, paperGrain } from '../texture';

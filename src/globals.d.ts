@@ -1,3 +1,4 @@
+/** Globale Typ-Ergänzungen für window. */
 import type { App } from './ui/app';
 import type { DirHandle } from './storage/folder';
 

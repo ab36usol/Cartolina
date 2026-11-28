@@ -1,3 +1,4 @@
+/** Layout „Wegweiser“: Wanderwegweiser mit rot-weißer Markierung, Pfeilschildern und Höhenprofil. */
 import { rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { linear, paperGrain } from '../texture';

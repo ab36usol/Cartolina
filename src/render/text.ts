@@ -1,3 +1,4 @@
+/** Text auf dem Canvas: messen, einpassen, im Bogen, mit Linien und Zeilenumbruch. */
 import { fontStr, type FontSpec } from '../fonts';
 import { trackElement } from '../motifs/draw';
 

@@ -1,3 +1,4 @@
+/** Layout „Polaroid-Collage“: Schräg geklebte Sofortbilder mit Klebeband und Handschrift (eigenes Foto im ersten Bild). */
 import { cx, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';

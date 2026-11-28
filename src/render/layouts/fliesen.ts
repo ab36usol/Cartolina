@@ -1,3 +1,4 @@
+/** Layout „Majolika-Fliesen“: Fliesenwand mit Ornamenten, große Bildfliese und Schriftband. */
 import { cx, pick, rnd, type Box, type RC, type Rng } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg } from '../texture';

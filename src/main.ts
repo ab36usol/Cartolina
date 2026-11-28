@@ -1,3 +1,4 @@
+/** Einstieg: Schriften laden, dann die App starten – oder die Test-Ansicht (src/debug.ts), wenn der Link #page=…, #zoom=… oder #erfolge=… enthält. */
 import './style.css';
 import { loadFonts } from './fonts';
 import { runDebug } from './debug';

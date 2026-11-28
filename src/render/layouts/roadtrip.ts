@@ -1,3 +1,4 @@
+/** Layout „Roadtrip“: Straße quer über die Seite, Ortsschild-Optik. */
 import { rnd, roundRect, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { erodeStamp, fillBg, linear, paperGrain, withLayer } from '../texture';

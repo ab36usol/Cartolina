@@ -1,3 +1,4 @@
+/** Erfolge der Beispielreise (Abzeichen mit Titel, Motiv und Farbe). */
 import type { Achievement } from './badge';
 
 /** Vorausgefüllte Erfolge der Ligurien-Reise. */

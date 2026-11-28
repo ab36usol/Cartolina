@@ -1,3 +1,4 @@
+/** Layout „Speisekarte“: Trattoria-Karte „Menù del Giorno“ auf kariertem Tischtuch, Motiv auf dem Teller. */
 import { cx, pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { paperGrain } from '../texture';

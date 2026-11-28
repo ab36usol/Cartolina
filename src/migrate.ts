@@ -1,3 +1,4 @@
+/** Migration älterer Projektstände (Version 1 und 2) auf das aktuelle Format (Version 3). */
 import { buildPages, defaultRows, designsOf, PROJECT_VERSION, type Project } from './model';
 import { renderPage } from './render/page';
 import { lastContentIds } from './motifs/draw';

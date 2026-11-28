@@ -1,3 +1,4 @@
+/** Übersichtsseite „Unsere Reise“ mit Karte aller Orte und Motiven der Tage. */
 import { roundRect, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';

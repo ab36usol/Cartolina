@@ -1,3 +1,4 @@
+/** Grundlagen des Renderings: Zufallsgenerator mit Seed (gleiche Nummer = gleiches Bild), Boxen, Render-Kontext. */
 import type { Colors } from '../palettes';
 import type { FontRole, FontSpec } from '../fonts';
 import type { Geometry, PageFormat } from '../formats';
@@ -12,6 +13,7 @@ export interface Box {
 
 export type Rng = () => number;
 
+/** Kleiner Zufallsgenerator mit Seed: gleiche Varianten-Nummer ergibt immer dasselbe Bild. */
 export function mulberry32(seed: number): Rng {
   let s = seed >>> 0;
   return () => {

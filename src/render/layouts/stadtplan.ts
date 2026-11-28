@@ -1,3 +1,4 @@
+/** Layout „Stadtplan“: Historischer Stadtplan (Genua, Lucca, La Spezia) mit eurer gelaufenen Route. */
 import { inset, type Box, type RC } from '../core';
 import { cityMapOf, type CityMapSettings, type RouteLineStyle } from '../../model';
 import { CITY_MAP_MAP, mapImage } from '../../citymaps/catalog';

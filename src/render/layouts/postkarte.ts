@@ -1,3 +1,4 @@
+/** Layout „Postkarte“: Ort groß in Schreibschrift, „TAG 3“ gesperrt mit Linien, Motiv darüber. */
 import { cx, pick, rnd, type RC } from '../core';
 import { drawText, ruledText, arcText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';

@@ -1,3 +1,4 @@
+/** Layout „Pinnwand (Krimi)“: Ermittler-Pinnwand: Beweisstücke und Verdächtige, verbunden mit roter Schnur. */
 import { cx, cy, pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize, wrapLines } from '../text';
 import { erodeStamp, speckle, vignette, withLayer } from '../texture';

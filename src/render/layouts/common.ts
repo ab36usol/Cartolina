@@ -1,3 +1,4 @@
+/** Gemeinsame Bausteine der Layouts: Tagestexte, Motivliste, Ornamente, Rahmen, Doppelseiten-Begleiter. */
 import type { Box, RC, Rng } from '../core';
 import { pick, rnd } from '../core';
 import { drawMotif, type MotifStyle, trackElement } from '../../motifs/draw';

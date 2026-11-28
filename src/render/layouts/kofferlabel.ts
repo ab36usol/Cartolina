@@ -1,3 +1,4 @@
+/** Layout „Kofferaufkleber“: Retro-Hotel-Etiketten auf Lederkoffer, dazu ein Gepäckanhänger. */
 import { cx, cy, rnd, type Box, type RC } from '../core';
 import { arcText, drawText, fitSize } from '../text';
 import { speckle } from '../texture';

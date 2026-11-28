@@ -1,3 +1,4 @@
+/** Motiv-Übersicht: alle Motive der Bibliothek auf einer Seite. */
 import type { RC } from '../core';
 import { MOTIFS } from '../../motifs/library';
 import { drawMotif } from '../../motifs/draw';

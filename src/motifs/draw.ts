@@ -1,3 +1,4 @@
+/** Zeichnet Motive auf das Canvas und merkt sich, wo welches Element liegt (für Drag & Drop und freie Plätze). */
 import { MOTIF_MAP, type El, type FillKey, type Motif } from './library';
 import { type Colors, hexToRgb, isDark, mix, rgba } from '../palettes';
 import type { MotifEdit } from '../model';
@@ -53,12 +54,14 @@ export function registerBase(ctx: CanvasRenderingContext2D): void {
   bases.set(ctx, ctx.getTransform());
 }
 
+/** Beginnt die Erfassung aller gezeichneten Elemente einer Seite (für Drag & Drop und freie Plätze). */
 export function beginTracking(edits: Record<string, MotifEdit>, unit: number): void {
   tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0 };
 }
 
 let lastContent = new Set<string>();
 
+/** Beendet die Erfassung und liefert die Positionen aller verschiebbaren Elemente. */
 export function endTracking(): Placement[] {
   const p = tracker?.placed ?? [];
   lastContent = tracker?.contentIds ?? new Set();
@@ -71,6 +74,7 @@ export function lastContentIds(): Set<string> {
   return lastContent;
 }
 
+/** Zwischenstand der laufenden Erfassung (null außerhalb des Renderns). */
 export function trackerState(): { placed: Placement[]; occupied: Rect[]; contentIds: Set<string> } | null {
   return tracker ? { placed: tracker.placed, occupied: tracker.occupied, contentIds: tracker.contentIds } : null;
 }

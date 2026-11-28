@@ -1,3 +1,4 @@
+/** Papierstruktur, Aquarell-Flecken, Stempel-Abrieb und andere Oberflächen. */
 import type { Box, RC, Rng } from './core';
 import { mulberry32, rnd } from './core';
 import { hexToRgb, isDark, rgba } from '../palettes';

@@ -1,3 +1,4 @@
+/** Datenmodell: Projekt, Tage (Zeilen), Design-Varianten, Seiten, Standardwerte der Beispielreise, Normalisierung eingelesener Dateien. */
 import type { Colors, PaletteId } from './palettes';
 import type { FontSetId } from './fonts';
 import { DEFAULT_FORMAT, normalizeFormat, type PageFormat } from './formats';
@@ -74,6 +75,7 @@ export interface CityMapSettings {
   legend: boolean;
 }
 
+/** Standard-Karteneinstellungen: passende historische Karte zum Ortsnamen, ganze Karte, noch keine Route. */
 export function defaultCityMap(place: string): CityMapSettings {
   return {
     mapId: mapForPlace(place).id, style: 'kupferstich', zoom: 1, cx: 0.5, cy: 0.5,
@@ -170,6 +172,7 @@ function clone<T>(v: T): T {
   return v === undefined ? v : JSON.parse(JSON.stringify(v));
 }
 
+/** Tiefe Kopie aller Designfelder einer Zeile (fehlende optionale Felder bleiben weg). */
 export function designDataOf(r: Row): DesignData {
   const d: any = {};
   for (const k of DESIGN_KEYS) if (r[k] !== undefined) d[k] = clone(r[k]);
@@ -187,6 +190,7 @@ export function designsOf(r: Row): RowDesign[] {
   return r.designs;
 }
 
+/** Das gerade aktive Design einer Zeile. */
 export function activeDesign(r: Row): RowDesign {
   return designsOf(r).find((d) => d.id === r.activeDesignId)!;
 }
@@ -201,6 +205,7 @@ export function syncActiveDesign(r: Row): void {
   }
 }
 
+/** Arbeitskopien aller Zeilen in ihre aktiven Designs übernehmen (vor dem Speichern). */
 export function syncAllDesigns(p: Project): void {
   for (const r of p.rows) syncActiveDesign(r);
 }
@@ -259,6 +264,7 @@ export interface AchievementSettings {
   format?: PageFormat;
 }
 
+/** Erfolge-Seite mit den Abzeichen der Beispielreise. */
 export function defaultAchievementSettings(): AchievementSettings {
   return {
     title: 'Erfolge',
@@ -288,11 +294,13 @@ export interface Project {
 }
 
 let idCounter = 0;
+/** Eindeutige ID für Zeilen, Designs und Fotos (Zeit + Zähler + Zufall). */
 export function newId(): string {
   idCounter++;
   return `r${Date.now().toString(36)}${idCounter.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
 
+/** Neue Varianten-Nummer für „Neu würfeln“. */
 export function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000);
 }
@@ -340,6 +348,7 @@ export function defaultRows(): Row[] {
   ];
 }
 
+/** Neues Projekt mit der vorausgefüllten Beispielreise. */
 export function defaultProject(): Project {
   return {
     version: PROJECT_VERSION,
@@ -398,6 +407,7 @@ export function pageFormat(page: Page, p: Project): PageFormat {
   return p.format;
 }
 
+/** Seiten des Fotobuchs: Übersicht, je Zeile eine Seite (zusammengefasste Zeilen teilen sich eine), Erfolge-Seite. */
 export function buildPages(p: Project): Page[] {
   const pages: Page[] = [{ kind: 'overview' }];
   let cur: DayPage | null = null;
@@ -416,6 +426,7 @@ export function buildPages(p: Project): Page[] {
 
 const STORAGE_KEY = 'cartolina.projekt.v1';
 
+/** Notfall-Kopie des Projekts im Browser (localStorage). Liefert false, wenn der Speicher voll ist. */
 export function saveLocal(p: Project): boolean {
   try {
     syncAllDesigns(p);
@@ -427,6 +438,7 @@ export function saveLocal(p: Project): boolean {
   }
 }
 
+/** Projekt aus der Notfall-Kopie im Browser laden (null, wenn keine vorhanden oder unlesbar). */
 export function loadLocal(): Project | null {
   try {
     const s = localStorage.getItem(STORAGE_KEY);
@@ -475,6 +487,7 @@ export function normalizeProject(raw: any): Project {
   };
 }
 
+/** Liste gespeicherter Designs prüfen; ungültige Einträge werden übersprungen. */
 export function normalizeDesigns(raw: any): RowDesign[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out: RowDesign[] = [];
@@ -508,6 +521,7 @@ export function normalizeDesignData(raw: any): DesignData {
   return d;
 }
 
+/** Schnüre der Pinnwand prüfen; Punkte werden auf -0,1 … 1,1 der Seite begrenzt. */
 export function normalizePinboard(raw: any): PinboardSettings | undefined {
   if (!raw || !Array.isArray(raw.threads)) return undefined;
   const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? Math.max(-0.1, Math.min(1.1, v)) : 0.5);
@@ -567,6 +581,7 @@ export function parseCoords(s: string): { lat: number | null; lon: number | null
 
 const UMLAUT: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
 
+/** Text → Datei- bzw. Ordnername (Umlaute ausgeschrieben, nur Buchstaben, Ziffern und Bindestriche). */
 export function slug(s: string): string {
   return s
     .replace(/[äöüÄÖÜß]/g, (c) => UMLAUT[c])
@@ -582,6 +597,7 @@ export function pageTitle(rows: Row[]): string {
   return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
 }
 
+/** Dateiname einer Seite beim Export, z. B. „Tag03_Cinque-Terre.png“. */
 export function pageFileName(page: Page, project: Project): string {
   if (page.kind === 'overview') return `00_${slug(project.overview.title || 'Unsere Reise')}.png`;
   if (page.kind === 'motifs') return 'Motiv-Uebersicht.png';

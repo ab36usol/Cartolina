@@ -1,3 +1,4 @@
+/** Farbpaletten und Farbhilfen (Mischen, Transparenz, Helligkeit). */
 export interface Colors {
   /** Hintergrund / Papier */
   bg: string;

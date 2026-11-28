@@ -1,3 +1,4 @@
+/** Layout „Reiseführer“: Seite aus einem alten Reiseführer: Spaltensatz, Initiale, Kupferstich-Tafel, Karte. */
 import { cx, type Box, type RC, type Rng } from '../core';
 import { drawText, fitSize } from '../text';
 import { paperGrain, speckle, vignette } from '../texture';

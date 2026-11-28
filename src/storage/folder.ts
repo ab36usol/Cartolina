@@ -45,6 +45,7 @@ function uniquePath(used: Set<string>, base: string, ext = ''): string {
 
 // ---------------------------------------------------------------- Projekt → Dateien
 
+/** Projekt → Dateien des Projektordners (Projektdatei, eine JSON-Datei je Tag und Design, Fotos). */
 export async function projectToFiles(p: Project): Promise<FileMap> {
   syncAllDesigns(p);
   const files: FileMap = new Map();
@@ -109,6 +110,7 @@ async function readJson(b: Blob | undefined): Promise<any> {
   }
 }
 
+/** Dateien des Projektordners → Projekt. Fehlende oder kaputte Dateien ergeben Hinweise statt eines Abbruchs. */
 export async function projectFromFiles(input: FileMap): Promise<LoadedProject> {
   const files = rebaseFiles(input);
   if (!files) throw new Error(`Im Ordner wurde keine „${MANIFEST}“ gefunden.`);
@@ -194,6 +196,7 @@ export function rebaseFiles(files: FileMap): FileMap | null {
 
 // ---------------------------------------------------------------- ZIP
 
+/** Dateien als ZIP mit einem Ordner darin (Speichern in Browsern ohne Ordnerzugriff). */
 export async function filesToZip(files: FileMap, folderName: string): Promise<Blob> {
   const entries = [];
   for (const [path, blob] of files) entries.push({ name: `${folderName}/${path}`, data: new Uint8Array(await blob.arrayBuffer()) });
@@ -257,6 +260,7 @@ export interface DirHandle extends FileSystemDirectoryHandle {
 
 export const hasFolderApi = (): boolean => typeof window.showDirectoryPicker === 'function';
 
+/** Schreib- bzw. Leserecht für einen gemerkten Ordner prüfen und bei Bedarf erfragen. */
 export async function ensurePermission(dir: DirHandle, mode: 'read' | 'readwrite' = 'readwrite'): Promise<boolean> {
   try {
     if ((await dir.queryPermission?.({ mode })) === 'granted') return true;
@@ -315,6 +319,7 @@ async function subDir(root: DirHandle, parts: string[], create: boolean): Promis
   return d;
 }
 
+/** Liest Projektdatei, tage/ und fotos/ aus einem Ordner (andere Dateien werden ignoriert). */
 export async function readDirectory(root: DirHandle): Promise<FileMap> {
   const files: FileMap = new Map();
   const walk = async (dir: DirHandle, prefix: string, depth: number) => {
@@ -401,6 +406,7 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+/** Zuletzt benutzten Projektordner im Browser merken (IndexedDB), für den Startdialog. */
 export async function rememberFolder(r: RecentFolder): Promise<void> {
   try {
     const db = await openDb();
@@ -415,6 +421,7 @@ export async function rememberFolder(r: RecentFolder): Promise<void> {
   }
 }
 
+/** Zuletzt benutzter Projektordner (null, wenn keiner gemerkt ist). */
 export async function recentFolder(): Promise<RecentFolder | null> {
   try {
     const db = await openDb();

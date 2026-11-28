@@ -1,3 +1,4 @@
+/** Export der Erfolge-Abzeichen: einzeln als transparentes PNG oder alle als ZIP. */
 import { drawBadge, type Achievement, type BadgeStyle } from '../achievements/badge';
 import { slug } from '../model';
 import { makeZip, pngWithDpi, type ZipEntry } from './binary';

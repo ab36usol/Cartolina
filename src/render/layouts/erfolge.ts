@@ -1,3 +1,4 @@
+/** Fotobuch-Seite „Erfolge“: alle Abzeichen im gewählten Stil. */
 import type { RC } from '../core';
 import { drawBadge } from '../../achievements/badge';
 import { drawText, wrapLines } from '../text';

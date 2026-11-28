@@ -1,3 +1,4 @@
+/** Layout „Editorial“: Magazin-Stil, große Serif-Kursive, Mini-Karte. */
 import { pick, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';

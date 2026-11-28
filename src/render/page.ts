@@ -1,3 +1,4 @@
+/** Rendert eine Seite: Format, Beschnitt, Layout, Papierstruktur, verschobene Elemente und Hilfslinien. */
 import { geometry, type PageFormat } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
@@ -20,6 +21,7 @@ function uniq(arr: string[]): string[] {
   return Array.from(new Set(arr.map((s) => s.trim()).filter(Boolean)));
 }
 
+/** Texte und Motive einer (evtl. zusammengefassten) Tagesseite: Titel, Untertitel, Datum, Koordinaten. */
 export function pageInfo(rows: Row[]): PageInfo {
   const motifs: string[] = [];
   const lists = rows.map((r) => r.motifs.filter(Boolean));
@@ -39,6 +41,7 @@ export function pageInfo(rows: Row[]): PageInfo {
   };
 }
 
+/** Render-Kontext einer Seite: Boxen für Beschnitt, Endformat, Sicherheitsabstand und Textseite, Farben, Schriften, Zufall. */
 export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): RC {
   const format = pageFormat(page, project);
   const g = geometry(format);

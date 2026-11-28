@@ -1,3 +1,4 @@
+/** Layout „Zugfahrkarte“: Altes Bahnticket „Biglietto“: von gestern nach heute, Abriss, Entwerter-Stempel. */
 import { cx, pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { erodeStamp, fillBg, paperGrain, withLayer } from '../texture';

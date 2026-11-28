@@ -1,3 +1,4 @@
+/** Seitenformate (CEWE-Vorlagen, eigene Maße, Doppelseite, Beschnitt) und Umrechnung in Pixel. */
 export interface FormatPreset {
   id: string;
   name: string;

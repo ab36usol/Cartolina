@@ -1,3 +1,4 @@
+/** Layout „Foto-Banner“: Eigenes Foto als Hintergrund mit Verlauf (ohne Foto: gezeichnete Landschaft). */
 import { pick, rnd, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { linear, paperGrain } from '../texture';
