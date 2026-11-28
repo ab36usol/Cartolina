@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { warteBis } from '../helpers/warten';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,7 +11,7 @@ const fixture = (name: string) => JSON.parse(fs.readFileSync(path.resolve('tests
 
 test('Reiseplan v1 wird mit echtem Rendering migriert', async ({ page }) => {
   await page.goto('/#zoom=sonne');
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await warteBis(page, () => (window as any).__ready === true);
   const raw = fixture('reiseplan-v1.json');
   const r = await page.evaluate(async (raw) => {
     const model = await import('/src/model.ts' as string);

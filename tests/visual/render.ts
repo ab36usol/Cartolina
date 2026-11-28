@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { warteBis } from '../helpers/warten';
 
 /**
  * Öffnet die Test-Ansicht (src/debug.ts) mit den gegebenen Hash-Parametern und liefert das gerenderte
@@ -9,7 +10,7 @@ export async function renderDebug(page: Page, hash: string): Promise<Buffer> {
   // Nur den Hash zu ändern lädt die App nicht neu – deshalb erst eine leere Seite.
   await page.goto('about:blank');
   await page.goto('/#' + hash);
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await warteBis(page, () => (window as any).__ready === true);
   await page.evaluate(() => document.fonts.ready);
   const canvas = page.locator('#app canvas');
   await canvas.waitFor({ state: 'attached' });
