@@ -232,3 +232,14 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 .orphan-texts { margin-top: 8px; }
 .orphan-texts .orphan { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; }
 .orphan-texts .orphan span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Druckprüfung */
+.preview-bar button.preflight-badge { font-size: 12px; padding: 3px 10px; border-radius: 12px; }
+.preview-bar button.preflight-badge.ok { color: #2e7d32; }
+.preview-bar button.preflight-badge.info { color: #8a5600; background: #fff4df; border-color: #f0c674; }
+.preview-bar button.preflight-badge.warn { color: #fff; background: #d62828; border-color: #b71c1c; }
+.preview-bar button.preflight-badge.active { box-shadow: 0 0 0 3px rgba(214, 40, 40, 0.25); }
+.preflight-sec > summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
+.preflight-item { font-size: 12.5px; padding: 4px 6px; border-radius: 4px; margin: 2px 0; cursor: default; }
+.preflight-item.warn { background: rgba(214, 40, 40, 0.08); }
+.preflight-item.info { background: rgba(230, 150, 20, 0.08); }
+.preflight-item:hover { outline: 1px dashed currentColor; }

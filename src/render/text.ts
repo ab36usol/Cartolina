@@ -17,6 +17,8 @@ export interface TextOpts {
   key?: string;
   /** Bereits aufgelöster Text (intern, z. B. aus ruledText) – sonst löst drawText selbst auf */
   edit?: ResolvedText | null;
+  /** Zier-Text (z. B. Kartenbeschriftung): darf andere Texte überdecken und über den Falz laufen (Druckprüfung) */
+  decor?: boolean;
 }
 
 function prep(text: string, spec: FontSpec, o: TextOpts): string {
@@ -72,7 +74,7 @@ export function drawText(
   const top = baseline === 'top' ? y : baseline === 'middle' ? y - k * 0.55 : y - k * 0.82;
   const label = t.length > 28 ? t.slice(0, 26) + '…' : t;
   trackElement(ctx, 'text', o.key, `„${label}“`, { x: left, y: top, w: total, h: k * 1.1 }, () => {
-    if (ed) noteTextSpot(ctx, ed, { x: left, y: top, w: total, h: k * 1.1 });
+    if (ed) noteTextSpot(ctx, ed, { x: left, y: top, w: total, h: k * 1.1 }, o.decor);
     ctx.save();
     ctx.font = fontStr(spec, size);
     ctx.textBaseline = baseline;
@@ -165,7 +167,7 @@ export function arcText(
   if (ed && xs.length) {
     const pad = fsize * 0.6;
     const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
-    noteTextSpot(ctx, ed, { x: x0, y: y0, w: Math.max(...xs) + pad - x0, h: Math.max(...ys) + pad - y0 });
+    noteTextSpot(ctx, ed, { x: x0, y: y0, w: Math.max(...xs) + pad - x0, h: Math.max(...ys) + pad - y0 }, true);
   }
   ctx.restore();
 }

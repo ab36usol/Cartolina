@@ -59,6 +59,7 @@ export const previewMethods = {
       this.textSpots = lastTextSpots();
       this.pxPerMm = pxPerMm;
       this.refreshTextsSection();
+      this.updatePreflight();
       if (this.showGuides) drawGuides(ctx, fmt, pxPerMm);
     } catch (e) {
       console.error(e);
@@ -86,6 +87,7 @@ export const previewMethods = {
     const toPx = (pt: DOMPoint): [number, number] => [(pt.x + b) * this.pxPerMm, (pt.y + b) * this.pxPerMm];
     const dpr = window.devicePixelRatio || 1;
     if (this.stringMode) return this.drawStringHandles(g, toPx, dpr);
+    this.drawPreflightMarks(g, toPx, dpr);
     const outline = (pl: Placement, selected: boolean) => {
       const cs = this.corners(pl).map(toPx);
       g.beginPath();

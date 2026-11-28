@@ -202,6 +202,17 @@ Oben links unter **„Format dieser Seite“** stellst du das Format der **gerad
 
 ## 4. Exportieren
 
+**Druckprüfung:** Neben der Seitenangabe über der Vorschau zeigt ein Knopf, ob auf der Seite etwas auffällt – **✓ Druckprüfung** (alles gut), **Hinweise** (orange) oder **Warnungen** (rot). Ein Klick markiert die Stellen in der Vorschau; die Liste steht im Detailbereich unter **„Druckprüfung“**. Geprüft werden:
+
+- Texte über der Schnittkante, sehr nah daran (unter 3 mm) oder außerhalb des Sicherheitsabstands
+- Texte, die bei Doppelseiten über den Falz in der Mitte laufen
+- Texte, die sich überlappen
+- Motive, die über die Schnittkante ragen
+- die Auflösung eigener Fotos (gut ab etwa 250 dpi)
+- ein fehlender Titel
+
+Gibt es Warnungen, fragt Cartolina vor dem Export nach – bei „Alle als ZIP“ für alle Seiten. Stempel, Kartenbeschriftungen und große Zierzahlen dürfen bewusst über anderem Text liegen und werden nicht bemängelt.
+
 - **⬇ Seite exportieren:** speichert die aktuelle Seite in voller Auflösung (**300 dpi**, Auflösung in der Datei hinterlegt). Beispiel für 28 × 21 cm: 3378 × 2551 Pixel.
 - **⬇ Alle als ZIP:** alle Seiten inklusive Übersicht in einer ZIP-Datei.
 - **Dateinamen:** `00_Unsere-Reise.png`, `Tag03_Cinque-Terre.png`, `Tag05_Carrara-Lucca.png` …

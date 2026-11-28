@@ -186,3 +186,53 @@ test('Projektordner: speichern, laden und Warnung, wenn der Ordner anderswo gesp
   });
   expect(saved).toBe('2030-01-01T00:00:00.000Z');
 });
+
+test('Druckprüfung: Text über die Schnittkante geschoben → Warnung, Markierung und Nachfrage vor dem Export', async ({ page }) => {
+  const dialoge: string[] = [];
+  page.on('dialog', (d) => { dialoge.push(d.message()); d.dismiss(); });
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'La Spezia');
+  const badge = page.locator('.preflight-badge');
+  await expect(badge).toHaveText('✓ Druckprüfung');
+
+  // Untertitel per Maus weit nach rechts über den Rand ziehen
+  await warteBis(page, () => (window as any).__cartolina.placements.some((p: any) => p.id === 'untertitel'));
+  const start = await page.evaluate(() => {
+    const a = (window as any).__cartolina;
+    const pl = a.placements.find((p: any) => p.id === 'untertitel');
+    const c = pl.m.transformPoint(new DOMPoint(pl.cx, pl.cy));
+    const ov: HTMLCanvasElement = document.querySelector('canvas.overlay')!;
+    const r = ov.getBoundingClientRect();
+    const b = a.curFormat().bleedMm;
+    return { x: r.left + ((c.x + b) * a.pxPerMm * r.width) / ov.width, y: r.top + ((c.y + b) * a.pxPerMm * r.height) / ov.height, right: r.right };
+  });
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.right - 5, start.y, { steps: 10 });
+  await page.mouse.up();
+  await expect(badge).toContainText('Warnung');
+  expect(await app(page, (a) => a.preflightIssues.some((i: any) => i.level === 'warn' && i.text.includes('Stadt am Golf der Poeten')))).toBe(true);
+
+  // Markierung ein, Liste im Inspektor
+  await badge.click();
+  await expect(page.locator('details.preflight-sec')).toHaveAttribute('open', '');
+  await expect(page.locator('.preflight-item.warn').first()).toContainText('Stadt am Golf der Poeten');
+
+  // Export fragt nach; abgelehnt → kein Download
+  let heruntergeladen = false;
+  page.on('download', () => { heruntergeladen = true; });
+  await page.getByRole('button', { name: '⬇ Seite exportieren' }).click();
+  await expect.poll(() => dialoge.length).toBe(1);
+  expect(dialoge[0]).toContain('Druckprüfung');
+  expect(dialoge[0]).toContain('Trotzdem exportieren?');
+  await page.waitForTimeout(500);
+  expect(heruntergeladen).toBe(false);
+});
+
+test('Druckprüfung: Doppelseite meldet Text im Falz', async ({ page }) => {
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'Carrara');
+  await page.locator('.format input[type=checkbox]').first().check(); // Doppelseite
+  await expect(page.locator('.preflight-badge')).toContainText('Warnung');
+  expect(await app(page, (a) => a.preflightIssues.map((i: any) => i.text).join(' | '))).toContain('Falz');
+});

@@ -15,7 +15,7 @@ export const exportMethods = {
   // ------------------------------------------------------------------ Export
 
   async exportCurrent(this: App): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || !this.confirmPreflight(false)) return;
     this.busy = true;
     const page = this.currentPage();
     toast('Seite wird in 300 dpi erzeugt …', 0);
@@ -31,7 +31,7 @@ export const exportMethods = {
   },
 
   async exportAll(this: App): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || !this.confirmPreflight(true)) return;
     this.busy = true;
     try {
       const blob = await renderAllZip(this.project, this.photos, this.fileType, (d, t, name) => toast(d < t ? `Seite ${d + 1} von ${t}: ${name} …` : 'ZIP wird erstellt …', 0));

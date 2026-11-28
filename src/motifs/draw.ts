@@ -57,6 +57,8 @@ export interface ResolvedText {
 export interface TextSpot extends ResolvedText {
   m: DOMMatrix;
   rect: Rect;
+  /** Zier- oder Stempeltext (Kartenbeschriftung, Text auf einer Stempel-Ebene, Text im Bogen): darf andere Texte überdecken */
+  decor?: boolean;
 }
 
 interface Tracker {
@@ -64,6 +66,8 @@ interface Tracker {
   text?: TextContext;
   textCounts: Map<string, number>;
   spots: TextSpot[];
+  /** Hauptzeichenfläche der Seite (Texte auf anderen Flächen liegen auf Stempel-Ebenen) */
+  main?: CanvasRenderingContext2D;
   edits: Record<string, MotifEdit>;
   unit: number;
   placed: Placement[];
@@ -85,8 +89,8 @@ export function registerBase(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Beginnt die Erfassung aller gezeichneten Elemente einer Seite (für Drag & Drop und freie Plätze). */
-export function beginTracking(edits: Record<string, MotifEdit>, unit: number, text?: TextContext): void {
-  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0, text, textCounts: new Map(), spots: [] };
+export function beginTracking(edits: Record<string, MotifEdit>, unit: number, text?: TextContext, main?: CanvasRenderingContext2D): void {
+  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0, text, textCounts: new Map(), spots: [], main };
 }
 
 let lastContent = new Set<string>();
@@ -123,9 +127,10 @@ export function resolveText(original: string): ResolvedText | null {
 }
 
 /** Merkt sich, wo ein Text gezeichnet wurde (rect in aktuellen Zeichenkoordinaten). */
-export function noteTextSpot(ctx: CanvasRenderingContext2D, r: ResolvedText, rect: Rect): void {
+export function noteTextSpot(ctx: CanvasRenderingContext2D, r: ResolvedText, rect: Rect, decor = false): void {
   if (!tracker) return;
-  tracker.spots.push({ ...r, m: toPageMatrix(ctx), rect });
+  const layer = !!tracker.main && ctx !== tracker.main;
+  tracker.spots.push({ ...r, m: toPageMatrix(ctx), rect, ...(decor || layer ? { decor: true } : {}) });
 }
 
 /** Inhalts-Motive des zuletzt gerenderten Blatts (auch ausgeblendete). */

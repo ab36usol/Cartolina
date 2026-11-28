@@ -120,7 +120,7 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
   ctx.imageSmoothingQuality = 'high';
   const rc = buildRC(ctx, page, project, o);
   const edits = editsFor(page, project);
-  if (edits) beginTracking(edits, motifUnit(format), textContext(page, project));
+  if (edits) beginTracking(edits, motifUnit(format), textContext(page, project), ctx);
   try {
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);

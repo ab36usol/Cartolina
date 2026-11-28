@@ -183,7 +183,7 @@ function drawMapInner(rc: RC, o: MapOpts): Proj {
         const ccx = box.x + box.w / 2, ccy = box.y + box.h / 2, cr = Math.min(box.w, box.h) / 2 - size * 0.4;
         if (Math.hypot(x - lw2 - ccx, y - ccy) > cr || Math.hypot(x + lw2 - ccx, y - ccy) > cr) continue;
       }
-      drawText(ctx, l.text, x, y, spec, size, { align: 'center', color: rgba(style === 'mono' ? o.monoColor ?? c.ink : c.ink, l.kind === 'sea' ? 0.6 : 0.5) });
+      drawText(ctx, l.text, x, y, spec, size, { decor: true, align: 'center', color: rgba(style === 'mono' ? o.monoColor ?? c.ink : c.ink, l.kind === 'sea' ? 0.6 : 0.5) });
     }
   }
 
@@ -243,7 +243,7 @@ function drawMapInner(rc: RC, o: MapOpts): Proj {
     if (o.labelCurrent) {
       const size = Math.min(box.w, box.h) * 0.05;
       const left = x > box.x + box.w * 0.7;
-      drawText(ctx, r.place, x + (left ? -R * 1.8 : R * 1.8), y - R * 0.6, { family: 'Josefin Sans', weight: 700, tracking: 0.12 }, size * 0.62, {
+      drawText(ctx, r.place, x + (left ? -R * 1.8 : R * 1.8), y - R * 0.6, { family: 'Josefin Sans', weight: 700, tracking: 0.12 }, size * 0.62, { decor: true,
         align: left ? 'right' : 'left', color: style === 'mono' ? o.monoColor ?? c.ink : c.ink,
         stroke: { color: style === 'dark' ? c.bg : rgba(c.bg, 0.85), width: size * 0.18 },
       });

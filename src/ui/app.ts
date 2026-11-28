@@ -5,6 +5,7 @@
  */
 import { buildPages, defaultProject, loadLocal, saveLocal, type MotifEdit, type Page, type Project, type Row } from '../model';
 import type { Placement, TextSpot } from '../motifs/draw';
+import type { PreflightIssue } from '../preflight';
 import type { FileType } from '../export/exporter';
 import { clear, h } from './dom';
 import { migrateProject } from '../migrate';
@@ -27,6 +28,7 @@ import { designsMethods } from './designs';
 import { projectFolderMethods } from './project-folder';
 import { testApiMethods } from './test-api';
 import { textEditMethods } from './text-edit';
+import { preflightUiMethods } from './preflight-ui';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
@@ -58,6 +60,12 @@ export class App {
   textEditor: HTMLInputElement | null = null;
   textsBox: HTMLElement | null = null;
   textsSig = '';
+  // Druckprüfung
+  preflightIssues: PreflightIssue[] = [];
+  preflightBadge: HTMLButtonElement | null = null;
+  preflightBox: HTMLElement | null = null;
+  preflightShow = false;
+  preflightHover: PreflightIssue | null = null;
   pxPerMm = 1;
   selKey: string | null = null;
   hoverKey: string | null = null;
@@ -178,6 +186,7 @@ export class App {
         h('button', { onclick: () => this.step(-1), title: 'Vorherige Seite (Alt+↑)' }, '◀'),
         this.pageLabel,
         h('button', { onclick: () => this.step(1), title: 'Nächste Seite (Alt+↓)' }, '▶'),
+        (this.preflightBadge = h('button', { class: 'preflight-badge', onclick: () => this.togglePreflight() }, '✓ Druckprüfung') as HTMLButtonElement),
         h('span', { class: 'grow' }),
         h('label', { class: 'chk', title: 'Rot = Beschnitt (wird abgeschnitten), Blau = Sicherheitsabstand' },
           h('input', { type: 'checkbox', checked: this.showGuides, onchange: (e: Event) => { this.showGuides = (e.target as HTMLInputElement).checked; this.requestPreview(); } }),
@@ -328,7 +337,8 @@ export interface App extends
   Methods<typeof designsMethods>,
   Methods<typeof projectFolderMethods>,
   Methods<typeof testApiMethods>,
-  Methods<typeof textEditMethods> {}
+  Methods<typeof textEditMethods>,
+  Methods<typeof preflightUiMethods> {}
 
 Object.assign(
   App.prototype,
@@ -348,4 +358,5 @@ Object.assign(
   projectFolderMethods,
   testApiMethods,
   textEditMethods,
+  preflightUiMethods,
 );
