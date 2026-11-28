@@ -10,6 +10,9 @@ import { drawMotif } from '../motifs/draw';
 import { deletePhoto } from '../photos';
 import { clear, h, toast } from './dom';
 
+/** Beschriftung der Tabellenfelder für Screenreader */
+const TABLE_LABELS = { place: 'Titel / Ort', date: 'Datum', subtitle: 'Untertitel', country: 'Land' } as const;
+
 export const tableMethods = {
 
   // ------------------------------------------------------------------ Tabelle
@@ -30,7 +33,7 @@ export const tableMethods = {
       tr.addEventListener('click', (e) => { if ((e.target as HTMLElement).tagName === 'TD') this.select({ kind: 'row', id: r.id }); });
       const text = (key: 'place' | 'date' | 'subtitle' | 'country', ph = '') =>
         h('input', {
-          type: 'text', value: r[key], placeholder: ph,
+          type: 'text', value: r[key], placeholder: ph, 'aria-label': `${TABLE_LABELS[key]} (Tag ${r.day})`,
           oninput: (e: Event) => { r[key] = (e.target as HTMLInputElement).value; this.changed(); if (key === 'place') this.updatePageLabel(); },
           onchange: () => { if (key === 'place') this.renderInspector(); },
         });

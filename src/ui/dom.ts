@@ -20,6 +20,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
+  // Barrierefreiheit: Knöpfe nur mit Symbol (◀, ✕, ⬇ …) bekommen ihren Tooltip als zugänglichen Namen
+  if (tag === 'button' && typeof attrs.title === 'string' && !('aria-label' in attrs) && !/\p{L}/u.test(el.textContent ?? '')) {
+    el.setAttribute('aria-label', attrs.title);
+  }
   return el;
 }
 
