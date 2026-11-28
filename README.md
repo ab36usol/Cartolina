@@ -2,6 +2,8 @@
 
 ![Sechs Kapitelseiten aus Cartolina: Skizzenbuch, Krimi-Pinnwand, Briefmarke, Unterwasser, Speisekarte und Kofferaufkleber](Beispiele/00_Titelbild.webp)
 
+> **In short (English):** Cartolina is an offline web app (TypeScript, Vite, Canvas) that generates decorative chapter pages for printed photo books – 19 layouts, over 90 hand-drawn vector motifs, historic city maps with routes, and per-page formats. It runs entirely locally: no CDNs, no network access (enforced by a Content Security Policy). The code is covered by unit tests (Vitest), pixel-exact visual regression tests and an end-to-end test (Playwright), all run in GitHub Actions.
+
 Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · Cinque Terre“. Vorausgefüllt ist eine 11-tägige Reise durch Ligurien und die Toskana.
 
 - Läuft komplett **offline**: keine CDNs, keine Online-Schriften, keine Karten- oder KI-Dienste. Eine Content-Security-Policy mit `connect-src 'none'` blockiert Netzwerkzugriffe.
@@ -37,6 +39,74 @@ Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md).
 </p>
 
 Alle Beispielseiten liegen in [`Beispiele/`](Beispiele/), dazu die [Motiv-Übersicht](Beispiele/Motiv-Uebersicht.webp). Die Vorschaubilder sind verkleinert (1600 px, WebP) und werden mit `npm run previews` direkt aus der App erzeugt.
+
+## Tests
+
+| Befehl | Was wird geprüft |
+|---|---|
+| `npm test` | Unit-Tests (Vitest): Datenmodell, Migration alter Projektstände, Seitenformate, Speichern und Laden im Projektordner (Byte für Byte gegen das heutige Format, Round-Trip über Ordner und ZIP), Motiv-Bibliothek |
+| `npm run test:visual` | Visuelle Regressionstests (Playwright, Chromium): 67 Ansichten – alle Layouts, alle Seiten der Beispielreise, Formate, Paletten, Schrift-Sets, Stadtplan-Stile, Erfolge – werden über die Test-Ansicht gerendert und Pixel für Pixel mit Referenzbildern verglichen |
+| `npm run test:e2e` | Bedienung im Browser: Tag und Layout wechseln, Motiv per Maus verschieben, Design duplizieren, PNG exportieren; dazu die Migration eines alten Reiseplans mit echtem Rendering |
+| `npm run previews` | Erzeugt die Vorschaubilder in `Beispiele/` neu, direkt aus der App |
+
+Einmalig vorher: `npx playwright install chromium`. Die Browser-Tests starten den Vite-Dev-Server selbst.
+
+**Referenzbilder** liegen je Betriebssystem in `tests/visual/__screenshots__/` (`win32` lokal, `linux` für GitHub Actions), weil sich die Schriftglättung unterscheidet. Ändert sich das Aussehen bewusst:
+- lokal: `npm run test:visual -- --update-snapshots` (und `npm run test:e2e -- --update-snapshots`)
+- für Linux: auf GitHub unter *Actions → CI → Run workflow* den Haken „Referenzbilder für Linux neu erzeugen“ setzen, das Artefakt `referenzbilder-linux` herunterladen und nach `tests/visual/__screenshots__/linux/` entpacken.
+
+**Test-Ansicht:** Mit Hash-Parametern zeigt die App statt der Oberfläche nur eine gerenderte Seite, z. B. `#page=3&layout=stempel&dpi=100&seed=5` (weitere Parameter in `src/debug.ts`). Darauf bauen die visuellen Tests und `npm run previews` auf.
+
+Die GitHub Action (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Typprüfung, Unit-Tests, visuelle Tests, E2E-Test und Build aus und lädt bei Fehlern die Diff-Bilder als Artefakt hoch.
+
+## Projektstruktur
+
+```
+src/
+  main.ts            Einstieg: Schriften laden, App oder Test-Ansicht starten
+  debug.ts           Test-Ansicht (#page=…, #zoom=…, #erfolge=…)
+  model.ts           Datenmodell: Projekt, Tage, Design-Varianten, Seiten, Beispielreise
+  migrate.ts         Migration älterer Projektstände
+  formats.ts         Seitenformate und Umrechnung in Pixel
+  ui/                Oberfläche: app.ts (Zustand, Grundgerüst) und thematische Module
+                     (Tabelle, Inspektor, Format, Vorschau, Drag & Drop, Designs,
+                     Stadtplan-Route, Pinnwand-Schnüre, Erfolge, Export, Projektordner …)
+  render/            Rendering auf Canvas: page.ts, Text, Texturen, Mini-Karte
+    layouts/         ein Modul pro Layout, dazu gemeinsame Bausteine (common.ts, kit.ts)
+  motifs/            Motiv-Bibliothek (library.ts + bibliothek/), Zeichnen und Platzieren
+  achievements/      Erfolge-Abzeichen in vier Stilen
+  citymaps/          historische Stadtpläne und Kartenstile
+  storage/folder.ts  Projektordner: Speichern und Laden (File System Access API oder ZIP)
+  export/            PNG-/JPG-Export mit 300 dpi, ZIP
+tests/
+  unit/              Vitest
+  visual/            Playwright: Referenzbilder je Betriebssystem
+  e2e/               Playwright: Bedienung der App
+  fixtures/          gespeicherte Projekte im heutigen und in älteren Formaten
+scripts/             build-previews.mjs (Vorschaubilder), build-geo.mjs (Länderumrisse)
+assets/              Schriften, historische Karten, Lizenzen
+dist/Cartolina.html  Offline-Einzeldatei (npm run build)
+```
+
+## Entstehung und Arbeitsweise mit KI
+
+> ✏️ **PLATZHALTER – dieser Abschnitt wird noch von mir geschrieben.** Die Stichpunkte unten sind nur die Gliederung.
+
+### Werkzeuge
+
+> ✏️ PLATZHALTER: Welche KI-Werkzeuge und Modelle wurden wofür eingesetzt?
+
+### Arbeitsweise
+
+> ✏️ PLATZHALTER: Wie lief die Zusammenarbeit ab (Aufgaben formulieren, Pläne prüfen, kleine Schritte, Commits)?
+
+### Wie die Ergebnisse geprüft wurden
+
+> ✏️ PLATZHALTER: Manuelle Prüfung, Tests, Referenzbilder, Code-Review …
+
+### Wo die KI danebenlag
+
+> ✏️ PLATZHALTER: Konkrete Beispiele für Fehler oder Irrwege und wie sie aufgefallen sind.
 
 ## Lizenzen
 
