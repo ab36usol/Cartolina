@@ -4,6 +4,8 @@ import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { version: string };
+
 /**
  * Datenschutz: index.html enthält eine Content-Security-Policy mit connect-src 'none'.
  *  - Im Build (eine einzige HTML-Datei) bleibt sie streng: kein Netzwerk, keine externen Quellen.
@@ -51,8 +53,13 @@ function finalizeSingleFile(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: './',
+  // Version und Build-Datum für die Anzeige in der App (im Dev-Server: „Entwicklung“)
+  define: {
+    __CARTOLINA_VERSION__: JSON.stringify(pkg.version),
+    __CARTOLINA_BUILD__: JSON.stringify(command === 'build' ? new Date().toISOString().slice(0, 10) : 'Entwicklung'),
+  },
   plugins: [cspPlugin(), viteSingleFile(), finalizeSingleFile()],
   server: { port: 5173, strictPort: true, host: '127.0.0.1' },
   preview: { port: 5174, host: '127.0.0.1' },
@@ -61,4 +68,4 @@ export default defineConfig({
     assetsInlineLimit: 100_000_000,
     chunkSizeWarningLimit: 100_000,
   },
-});
+}));

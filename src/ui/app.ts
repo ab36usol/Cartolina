@@ -8,6 +8,7 @@ import type { Placement, TextSpot } from '../motifs/draw';
 import type { FileType } from '../export/exporter';
 import { clear, h } from './dom';
 import { migrateProject } from '../migrate';
+import { versionLabel } from '../version';
 import { onMapLoaded } from '../citymaps/catalog';
 import { hasFolderApi, type DirHandle } from '../storage/folder';
 import { keyboardMethods } from './keyboard';
@@ -106,7 +107,7 @@ export class App {
     this.projName = h('span', { class: 'sub proj-name' });
     const fileInput = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onchange: (e: Event) => this.importJson(e) }) as HTMLInputElement;
     const header = h('header', { class: 'topbar' },
-      h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'Cartolina'), this.projName),
+      h('div', { class: 'brand' }, h('span', { class: 'logo', title: `Cartolina · ${versionLabel()}` }, 'Cartolina'), this.projName),
       this.formatBox,
       h('div', { class: 'actions' },
         h('select', { class: 'ft', title: 'Dateityp für den Export', onchange: (e: Event) => (this.fileType = (e.target as HTMLSelectElement).value as FileType) },
@@ -127,6 +128,8 @@ export class App {
             h('button', { onclick: () => fileInput.click() }, 'Reiseplan-JSON laden …'),
             h('hr'),
             h('button', { onclick: () => this.resetProject() }, 'Neues Projekt (Beispiel-Reise)'),
+            h('hr'),
+            h('div', { class: 'menu-version' }, `Cartolina · ${versionLabel()}`),
           ),
           fileInput,
         ),

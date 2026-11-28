@@ -1,7 +1,7 @@
 {
   "name": "cartolina",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lokale Web-App für Kapitelseiten im Fotobuch (offline, ohne Internet)",
   "type": "module",
   "scripts": {

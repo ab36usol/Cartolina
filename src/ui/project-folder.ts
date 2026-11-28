@@ -4,6 +4,7 @@
  */
 import type { App } from './app';
 import { defaultProject, loadLocal, saveLocal, slug, designsOf } from '../model';
+import { versionLabel } from '../version';
 import { downloadBlob } from '../export/binary';
 import { blobToImage, loadPhotoBlob, savePhoto } from '../photos';
 import { h, toast } from './dom';
@@ -227,6 +228,7 @@ export const projectFolderMethods = {
         this.startNew();
       }),
     );
+    dlg.append(h('p', { class: 'start-version' }, `Cartolina · ${versionLabel()}`));
     // Escape = mit dem angezeigten Stand weiterarbeiten
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg);
