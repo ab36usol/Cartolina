@@ -5,6 +5,7 @@ import { MOTIF_MAP } from '../motifs/library';
 import { prng } from '../motifs/shapes';
 import { mix, rgba, type Colors } from '../palettes';
 import { arcText } from '../render/text';
+import { roundRect } from '../render/core';
 import type { FontSpec } from '../fonts';
 
 export type BadgeStyle = 'buchmalerei' | 'medaille' | 'siegel' | 'majolika';
@@ -102,16 +103,6 @@ function figureColors(style: BadgeStyle): Colors {
     default:
       return { bg: '#F0E4C6', ink: '#1A110A', a1: '#C0392B', a2: '#E2A72E', a3: '#2F5DA8', a4: '#7B3F8C' };
   }
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 /** Motiv auf eigene Ebene zeichnen und mit Schlagschatten einsetzen. */

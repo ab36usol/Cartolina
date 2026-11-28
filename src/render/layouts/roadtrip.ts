@@ -1,4 +1,4 @@
-import { rnd, type RC } from '../core';
+import { rnd, roundRect, type RC } from '../core';
 import { drawText, fitSize, ruledText } from '../text';
 import { erodeStamp, fillBg, linear, paperGrain, withLayer } from '../texture';
 import { drawMotif, leafColor, occupyRect, trackElement } from '../../motifs/draw';
@@ -217,16 +217,6 @@ function hills(ctx: CanvasRenderingContext2D, x0: number, w: number, base: numbe
   ctx.lineTo(x0 + w, base + amp);
   ctx.closePath();
   ctx.fill();
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, ang: number, color: string): void {

@@ -1,4 +1,4 @@
-import type { Box, RC } from '../core';
+import { roundRect, type Box, type RC } from '../core';
 import { drawText, fitSize } from '../text';
 import { fillBg, paperGrain } from '../texture';
 import { drawMotif, trackElement } from '../../motifs/draw';
@@ -97,7 +97,7 @@ export function renderOverview(rc: RC): void {
   // Etiketten
   for (const l of labels) {
     ctx.fillStyle = rgba(mix(c.bg, '#ffffff', 0.5), 0.85);
-    roundRectPath(ctx, l.x - u * 0.8, l.y - u * 0.6, l.w + u * 1.6, l.h + u * 1.2, u * 1.2);
+    roundRect(ctx, l.x - u * 0.8, l.y - u * 0.6, l.w + u * 1.6, l.h + u * 1.2, u * 1.2);
     ctx.fill();
     const showIcon = ov.showMotifs && l.r.motifs[0] && MOTIF_MAP[l.r.motifs[0]];
     if (showIcon) drawMotif(ctx, l.r.motifs[0], l.x + l.w / 2, l.y + iconS / 2, iconS, { colors: c, weight: 1.1 });
@@ -152,14 +152,4 @@ function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
-}
-
-function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
