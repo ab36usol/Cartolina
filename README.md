@@ -2,7 +2,7 @@
 
 ![Sechs Kapitelseiten aus Cartolina: Skizzenbuch, Krimi-Pinnwand, Briefmarke, Unterwasser, Speisekarte und Kofferaufkleber](Beispiele/00_Titelbild.webp)
 
-> **In short (English):** Cartolina is an offline web app (TypeScript, Vite, Canvas) that generates decorative chapter pages for printed photo books – 19 layouts, over 90 hand-drawn vector motifs, historic city maps with routes, and per-page formats. It runs entirely locally: no CDNs, no network access (enforced by a Content Security Policy). The code is covered by unit tests (Vitest), pixel-exact visual regression tests and an end-to-end test (Playwright), all run in GitHub Actions.
+> **In short (English):** [Open in the browser](https://ab36usol.github.io/Cartolina/). Cartolina is an offline web app (TypeScript, Vite, Canvas) that generates decorative chapter pages for printed photo books – 19 layouts, over 90 hand-drawn vector motifs, historic city maps with routes, and per-page formats. It runs entirely locally: no CDNs, no network access (enforced by a Content Security Policy). The code is covered by unit tests (Vitest), pixel-exact visual regression tests and an end-to-end test (Playwright), all run in GitHub Actions.
 
 Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · Cinque Terre“. Vorausgefüllt ist eine 11-tägige Reise durch Ligurien und die Toskana.
 
@@ -18,6 +18,7 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 
 ## Schnellstart
 
+- **Im Browser öffnen:** [ab36usol.github.io/Cartolina](https://ab36usol.github.io/Cartolina/) – ohne Installation. Nach dem Laden läuft alles lokal, Projekte und Fotos verlassen den Rechner nicht.
 - **Windows:** Doppelklick auf `Start.bat`. Voraussetzung ist [Node.js](https://nodejs.org/de).
 - **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen.
 - **Entwicklung:** `npm install`, dann `npm run dev`. Die Offline-Einzeldatei erzeugst du mit `npm run build`.
@@ -57,7 +58,7 @@ Einmalig vorher: `npx playwright install chromium`. Die Browser-Tests starten de
 
 **Test-Ansicht:** Mit Hash-Parametern zeigt die App statt der Oberfläche nur eine gerenderte Seite, z. B. `#page=3&layout=stempel&dpi=100&seed=5` (weitere Parameter in `src/debug.ts`). Darauf bauen die visuellen Tests und `npm run previews` auf.
 
-Die GitHub Action (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Typprüfung, Unit-Tests, visuelle Tests, E2E-Test und Build aus und lädt bei Fehlern die Diff-Bilder als Artefakt hoch.
+Die GitHub Action (`.github/workflows/ci.yml`) führt bei jedem Push und Pull Request Typprüfung, Unit-Tests, visuelle Tests, E2E-Test und Build aus und lädt bei Fehlern die Diff-Bilder als Artefakt hoch. Ist sie auf `main` grün, veröffentlicht `.github/workflows/pages.yml` den frischen Build auf GitHub Pages.
 
 ## Projektstruktur
 
