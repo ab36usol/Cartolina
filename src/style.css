@@ -255,3 +255,17 @@ dialog.style-transfer .chk { display: block; margin: 5px 0; }
 dialog.style-transfer .chk.all { font-weight: 600; }
 dialog.style-transfer .st-days { max-height: 46vh; overflow: auto; border-top: 1px solid var(--line); padding-top: 4px; }
 dialog.style-transfer .st-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* Seitenübersicht */
+.page-grid { flex: 1; overflow: auto; min-height: 0; padding: 12px 16px; background: repeating-conic-gradient(#e9e5de 0 25%, #efebe5 0 50%) 0 0 / 22px 22px; }
+.page-grid[hidden], .stage[hidden] { display: none; }
+.page-grid .grid-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.page-grid .grid-tiles { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.page-grid .grid-tile { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel, #fff); border-radius: 8px; text-align: left; }
+.page-grid .grid-tile.current { outline: 3px solid var(--accent, #2f6fdb); }
+.page-grid .grid-thumb { display: block; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18); background: #fff; }
+.page-grid .grid-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+.page-grid .grid-badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+.page-grid .grid-badge.ok { color: #2e7d32; }
+.page-grid .grid-badge.info { color: #8a5600; background: #fff4df; }
+.page-grid .grid-badge.warn { color: #fff; background: #d62828; }
+.preview-bar button.grid-btn.active { background: var(--accent, #2f6fdb); color: #fff; border-color: var(--accent, #2f6fdb); }

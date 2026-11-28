@@ -287,3 +287,22 @@ test('Stil übertragen: Palette und Schrift auf alle anderen Tage', async ({ pag
   // Layouts sind unverändert (nicht ausgewählt)
   expect(await app(page, (a) => a.project.rows[0].layout)).toBe('roadtrip');
 });
+
+test('Seitenübersicht: alle Seiten als Vorschaubilder, Klick springt zur Seite', async ({ page }) => {
+  await starteNeuesProjekt(page);
+  await page.getByRole('button', { name: '▦ Alle Seiten' }).click();
+  const tiles = page.locator('.page-grid .grid-tile');
+  await expect(tiles).toHaveCount(14);
+  await expect(page.locator('.stage')).toBeHidden();
+  // alle Seiten gezeichnet und geprüft
+  await expect.poll(() => page.locator('.page-grid .grid-badge').evaluateAll((els) => els.every((e) => e.textContent !== '…')), { timeout: 15_000 }).toBe(true);
+  await tiles.filter({ hasText: 'Tag 8 · Genua' }).click();
+  await expect(page.locator('.page-grid')).toBeHidden();
+  await expect(page.locator('.stage')).toBeVisible();
+  await expect(page.locator('.page-label')).toContainText('Genua');
+  // Esc schließt die Übersicht
+  await page.getByRole('button', { name: '▦ Alle Seiten' }).click();
+  await expect(page.locator('.page-grid')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.page-grid')).toBeHidden();
+});

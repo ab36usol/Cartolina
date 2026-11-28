@@ -19,6 +19,8 @@ export const keyboardMethods = {
     } else if (e.altKey && (e.key === 'w' || e.key === 'W')) {
       e.preventDefault();
       this.reroll();
+    } else if (e.key === 'Escape' && this.gridMode) {
+      this.togglePageGrid(false);
     } else if (e.key === 'Escape' && this.picker.open) {
       this.picker.close();
     } else if (this.stringMode && !editing && (e.key === 'Enter' || e.key === 'Escape')) {

@@ -84,6 +84,8 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 
 **Stil übertragen:** Unter den Designs öffnet **„🎨 Stil auf andere Tage übertragen …“** einen Dialog. Dort wählst du, was übernommen wird – Farbpalette (mit eigenen Farben), Schrift-Set, Layout, Seitenformat – und auf welche Tage. Beim Layout bleiben die Handanpassungen der Zieltage pro Layout erhalten.
 
+**Seitenübersicht:** **▦ Alle Seiten** über der Vorschau zeigt alle Seiten als kleine Vorschaubilder, jeweils mit dem Ergebnis der Druckprüfung. Ein Klick öffnet die Seite, **Esc** schließt die Übersicht.
+
 ### Unten im Detailbereich (für die ausgewählte Zeile)
 
 | Bereich | Was du einstellst |

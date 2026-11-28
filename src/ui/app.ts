@@ -30,6 +30,7 @@ import { testApiMethods } from './test-api';
 import { textEditMethods } from './text-edit';
 import { preflightUiMethods } from './preflight-ui';
 import { styleTransferMethods } from './style-transfer';
+import { pageGridMethods } from './page-grid';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
@@ -67,6 +68,11 @@ export class App {
   preflightBox: HTMLElement | null = null;
   preflightShow = false;
   preflightHover: PreflightIssue | null = null;
+  // Seitenübersicht
+  gridMode = false;
+  pageGrid!: HTMLElement;
+  gridButton: HTMLButtonElement | null = null;
+  gridRaf = 0;
   pxPerMm = 1;
   selKey: string | null = null;
   hoverKey: string | null = null;
@@ -198,6 +204,7 @@ export class App {
         this.pageLabel,
         h('button', { onclick: () => this.step(1), title: 'Nächste Seite (Alt+↓)' }, '▶'),
         (this.preflightBadge = h('button', { class: 'preflight-badge', onclick: () => this.togglePreflight() }, '✓ Druckprüfung') as HTMLButtonElement),
+        (this.gridButton = h('button', { class: 'grid-btn', onclick: () => this.togglePageGrid(), title: 'Alle Seiten als kleine Vorschaubilder' }, '▦ Alle Seiten') as HTMLButtonElement),
         h('span', { class: 'grow' }),
         h('label', { class: 'chk', title: 'Rot = Beschnitt (wird abgeschnitten), Blau = Sicherheitsabstand' },
           h('input', { type: 'checkbox', checked: this.showGuides, onchange: (e: Event) => { this.showGuides = (e.target as HTMLInputElement).checked; this.requestPreview(); } }),
@@ -209,6 +216,7 @@ export class App {
         h('button', { onclick: () => this.select({ kind: 'motifs' }), title: 'Alle Motive auf einer Seite ansehen' }, 'Motiv-Übersicht'),
       ),
       this.stage,
+      (this.pageGrid = h('div', { class: 'page-grid', hidden: true })),
       this.infoLine,
     );
     this.picker = h('dialog', { class: 'picker', 'aria-label': 'Motive auswählen' });
@@ -351,7 +359,8 @@ export interface App extends
   Methods<typeof testApiMethods>,
   Methods<typeof textEditMethods>,
   Methods<typeof preflightUiMethods>,
-  Methods<typeof styleTransferMethods> {}
+  Methods<typeof styleTransferMethods>,
+  Methods<typeof pageGridMethods> {}
 
 Object.assign(
   App.prototype,
@@ -373,4 +382,5 @@ Object.assign(
   textEditMethods,
   preflightUiMethods,
   styleTransferMethods,
+  pageGridMethods,
 );
