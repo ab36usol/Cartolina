@@ -120,7 +120,7 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 
 - Deine Anpassungen werden gespeichert und erscheinen genauso im Export.
 - Titel und Texte behalten ihre Anpassung auch dann, wenn du den Text in der Tabelle änderst.
-- **Jedes Layout merkt sich seine eigenen Anpassungen.** Wechselst du das Layout, werden die Anpassungen des bisherigen Layouts aufgehoben; kehrst du zurück, ist alles wieder an seinem Platz. Das gilt pro Design und wird im Projektordner mitgespeichert.
+- **Jedes Layout merkt sich seine eigenen Anpassungen und seine Farbpalette.** Wechselst du das Layout, werden Anpassungen und Palette des bisherigen Layouts aufgehoben; kehrst du zurück, ist alles wieder wie vorher. Ein Layout ohne eigene Palette übernimmt beim ersten Wechsel die aktuelle. Das gilt pro Design und wird im Projektordner mitgespeichert.
 - **„Neu würfeln“** setzt die Anpassungen dieser Seite zurück. Vorher fragt die App nach.
 
 ### Die Layouts im Überblick

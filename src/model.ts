@@ -59,6 +59,12 @@ export interface RoutePoint {
   name: string;
 }
 
+/** Farbpalette eines Layouts samt eigener Farbanpassungen */
+export interface LayoutPalette {
+  palette: PaletteId;
+  colors: Partial<Colors>;
+}
+
 export interface CityMapSettings {
   mapId: string;
   style: MapStyle;
@@ -145,6 +151,8 @@ export interface Row {
   pinboard?: PinboardSettings;
   /** Von Hand verschobene Elemente der anderen Layouts (beim Layoutwechsel aufgehoben, damit nichts verloren geht) */
   layoutEdits?: Partial<Record<LayoutId, Record<string, MotifEdit>>>;
+  /** Farbpalette und eigene Farben der anderen Layouts (beim Layoutwechsel aufgehoben) */
+  layoutPalettes?: Partial<Record<LayoutId, LayoutPalette>>;
   /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
   designs?: RowDesign[];
   activeDesignId?: string;
@@ -155,10 +163,10 @@ export interface Row {
 /** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
 export const DESIGN_KEYS = [
   'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
-  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard', 'layoutEdits',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes',
 ] as const;
 /** Designfelder, die fehlen dürfen (fehlt = Standard) */
-const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard', 'layoutEdits'];
+const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes'];
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 export type DesignData = Pick<Row, DesignKey>;
 
@@ -223,8 +231,9 @@ export function applyDesign(r: Row, d: RowDesign): void {
 }
 
 /**
- * Layout einer Zeile wechseln, ohne Handarbeit zu verlieren: Die Anpassungen (motifEdits) des bisherigen Layouts
- * werden in layoutEdits aufgehoben, die des neuen Layouts – falls vorhanden – wiederhergestellt.
+ * Layout einer Zeile wechseln, ohne Handarbeit zu verlieren: Die Anpassungen (motifEdits) und die Farbpalette des
+ * bisherigen Layouts werden aufgehoben (layoutEdits, layoutPalettes), die des neuen Layouts – falls vorhanden –
+ * wiederhergestellt. Hat das neue Layout noch keine eigene Palette, bleibt die aktuelle.
  */
 export function switchLayout(r: Row, to: LayoutId): void {
   if (r.layout === to) return;
@@ -233,9 +242,19 @@ export function switchLayout(r: Row, to: LayoutId): void {
   else delete stash[r.layout];
   r.motifEdits = stash[to] ?? {};
   delete stash[to];
-  r.layout = to;
   if (Object.keys(stash).length) r.layoutEdits = stash;
   else delete r.layoutEdits;
+
+  const pals = { ...(r.layoutPalettes ?? {}) };
+  pals[r.layout] = { palette: r.palette, colors: r.colors ?? {} };
+  const next = pals[to];
+  if (next) {
+    r.palette = next.palette;
+    r.colors = next.colors;
+  }
+  delete pals[to];
+  r.layoutPalettes = pals;
+  r.layout = to;
 }
 
 /** Wird ein Foto noch von irgendeiner Zeile oder einem Design benutzt? */
@@ -494,6 +513,9 @@ export function normalizeProject(raw: any): Project {
     const le = normalizeLayoutEdits(out.layoutEdits);
     if (le) out.layoutEdits = le;
     else delete out.layoutEdits;
+    const lp = normalizeLayoutPalettes(out.layoutPalettes);
+    if (lp) out.layoutPalettes = lp;
+    else delete out.layoutPalettes;
     designsOf(out);
     return out;
   });
@@ -541,6 +563,8 @@ export function normalizeDesignData(raw: any): DesignData {
   if (!d.pinboard) delete d.pinboard;
   d.layoutEdits = normalizeLayoutEdits(d.layoutEdits);
   if (!d.layoutEdits) delete d.layoutEdits;
+  d.layoutPalettes = normalizeLayoutPalettes(d.layoutPalettes);
+  if (!d.layoutPalettes) delete d.layoutPalettes;
   return d;
 }
 
@@ -551,6 +575,17 @@ export function normalizeLayoutEdits(raw: any): Row['layoutEdits'] | undefined {
   for (const [k, v] of Object.entries(raw)) {
     if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) continue;
     out[k as LayoutId] = v as Record<string, MotifEdit>;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Aufgehobene Paletten anderer Layouts prüfen; Einträge ohne gültige Palette entfallen. */
+export function normalizeLayoutPalettes(raw: any): Row['layoutPalettes'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Row['layoutPalettes'] = {};
+  for (const [k, v] of Object.entries(raw as Record<string, any>)) {
+    if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || typeof v.palette !== 'string') continue;
+    out[k as LayoutId] = { palette: v.palette as PaletteId, colors: v.colors && typeof v.colors === 'object' && !Array.isArray(v.colors) ? v.colors : {} };
   }
   return Object.keys(out).length ? out : undefined;
 }

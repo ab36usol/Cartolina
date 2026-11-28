@@ -342,3 +342,29 @@ describe('Layoutwechsel behält Anpassungen (switchLayout)', () => {
     expect(normalizeDesignData({ layoutEdits: {} })).not.toHaveProperty('layoutEdits');
   });
 });
+
+describe('Farbpalette pro Layout (switchLayout)', () => {
+  it('neues Layout übernimmt die aktuelle Palette; beim Zurückwechseln kommt die alte wieder', () => {
+    const r = defaultProject().rows[2]; // skizzenbuch, Palette „bunt“
+    r.colors = { a1: '#112233' };
+    switchLayout(r, 'stempel');
+    expect(r.palette).toBe('bunt'); // noch keine eigene → aktuelle bleibt
+    expect(r.colors).toEqual({ a1: '#112233' });
+    r.palette = 'noir';
+    r.colors = {};
+    switchLayout(r, 'skizzenbuch');
+    expect(r.palette).toBe('bunt');
+    expect(r.colors).toEqual({ a1: '#112233' });
+    switchLayout(r, 'stempel');
+    expect(r.palette).toBe('noir');
+    expect(r.colors).toEqual({});
+    expect(r.layoutPalettes).toEqual({ skizzenbuch: { palette: 'bunt', colors: { a1: '#112233' } } });
+  });
+
+  it('gehört zum Design und wird normalisiert', () => {
+    expect(DESIGN_KEYS).toContain('layoutPalettes');
+    const d = normalizeDesignData({ layoutPalettes: { krimi: { palette: 'noir' }, quatsch: { palette: 'meer' }, stempel: { colors: {} } } });
+    expect(d.layoutPalettes).toEqual({ krimi: { palette: 'noir', colors: {} } });
+    expect(normalizeDesignData({ layoutPalettes: 'x' })).not.toHaveProperty('layoutPalettes');
+  });
+});
