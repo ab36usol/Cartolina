@@ -272,3 +272,18 @@ test('Automatisch speichern in den verbundenen Projektordner', async ({ page }) 
   }), { timeout: 10_000 }).toBe('noir');
   expect(await app(page, (a) => a.dirty)).toBe(false);
 });
+
+test('Stil übertragen: Palette und Schrift auf alle anderen Tage', async ({ page }) => {
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'Krimidinner'); // Palette noir, Schrift elegant
+  await page.getByRole('button', { name: /Stil auf andere Tage übertragen/ }).click();
+  const dlg = page.locator('dialog.style-transfer');
+  await expect(dlg).toBeVisible();
+  await dlg.getByLabel('Alle anderen Tage').check();
+  await dlg.getByRole('button', { name: 'Übertragen' }).click();
+  await expect(dlg).toHaveCount(0);
+  const r = await app(page, (a) => a.project.rows.map((x: any) => `${x.palette}/${x.fontSet}`));
+  expect(new Set(r)).toEqual(new Set(['noir/elegant']));
+  // Layouts sind unverändert (nicht ausgewählt)
+  expect(await app(page, (a) => a.project.rows[0].layout)).toBe('roadtrip');
+});

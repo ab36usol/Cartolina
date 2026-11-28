@@ -82,6 +82,8 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 - **Ort, Datum, Untertitel, Land, Koordinaten und Notiz** gehören zum Tag und gelten für alle seine Designs.
 - Hat ein Tag mehrere Designs, steht der Name des aktiven Designs in der Tabelle unter dem Layout. Exportiert wird immer das aktive Design.
 
+**Stil übertragen:** Unter den Designs öffnet **„🎨 Stil auf andere Tage übertragen …“** einen Dialog. Dort wählst du, was übernommen wird – Farbpalette (mit eigenen Farben), Schrift-Set, Layout, Seitenformat – und auf welche Tage. Beim Layout bleiben die Handanpassungen der Zieltage pro Layout erhalten.
+
 ### Unten im Detailbereich (für die ausgewählte Zeile)
 
 | Bereich | Was du einstellst |

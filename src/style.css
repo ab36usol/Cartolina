@@ -244,3 +244,14 @@ dialog.picker::backdrop { background: rgba(30, 28, 25, 0.45); }
 .preflight-item.info { background: rgba(230, 150, 20, 0.08); }
 .preflight-item:hover { outline: 1px dashed currentColor; }
 .menu-check { display: flex; align-items: center; gap: 6px; padding: 6px 10px; white-space: nowrap; cursor: pointer; }
+/* Stil übertragen */
+.style-transfer-btn { width: 100%; margin: 4px 0 8px; }
+dialog.style-transfer { width: min(760px, 92vw); border: none; border-radius: 12px; padding: 18px 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+dialog.style-transfer::backdrop { background: rgba(30, 28, 25, 0.45); }
+dialog.style-transfer h3 { margin: 0 0 10px; }
+dialog.style-transfer h4 { margin: 6px 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+dialog.style-transfer .st-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+dialog.style-transfer .chk { display: block; margin: 5px 0; }
+dialog.style-transfer .chk.all { font-weight: 600; }
+dialog.style-transfer .st-days { max-height: 46vh; overflow: auto; border-top: 1px solid var(--line); padding-top: 4px; }
+dialog.style-transfer .st-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }

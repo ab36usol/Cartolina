@@ -29,6 +29,7 @@ import { projectFolderMethods, readAutosave } from './project-folder';
 import { testApiMethods } from './test-api';
 import { textEditMethods } from './text-edit';
 import { preflightUiMethods } from './preflight-ui';
+import { styleTransferMethods } from './style-transfer';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
@@ -349,7 +350,8 @@ export interface App extends
   Methods<typeof projectFolderMethods>,
   Methods<typeof testApiMethods>,
   Methods<typeof textEditMethods>,
-  Methods<typeof preflightUiMethods> {}
+  Methods<typeof preflightUiMethods>,
+  Methods<typeof styleTransferMethods> {}
 
 Object.assign(
   App.prototype,
@@ -370,4 +372,5 @@ Object.assign(
   testApiMethods,
   textEditMethods,
   preflightUiMethods,
+  styleTransferMethods,
 );

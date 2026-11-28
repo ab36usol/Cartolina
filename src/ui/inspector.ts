@@ -37,6 +37,7 @@ export const inspectorMethods = {
       ),
       r.note ? h('p', { class: 'note' }, '📝 ', r.note) : null,
       this.designSection(r),
+      this.styleTransferButton(r),
       page.kind === 'day' && page.rows.length > 1 && page.rows[0].id !== r.id
         ? h('p', { class: 'note merged-note' }, `🔗 Diese Zeile steht auf der gemeinsamen Seite „${pageTitle(page.rows)}“. Layout, Farben, Schrift und Variante werden in der ersten Zeile („${page.rows[0].place}“) eingestellt.`)
         : null,
