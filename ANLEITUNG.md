@@ -86,6 +86,8 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 
 **Seitenübersicht:** **▦ Alle Seiten** über der Vorschau zeigt alle Seiten als kleine Vorschaubilder, jeweils mit dem Ergebnis der Druckprüfung. Ein Klick öffnet die Seite, **Esc** schließt die Übersicht.
 
+**Daten aus Fotos:** Lädst du bei einem Tag ein eigenes Foto hoch, liest Cartolina das **Aufnahmedatum** und die **GPS-Position** aus dem Foto (EXIF) und trägt sie ein – aber nur in leere Felder. Das passiert komplett im Browser.
+
 ### Unten im Detailbereich (für die ausgewählte Zeile)
 
 | Bereich | Was du einstellst |

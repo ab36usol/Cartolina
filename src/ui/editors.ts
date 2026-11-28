@@ -8,7 +8,26 @@ import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type
 import { FONT_SETS, type FontSetId } from '../fonts';
 import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
 import { blobToImage, paletteFromImage, prepareFile, savePhoto } from '../photos';
+import { formatPhotoDate, readPhotoMeta, type PhotoMeta } from '../exif';
 import { clear, h, toast } from './dom';
+
+/**
+ * Trägt Aufnahmedatum und GPS-Position aus den EXIF-Daten in leere Felder des Tages ein (überschreibt nie).
+ * Liefert, was eingetragen wurde (für den Hinweis).
+ */
+export function applyPhotoMeta(r: Row, meta: PhotoMeta): string[] {
+  const taken: string[] = [];
+  if (meta.date && !r.date.trim()) {
+    r.date = formatPhotoDate(meta.date);
+    taken.push(`Datum ${r.date}`);
+  }
+  if (meta.lat !== undefined && meta.lon !== undefined && r.lat == null && r.lon == null) {
+    r.lat = Math.round(meta.lat * 10000) / 10000;
+    r.lon = Math.round(meta.lon * 10000) / 10000;
+    taken.push('Koordinaten');
+  }
+  return taken;
+}
 
 export const editorsMethods = {
 
@@ -68,6 +87,8 @@ export const editorsMethods = {
         if (!f) return;
         toast('Foto wird vorbereitet …', 0);
         try {
+          // Aufnahmedatum und GPS aus dem Original lesen (beim Verkleinern gehen die EXIF-Daten verloren)
+          const meta = readPhotoMeta(await f.arrayBuffer());
           const blob = await prepareFile(f);
           const id = 'foto_' + newId();
           const image = await blobToImage(blob);
@@ -77,8 +98,9 @@ export const editorsMethods = {
           syncActiveDesign(r);
           // Fotos bleiben im Browser gespeichert, damit Rückgängig sie wiederherstellen kann (im Projektordner landen nur benutzte)
           if (r.layout !== 'fotoBanner') this.changeLayout(r, 'fotoBanner');
+          const taken = applyPhotoMeta(r, meta);
           this.changed({ table: true, inspector: true });
-          toast('Foto übernommen – es bleibt nur in diesem Browser.');
+          toast(taken.length ? `Foto übernommen – aus dem Foto eingetragen: ${taken.join(', ')}.` : 'Foto übernommen – es bleibt nur in diesem Browser.', taken.length ? 5000 : 2600);
         } catch (err) {
           toast('Foto konnte nicht geladen werden.');
         }
