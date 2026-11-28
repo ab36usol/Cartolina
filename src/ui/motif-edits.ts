@@ -98,7 +98,7 @@ export const motifEditsMethods = {
     const deg = h('span', { class: 'pct' }, `${Math.round(selEdit?.r ?? 0)}°`);
     return section('Elemente anordnen',
       h('p', { class: 'muted' }, 'Motive, Texte, Schilder, Stempel, Karten … in der Vorschau rechts: ', h('b', {}, 'ziehen'), ' = verschieben, ', h('b', {}, 'Ecken'), ' oder ', h('b', {}, 'Mausrad'),
-        ' = Größe, ', h('b', {}, 'runder Anfasser'), ' oder ', h('kbd', {}, 'R'), ' = drehen (mit ', h('kbd', {}, '⇧'), ' in 15°-Schritten), ', h('b', {}, 'Doppelklick'), ' = zurücksetzen, ',
+        ' = Größe, ', h('b', {}, 'runder Anfasser'), ' oder ', h('kbd', {}, 'R'), ' = drehen (mit ', h('kbd', {}, '⇧'), ' in 15°-Schritten), ', h('b', {}, 'Doppelklick'), ' = zurücksetzen (auf einem Text: Text bearbeiten), ',
         h('kbd', {}, 'Entf'), ' = ausblenden, Pfeiltasten = fein schieben, ', h('kbd', {}, 'Strg'), '+', h('kbd', {}, 'Z'), ' = rückgängig.'),
       sel
         ? h('div', { class: 'arrange-sel' },

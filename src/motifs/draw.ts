@@ -33,7 +33,37 @@ export interface Rect {
   h: number;
 }
 
+/** Eigene Texte und Felder für das Bearbeiten von Texten während des Renderns einer Seite. */
+export interface TextContext {
+  /** Kennung (ursprünglicher Text + Vorkommen) → eigener Wert */
+  overrides: Record<string, string>;
+  /** Ursprünglicher Text → Feld des Tages bzw. der Übersicht, das ihn liefert (z. B. 'place') */
+  fields: Record<string, string>;
+}
+
+/** Ein Text des Layouts, wie er gezeichnet wird. */
+export interface ResolvedText {
+  /** Kennung: ursprünglicher Text + Vorkommen auf der Seite, z. B. „€ 9,90#0“ */
+  id: string;
+  /** Text, wie ihn das Layout vorsieht */
+  original: string;
+  /** Angezeigter Text (eigener Wert oder ursprünglicher Text) */
+  text: string;
+  /** Feld, das den Text liefert (Bearbeiten ändert dann z. B. den Ort des Tages) */
+  field?: string;
+}
+
+/** Stelle eines gezeichneten Texts in Seiten-mm – für Bearbeiten per Doppelklick und die Textliste im Inspektor. */
+export interface TextSpot extends ResolvedText {
+  m: DOMMatrix;
+  rect: Rect;
+}
+
 interface Tracker {
+  /** Eigene Texte und Felder (fehlt = Texte werden nicht erfasst) */
+  text?: TextContext;
+  textCounts: Map<string, number>;
+  spots: TextSpot[];
   edits: Record<string, MotifEdit>;
   unit: number;
   placed: Placement[];
@@ -55,18 +85,47 @@ export function registerBase(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Beginnt die Erfassung aller gezeichneten Elemente einer Seite (für Drag & Drop und freie Plätze). */
-export function beginTracking(edits: Record<string, MotifEdit>, unit: number): void {
-  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0 };
+export function beginTracking(edits: Record<string, MotifEdit>, unit: number, text?: TextContext): void {
+  tracker = { edits, unit, placed: [], counts: new Map(), contentIds: new Set(), occupied: [], suppress: 0, text, textCounts: new Map(), spots: [] };
 }
 
 let lastContent = new Set<string>();
+let lastSpots: TextSpot[] = [];
 
 /** Beendet die Erfassung und liefert die Positionen aller verschiebbaren Elemente. */
 export function endTracking(): Placement[] {
   const p = tracker?.placed ?? [];
   lastContent = tracker?.contentIds ?? new Set();
+  lastSpots = tracker?.spots ?? [];
   tracker = null;
   return p;
+}
+
+/** Texte des zuletzt gerenderten Blatts mit ihrer Lage (für Bearbeiten in der Vorschau). */
+export function lastTextSpots(): TextSpot[] {
+  return lastSpots;
+}
+
+/**
+ * Ein Text des Layouts: liefert den eigenen Wert, falls hinterlegt, und die Kennung zum Bearbeiten.
+ * Gleiche Texte werden nach Vorkommen auf der Seite unterschieden. Ohne laufende Erfassung: null.
+ */
+export function resolveText(original: string): ResolvedText | null {
+  const tr = tracker;
+  if (!tr?.text) return null;
+  const n = tr.textCounts.get(original) ?? 0;
+  tr.textCounts.set(original, n + 1);
+  const id = `${original}#${n}`;
+  const field = tr.text.fields[original];
+  if (field) return { id, original, text: original, field };
+  const own = tr.text.overrides[id];
+  return { id, original, text: own ? own : original };
+}
+
+/** Merkt sich, wo ein Text gezeichnet wurde (rect in aktuellen Zeichenkoordinaten). */
+export function noteTextSpot(ctx: CanvasRenderingContext2D, r: ResolvedText, rect: Rect): void {
+  if (!tracker) return;
+  tracker.spots.push({ ...r, m: toPageMatrix(ctx), rect });
 }
 
 /** Inhalts-Motive des zuletzt gerenderten Blatts (auch ausgeblendete). */

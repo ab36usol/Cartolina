@@ -4,7 +4,7 @@
  * Alle übrigen Funktionen liegen thematisch in den Nachbardateien (siehe Ende dieser Datei).
  */
 import { buildPages, defaultProject, loadLocal, saveLocal, type MotifEdit, type Page, type Project, type Row } from '../model';
-import type { Placement } from '../motifs/draw';
+import type { Placement, TextSpot } from '../motifs/draw';
 import type { FileType } from '../export/exporter';
 import { clear, h } from './dom';
 import { migrateProject } from '../migrate';
@@ -25,6 +25,7 @@ import { exportMethods } from './export';
 import { designsMethods } from './designs';
 import { projectFolderMethods } from './project-folder';
 import { testApiMethods } from './test-api';
+import { textEditMethods } from './text-edit';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
@@ -51,6 +52,11 @@ export class App {
   // Drag & Drop der Motive
   overlay!: HTMLCanvasElement;
   placements: Placement[] = [];
+  // Texte der Seite bearbeiten
+  textSpots: TextSpot[] = [];
+  textEditor: HTMLInputElement | null = null;
+  textsBox: HTMLElement | null = null;
+  textsSig = '';
   pxPerMm = 1;
   selKey: string | null = null;
   hoverKey: string | null = null;
@@ -159,6 +165,7 @@ export class App {
     this.overlay = h('canvas', { class: 'overlay' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'canvas-wrap' }, this.canvas, this.overlay));
     this.bindOverlay();
+    this.bindTextEditing();
     this.pageLabel = h('span', { class: 'page-label' });
     this.infoLine = h('div', { class: 'info-line' });
     const right = h('section', { class: 'right' },
@@ -315,7 +322,8 @@ export interface App extends
   Methods<typeof exportMethods>,
   Methods<typeof designsMethods>,
   Methods<typeof projectFolderMethods>,
-  Methods<typeof testApiMethods> {}
+  Methods<typeof testApiMethods>,
+  Methods<typeof textEditMethods> {}
 
 Object.assign(
   App.prototype,
@@ -334,4 +342,5 @@ Object.assign(
   designsMethods,
   projectFolderMethods,
   testApiMethods,
+  textEditMethods,
 );

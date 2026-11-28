@@ -1,6 +1,6 @@
 /** Text auf dem Canvas: messen, einpassen, im Bogen, mit Linien und Zeilenumbruch. */
 import { fontStr, type FontSpec } from '../fonts';
-import { trackElement } from '../motifs/draw';
+import { noteTextSpot, resolveText, trackElement, type ResolvedText } from '../motifs/draw';
 
 export interface TextOpts {
   align?: 'left' | 'center' | 'right';
@@ -15,6 +15,8 @@ export interface TextOpts {
   upper?: boolean;
   /** Feste Kennung für Drag & Drop (z. B. 'titel'), damit Anpassungen auch bei geändertem Text bleiben */
   key?: string;
+  /** Bereits aufgelöster Text (intern, z. B. aus ruledText) – sonst löst drawText selbst auf */
+  edit?: ResolvedText | null;
 }
 
 function prep(text: string, spec: FontSpec, o: TextOpts): string {
@@ -51,6 +53,9 @@ export function drawText(
   o: TextOpts = {},
 ): { w: number; size: number } {
   if (!text) return { w: 0, size };
+  // eigener Wert des Nutzers statt des Layout-Texts (falls hinterlegt)
+  const ed = o.edit !== undefined ? o.edit : resolveText(text);
+  if (ed) text = ed.text;
   if (o.maxW) size = fitSize(ctx, text, spec, size, o.maxW, o);
   const t = prep(text, spec, o);
   const tr = (o.tracking ?? spec.tracking ?? 0) * size * (spec.scale ?? 1);
@@ -67,6 +72,7 @@ export function drawText(
   const top = baseline === 'top' ? y : baseline === 'middle' ? y - k * 0.55 : y - k * 0.82;
   const label = t.length > 28 ? t.slice(0, 26) + '…' : t;
   trackElement(ctx, 'text', o.key, `„${label}“`, { x: left, y: top, w: total, h: k * 1.1 }, () => {
+    if (ed) noteTextSpot(ctx, ed, { x: left, y: top, w: total, h: k * 1.1 });
     ctx.save();
     ctx.font = fontStr(spec, size);
     ctx.textBaseline = baseline;
@@ -119,7 +125,8 @@ export function arcText(
   size: number,
   o: { tracking?: number; bottom?: boolean; color?: string; maxAngle?: number; upper?: boolean } = {},
 ): void {
-  const t = prep(text, spec, { upper: o.upper });
+  const ed = resolveText(text);
+  const t = prep(ed ? ed.text : text, spec, { upper: o.upper });
   ctx.save();
   let fsize = size;
   ctx.font = fontStr(spec, fsize);
@@ -142,9 +149,12 @@ export function arcText(
   ctx.textBaseline = o.bottom ? 'top' : 'alphabetic';
   const dir = o.bottom ? -1 : 1;
   let a = centerAngle - (dir * m.total) / r / 2;
+  const xs: number[] = [], ys: number[] = [];
   m.chars.forEach((ch, i) => {
     const half = m.widths[i] / 2;
     a += (dir * half) / r;
+    xs.push(cx + Math.cos(a) * r);
+    ys.push(cy + Math.sin(a) * r);
     ctx.save();
     ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     ctx.rotate(a + (dir * Math.PI) / 2);
@@ -152,6 +162,11 @@ export function arcText(
     ctx.restore();
     a += (dir * (half + m.tr)) / r;
   });
+  if (ed && xs.length) {
+    const pad = fsize * 0.6;
+    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
+    noteTextSpot(ctx, ed, { x: x0, y: y0, w: Math.max(...xs) + pad - x0, h: Math.max(...ys) + pad - y0 });
+  }
   ctx.restore();
 }
 
@@ -165,13 +180,15 @@ export function ruledText(
   size: number,
   o: { color: string; lineLen: number; gap: number; lw: number; double?: boolean; tracking?: number; align?: 'center' | 'left'; key?: string },
 ): number {
+  const ed = text ? resolveText(text) : null;
+  if (ed) text = ed.text;
   const w = measure(ctx, text, spec, size, { tracking: o.tracking });
   if (!text) return 0;
   const left = o.align === 'left' ? x + o.lineLen + o.gap : x - w / 2;
   const k = size * (spec.scale ?? 1);
   const rect = { x: left - o.gap - o.lineLen, y: y - k * 0.82, w: w + 2 * (o.gap + o.lineLen), h: k * 1.1 };
   trackElement(ctx, 'obj', o.key ?? 'tag', `„${prep(text, spec, {})}“ mit Linien`, rect, () => {
-    drawText(ctx, text, left, y, spec, size, { color: o.color, tracking: o.tracking });
+    drawText(ctx, text, left, y, spec, size, { color: o.color, tracking: o.tracking, edit: ed });
     const midY = y - k * 0.36;
     ctx.save();
     ctx.strokeStyle = o.color;

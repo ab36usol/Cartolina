@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   LAYOUTS, PROJECT_VERSION, DESIGN_KEYS, activeDesign, applyDesign, buildPages, defaultProject, designDataOf, designsOf, formatCoords,
   normalizeDesignData, normalizePinboard, normalizeProject, pageFileName, pageFormat, pageTitle, parseCoords, photoInUse, slug,
-  syncActiveDesign, uniqueDesignName, switchLayout, normalizeLayoutEdits, type Page, type Project, type Row,
+  syncActiveDesign, uniqueDesignName, switchLayout, normalizeLayoutEdits, normalizeLayoutTexts, type Page, type Project, type Row,
 } from '../../src/model';
 import { DEFAULT_FORMAT } from '../../src/formats';
 import { MOTIF_MAP } from '../../src/motifs/library';
@@ -366,5 +366,23 @@ describe('Farbpalette pro Layout (switchLayout)', () => {
     const d = normalizeDesignData({ layoutPalettes: { krimi: { palette: 'noir' }, quatsch: { palette: 'meer' }, stempel: { colors: {} } } });
     expect(d.layoutPalettes).toEqual({ krimi: { palette: 'noir', colors: {} } });
     expect(normalizeDesignData({ layoutPalettes: 'x' })).not.toHaveProperty('layoutPalettes');
+  });
+});
+
+describe('Eigene Texte (texts)', () => {
+  it('gehören zum Design und werden normalisiert', () => {
+    expect(DESIGN_KEYS).toContain('texts');
+    expect(normalizeLayoutTexts({ fahrkarte: { '€ 9,90#0': '€ 12', leer: '', zahl: 5 }, gibtsnicht: { a: 'b' }, krimi: {} }))
+      .toEqual({ fahrkarte: { '€ 9,90#0': '€ 12' } });
+    expect(normalizeLayoutTexts('x')).toBeUndefined();
+    expect(normalizeDesignData({ texts: { wegweiser: { '9 km#0': '12 km' } } }).texts).toEqual({ wegweiser: { '9 km#0': '12 km' } });
+    expect(normalizeDesignData({ texts: {} })).not.toHaveProperty('texts');
+  });
+  it('Übersicht: eigene Texte bleiben, leere entfallen', () => {
+    const raw = leseJson('browserstand-v3.json');
+    raw.overview.texts = { 'Ligurien#0': 'Riviera', x: '' };
+    expect(normalizeProject(raw).overview.texts).toEqual({ 'Ligurien#0': 'Riviera' });
+    raw.overview.texts = { x: '' };
+    expect(normalizeProject(raw).overview).not.toHaveProperty('texts');
   });
 });

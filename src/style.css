@@ -155,6 +155,12 @@ fieldset.sec legend { font-weight: 600; font-size: 12.5px; color: var(--muted); 
 canvas.preview { box-shadow: 0 6px 30px rgba(0, 0, 0, 0.22); background: #fff; display: block; }
 .canvas-wrap { position: relative; }
 canvas.overlay { position: absolute; left: 0; top: 0; touch-action: none; }
+/* Text direkt in der Vorschau bearbeiten */
+.text-editor { position: absolute; z-index: 5; box-sizing: border-box; padding: 2px 8px; border: 2px solid var(--accent, #2f6fdb);
+  border-radius: 6px; background: rgba(255, 255, 255, 0.94); color: #1d1d1d; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25); transform-origin: 50% 50%; }
+.texts-sec > summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
+.texts-list .row2.own-text label { font-weight: 600; }
+.texts-list .row2.own-text label::after { content: ' ✎'; color: var(--accent, #2f6fdb); }
 .arrange-sel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
 .arrange-sel label { display: inline-flex; align-items: center; gap: 6px; }
 .arrange-sel .pct { min-width: 3.5em; font-variant-numeric: tabular-nums; }

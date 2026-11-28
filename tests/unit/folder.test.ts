@@ -164,6 +164,19 @@ describe('Round-Trip', () => {
     expect(project.rows[3].motifEdits).toEqual({ pool: { dx: 3, dy: 1, s: 1.1 } });
   });
 
+  it('eigene Texte und Paletten pro Layout werden mitgespeichert', async () => {
+    const p = beispielProjekt();
+    p.rows[2].texts = { fahrkarte: { '€ 9,90#0': '€ 12,50' } };
+    p.rows[2].layoutPalettes = { stempel: { palette: 'noir', colors: { a1: '#123456' } } };
+    p.overview.texts = { 'Unsere Reise#0': 'Bella Italia' };
+    const files = await projectToFiles(p);
+    const datei = JSON.parse(await text(files.get('tage/Tag03_Cinque-Terre/Skizzenbuch.json') ?? files.get([...files.keys()].find((k) => k.startsWith('tage/Tag03_Cinque-Terre/Standard'))!)));
+    expect(datei.design.texts).toEqual({ fahrkarte: { '€ 9,90#0': '€ 12,50' } });
+    expect(datei.design.layoutPalettes).toEqual({ stempel: { palette: 'noir', colors: { a1: '#123456' } } });
+    const { project } = await projectFromFiles(files);
+    expect(plain(project)).toEqual(plain(p));
+  });
+
   it('über ZIP (Speichern ohne Ordnerzugriff)', async () => {
     const p = beispielProjekt();
     const zip = await filesToZip(await projectToFiles(p), 'Meine-Reise');

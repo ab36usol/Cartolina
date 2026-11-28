@@ -3,7 +3,7 @@ import { geometry, type PageFormat } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
 import { formatCoords, pageFormat, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
-import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect } from '../motifs/draw';
+import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect, type TextContext } from '../motifs/draw';
 import { MOTIF_MAP } from '../motifs/library';
 import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
@@ -120,7 +120,7 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
   ctx.imageSmoothingQuality = 'high';
   const rc = buildRC(ctx, page, project, o);
   const edits = editsFor(page, project);
-  if (edits) beginTracking(edits, motifUnit(format));
+  if (edits) beginTracking(edits, motifUnit(format), textContext(page, project));
   try {
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);
@@ -135,6 +135,29 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
     ctx.restore();
   }
   return edits ? endTracking() : [];
+}
+
+/**
+ * Eigene Texte der Seite und welche Texte direkt aus Feldern kommen (Bearbeiten ändert dann das Feld):
+ * Tagesseite mit einem Ort → Ort, Untertitel, Datum, Region; Übersicht → Titel und Untertitel.
+ */
+export function textContext(page: Page, project: Project): TextContext | undefined {
+  const fields: Record<string, string> = {};
+  const add = (value: string, field: string) => { if (value && value.trim()) fields[value] = field; };
+  if (page.kind === 'overview') {
+    add(project.overview.subtitle, 'subtitle');
+    add(project.overview.title, 'title');
+    return { overrides: project.overview.texts ?? {}, fields };
+  }
+  if (page.kind !== 'day') return undefined;
+  const r = page.rows[0];
+  if (page.rows.length === 1) {
+    add(r.region, 'region');
+    add(r.date, 'date');
+    add(r.subtitle, 'subtitle');
+    add(r.place, 'place');
+  }
+  return { overrides: r.texts?.[r.layout] ?? {}, fields };
 }
 
 /** Bezugsgröße für Verschiebungen: 1 % der kürzeren Kante des Endformats (passt sich Formatwechseln an). */

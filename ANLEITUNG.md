@@ -111,7 +111,8 @@ Die zufällige Anordnung ist nur der Ausgangspunkt. In der **Vorschau rechts** k
 | Taste **R** / **⇧ + R** | um 5° drehen |
 | **Pfeiltasten** (mit ⇧ in größeren Schritten) | fein verschieben |
 | **Entf** | ausblenden (unter „Elemente anordnen“ wieder einblendbar) |
-| **Doppelklick** | dieses Element zurücksetzen |
+| **Doppelklick** | dieses Element zurücksetzen – auf einem **Text**: Text bearbeiten |
+| ausgewähltes Element **noch einmal auf einen Text klicken** oder **Enter** | Text bearbeiten (siehe unten) |
 | **Strg + Z** | letzten Schritt rückgängig machen |
 
 Liegen Elemente übereinander, wird beim Klicken das **kleinste** gewählt. Ein Motiv auf der Akte greifst du also direkt, die Akte selbst an einer freien Stelle.
@@ -122,6 +123,14 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 - Titel und Texte behalten ihre Anpassung auch dann, wenn du den Text in der Tabelle änderst.
 - **Jedes Layout merkt sich seine eigenen Anpassungen und seine Farbpalette.** Wechselst du das Layout, werden Anpassungen und Palette des bisherigen Layouts aufgehoben; kehrst du zurück, ist alles wieder wie vorher. Ein Layout ohne eigene Palette übernimmt beim ersten Wechsel die aktuelle. Das gilt pro Design und wird im Projektordner mitgespeichert.
 - **„Neu würfeln“** setzt die Anpassungen dieser Seite zurück. Vorher fragt die App nach.
+
+**Texte direkt ändern:** Jeder Text auf der Seite lässt sich bearbeiten – auch Zahlen und Beschriftungen der Layouts wie der Preis auf der Zugfahrkarte, die Kilometer auf dem Wegweiser oder die Gerichte auf der Speisekarte.
+
+- In der Vorschau ein Element anklicken und dann **noch einmal auf den Text klicken** (oder **Doppelklick** auf den Text, oder **Enter** bei einem ausgewählten Text). Es erscheint ein Eingabefeld mit Textcursor; die Seite ändert sich beim Tippen mit. **Enter** übernimmt, **Esc** verwirft.
+- **Titel, Untertitel, Datum und Region** schreiben direkt in die Felder des Tages – Tabelle und Inspektor ändern sich mit.
+- Alle übrigen Texte bekommen einen **eigenen Wert für dieses Layout und Design**. Ein leeres Feld stellt den ursprünglichen Text wieder her.
+- Im Detailbereich listet **„Texte auf der Seite“** alle Texte mit Eingabefeld; eigene Werte sind mit ✎ markiert.
+- Nicht bearbeitbar sind bisher die riesige Tageszahl im Layout „Große Zahl“ (das ist die Tag-Nummer in der Tabelle), der Fließtext im Reiseführer, die Nummern auf dem Stadtplan und Schrift innerhalb von Motiven.
 
 ### Die Layouts im Überblick
 

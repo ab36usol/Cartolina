@@ -36,6 +36,8 @@ export const keyboardMethods = {
       if (e.key === 'Delete' && this.stringSel) return this.deleteStringPoint(row, this.stringSel.t, this.stringSel.i);
       const a = this.stringActive ?? (th.length ? { t: th.length - 1, atStart: false } : null);
       if (a && th[a.t]) this.deleteStringPoint(row, a.t, a.atStart ? 0 : th[a.t].points.length - 1);
+    } else if (!editing && !this.routeMode && e.key === 'Enter' && this.selKey && this.editSelectedText()) {
+      e.preventDefault();
     } else if (this.routeMode && !editing && (e.key === 'Enter' || e.key === 'Escape')) {
       e.preventDefault();
       this.setRouteMode(false);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { warteBis } from '../helpers/warten';
 import fs from 'node:fs';
 
 /**
@@ -12,7 +13,7 @@ const app = <T>(page: Page, fn: (a: any) => T | Promise<T>): Promise<T> =>
 
 async function starteNeuesProjekt(page: Page) {
   await page.goto('/');
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await warteBis(page, () => (window as any).__ready === true);
   // Startdialog: frischer Browser ohne gespeicherten Stand → „Neues Projekt“
   const dlg = page.locator('dialog.start');
   await expect(dlg).toBeVisible();
@@ -60,7 +61,7 @@ test('Tag wechseln, Layout wechseln, Motiv verschieben, Design duplizieren, PNG 
   expect(await app(page, (a) => a.selectedRow().layout)).toBe('briefmarke');
 
   // Motiv verschieben (Drag & Drop in der Vorschau)
-  await page.waitForFunction(() => (window as any).__cartolina.placements.length > 0);
+  await warteBis(page, () => (window as any).__cartolina.placements.length > 0);
   const key = await app(page, (a) => {
     const motif = a.placements.find((p: any) => p.kind === 'motif') ?? a.placements[0];
     return motif.key as string;
@@ -137,7 +138,7 @@ test('Layoutwechsel behält die Anpassungen jedes Layouts (ohne Nachfrage)', asy
 
   /** Erstes Motiv der Vorschau per Maus um (dx, dy) Pixel verschieben; liefert seinen Schlüssel. */
   const verschiebe = async (dx: number, dy: number) => {
-    await page.waitForFunction(() => (window as any).__cartolina.placements.length > 0);
+    await warteBis(page, () => (window as any).__cartolina.placements.length > 0);
     const key = await app(page, (a) => (a.placements.find((p: any) => p.kind === 'motif') ?? a.placements[0]).key as string);
     const p = await elementPosition(page, key);
     await page.mouse.move(p.x, p.y);
@@ -170,4 +171,84 @@ test('Layoutwechsel behält die Anpassungen jedes Layouts (ohne Nachfrage)', asy
   // gespeichert wird beides: Rundlauf über die Projektdateien
   const r = await app(page, async (a) => (await a.folderRoundTrip()).diffs);
   expect(r).toEqual([]);
+});
+
+/** Bildschirmposition (Mitte) eines Texts der Vorschau, gesucht über seinen angezeigten Inhalt. */
+async function textPosition(page: Page, text: string) {
+  return page.evaluate((text) => {
+    const a = (window as any).__cartolina;
+    const s = a.textSpots.find((x: any) => x.text === text);
+    if (!s) return null;
+    const c = s.m.transformPoint(new DOMPoint(s.rect.x + s.rect.w / 2, s.rect.y + s.rect.h / 2));
+    const ov: HTMLCanvasElement = document.querySelector('canvas.overlay')!;
+    const r = ov.getBoundingClientRect();
+    const bleed = Math.max(0, a.curFormat().bleedMm);
+    return { x: r.left + ((c.x + bleed) * a.pxPerMm * r.width) / ov.width, y: r.top + ((c.y + bleed) * a.pxPerMm * r.height) / ov.height };
+  }, text);
+}
+
+test('Texte per Doppelklick in der Vorschau ändern (Preis, Titel) und im Inspektor', async ({ page }) => {
+  const fehler: string[] = [];
+  page.on('pageerror', (e) => fehler.push(e.message));
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'Cinque Terre');
+  await page.locator('.layout-btn', { hasText: 'Zugfahrkarte' }).click();
+  await warteBis(page, () => (window as any).__cartolina.textSpots.some((s: any) => s.text === '€ 9,90'));
+
+  // Preis: Doppelklick, neuen Wert tippen, Enter
+  const preis = (await textPosition(page, '€ 9,90'))!;
+  await page.mouse.dblclick(preis.x, preis.y);
+  const editor = page.locator('input.text-editor');
+  await expect(editor).toBeVisible();
+  await expect(editor).toHaveValue('€ 9,90');
+  await editor.fill('€ 12,50');
+  await editor.press('Enter');
+  await expect(editor).toHaveCount(0);
+  expect(await app(page, (a) => a.selectedRow().texts)).toEqual({ fahrkarte: { '€ 9,90#0': '€ 12,50' } });
+  await warteBis(page, () => (window as any).__cartolina.textSpots.some((s: any) => s.text === '€ 12,50'));
+
+  // Doppelklick auf einen Text setzt nichts zurück (früher: Element auf Ausgangsposition)
+  await expect(page.locator('#toast')).not.toContainText('zurückgesetzt');
+
+  // Klick, kurze Pause, noch ein Klick auf denselben Text: öffnet ebenfalls das Eingabefeld
+  await page.keyboard.press('Escape'); // Auswahl aufheben
+  expect(await app(page, (a) => a.selKey)).toBeNull();
+  const preis2 = (await textPosition(page, '€ 12,50'))!;
+  await page.mouse.click(preis2.x, preis2.y);
+  await page.waitForTimeout(700);
+  await expect(editor).toHaveCount(0); // erster Klick wählt nur aus
+  await page.mouse.click(preis2.x, preis2.y);
+  await expect(editor).toHaveValue('€ 12,50');
+  await editor.press('Escape');
+  await expect(editor).toHaveCount(0);
+  expect(await app(page, (a) => a.selectedRow().texts)).toEqual({ fahrkarte: { '€ 9,90#0': '€ 12,50' } });
+
+  // Titel: Doppelklick ändert den Ort – synchron mit Tabelle und Inspektor
+  const titel = (await textPosition(page, 'Cinque Terre'))!;
+  await page.mouse.dblclick(titel.x, titel.y);
+  await expect(editor).toHaveValue('Cinque Terre');
+  await editor.fill('Vernazza');
+  const zeile = await app(page, (a) => a.selectedRow().id as string);
+  await expect(page.locator(`table.plan tbody tr[data-id="${zeile}"] td.c-place input`)).toHaveValue('Vernazza'); // schon beim Tippen
+  await editor.press('Enter');
+  await expect(page.locator('.inspector h3').first()).toHaveText('Tag 3 · Vernazza');
+  expect(await app(page, (a) => a.selectedRow().place)).toBe('Vernazza');
+
+  // Inspektor-Liste: Platz ändern, leeren stellt den Text des Layouts wieder her
+  await page.locator('details.texts-sec > summary').click();
+  const platz = page.locator('.texts-list input[data-id="42#0"]');
+  await platz.fill('17');
+  await warteBis(page, () => (window as any).__cartolina.textSpots.some((s: any) => s.id === '42#0' && s.text === '17'));
+  await platz.fill('');
+  await warteBis(page, () => (window as any).__cartolina.textSpots.some((s: any) => s.id === '42#0' && s.text === '42'));
+  expect(await app(page, (a) => a.selectedRow().texts)).toEqual({ fahrkarte: { '€ 9,90#0': '€ 12,50' } });
+
+  // eigene Texte gehören zum Layout: anderes Layout ohne, zurück mit eigenem Preis
+  await page.locator('.layout-btn', { hasText: 'Briefmarke' }).click();
+  await page.locator('.layout-btn', { hasText: 'Zugfahrkarte' }).click();
+  await warteBis(page, () => (window as any).__cartolina.textSpots.some((s: any) => s.text === '€ 12,50'));
+
+  // gespeichert wird alles: Rundlauf über die Projektdateien
+  expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
+  expect(fehler).toEqual([]);
 });

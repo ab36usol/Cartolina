@@ -3,6 +3,7 @@
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
 import type { App } from './app';
+import { lastTextSpots } from '../motifs/draw';
 import { pageTitle } from '../model';
 import { geometry, pixelSize } from '../formats';
 import { drawGuides, renderPage } from '../render/page';
@@ -55,7 +56,9 @@ export const previewMethods = {
     const pxPerMm = pw / g.fullW;
     try {
       this.placements = renderPage(ctx, page, this.project, { pxPerMm, preview: true, photos: this.photos });
+      this.textSpots = lastTextSpots();
       this.pxPerMm = pxPerMm;
+      this.refreshTextsSection();
       if (this.showGuides) drawGuides(ctx, fmt, pxPerMm);
     } catch (e) {
       console.error(e);

@@ -197,6 +197,10 @@ export const dragMethods = {
     });
     ov.addEventListener('dblclick', (e) => {
       if (this.routeMode || this.stringMode) return;
+      // Doppelklick auf einen Text: Text bearbeiten statt zurücksetzen (siehe text-edit.ts)
+      if (this.textEditor) return;
+      const spot = this.textSpotAt(this.eventMm(e));
+      if (spot) return this.openTextEditor(spot);
       const hit = this.hit(this.eventMm(e));
       if (hit) {
         this.resetEdit(hit.pl.key);

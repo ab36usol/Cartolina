@@ -153,6 +153,8 @@ export interface Row {
   layoutEdits?: Partial<Record<LayoutId, Record<string, MotifEdit>>>;
   /** Farbpalette und eigene Farben der anderen Layouts (beim Layoutwechsel aufgehoben) */
   layoutPalettes?: Partial<Record<LayoutId, LayoutPalette>>;
+  /** Eigene Texte je Layout: Kennung des Layout-Texts (ursprünglicher Text + Vorkommen, z. B. „€ 9,90#0“) → eigener Wert */
+  texts?: Partial<Record<LayoutId, Record<string, string>>>;
   /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
   designs?: RowDesign[];
   activeDesignId?: string;
@@ -163,10 +165,10 @@ export interface Row {
 /** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
 export const DESIGN_KEYS = [
   'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
-  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes', 'texts',
 ] as const;
 /** Designfelder, die fehlen dürfen (fehlt = Standard) */
-const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes'];
+const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard', 'layoutEdits', 'layoutPalettes', 'texts'];
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 export type DesignData = Pick<Row, DesignKey>;
 
@@ -282,6 +284,8 @@ export interface OverviewSettings {
   motifEdits: Record<string, MotifEdit>;
   /** Eigenes Seitenformat der Übersicht (fehlt = Projektformat) */
   format?: PageFormat;
+  /** Eigene Texte der Übersichtsseite (Kennung → eigener Wert) */
+  texts?: Record<string, string>;
 }
 
 /** Erfolge (Abzeichen) und die zugehörige Fotobuch-Seite */
@@ -516,6 +520,9 @@ export function normalizeProject(raw: any): Project {
     const lp = normalizeLayoutPalettes(out.layoutPalettes);
     if (lp) out.layoutPalettes = lp;
     else delete out.layoutPalettes;
+    const lt = normalizeLayoutTexts(out.texts);
+    if (lt) out.texts = lt;
+    else delete out.texts;
     designsOf(out);
     return out;
   });
@@ -524,7 +531,7 @@ export function normalizeProject(raw: any): Project {
     name: typeof raw.name === 'string' ? raw.name : '',
     format: normalizeFormat(raw.format),
     paperTexture: raw.paperTexture ?? true,
-    overview: withFormat({ ...d.overview, ...(raw.overview ?? {}) }),
+    overview: withTexts(withFormat({ ...d.overview, ...(raw.overview ?? {}) })),
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
@@ -565,6 +572,8 @@ export function normalizeDesignData(raw: any): DesignData {
   if (!d.layoutEdits) delete d.layoutEdits;
   d.layoutPalettes = normalizeLayoutPalettes(d.layoutPalettes);
   if (!d.layoutPalettes) delete d.layoutPalettes;
+  d.texts = normalizeLayoutTexts(d.texts);
+  if (!d.texts) delete d.texts;
   return d;
 }
 
@@ -588,6 +597,32 @@ export function normalizeLayoutPalettes(raw: any): Row['layoutPalettes'] | undef
     out[k as LayoutId] = { palette: v.palette as PaletteId, colors: v.colors && typeof v.colors === 'object' && !Array.isArray(v.colors) ? v.colors : {} };
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Eigene Texte (Kennung → Wert) prüfen; nur nicht leere Zeichenketten bleiben. */
+export function normalizeTexts(raw: any): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (typeof v === 'string' && v !== '') out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Eigene Texte je Layout prüfen; unbekannte Layouts und leere Einträge entfallen. */
+export function normalizeLayoutTexts(raw: any): Row['texts'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Row['texts'] = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const t = normalizeTexts(v);
+    if (t && LAYOUTS.some((l) => l.id === k)) out[k as LayoutId] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function withTexts<T extends { texts?: Record<string, string> }>(o: T): T {
+  const t = normalizeTexts(o.texts);
+  if (t) o.texts = t;
+  else delete o.texts;
+  return o;
 }
 
 /** Schnüre der Pinnwand prüfen; Punkte werden auf -0,1 … 1,1 der Seite begrenzt. */
