@@ -2,13 +2,7 @@
 // Gleicher Stil wie library.ts: Raster 0–100, Linien in ink, Flächen in Palettenfarben.
 import type { El, FillKey, Motif } from './library';
 import { circ, ell, rect, rr, poly, line, blob, wave, leaf } from './shapes';
-
-const S = (d: string, o: Partial<El> = {}): El => ({ d, ...o });
-const F = (f: FillKey, d: string, o: Partial<El> = {}): El => ({ d, f, ...o });
-const N = (f: FillKey, d: string, o: Partial<El> = {}): El => ({ d, f, s: null, ...o });
-const T = (text: string, x: number, y: number, size: number, f: FillKey, o: Partial<El> = {}): El => ({
-  text, x, y, size, f, s: null, font: 'Josefin Sans', weight: 700, tracking: 0.12, ...o,
-});
+import { S, F, N, T } from './bibliothek/kurz';
 
 /** Vierzackiger Funkelstern */
 function sparkle(x: number, y: number, r: number): string {

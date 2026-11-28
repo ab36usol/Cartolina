@@ -3,10 +3,9 @@
 // damit sie auf jedem Abzeichen-Grund stehen – und auch als normale Motive nutzbar sind.
 import type { El, FillKey, Motif } from './library';
 import { circ, ell, rr, blob, wave } from './shapes';
+import { S, F, N } from './bibliothek/kurz';
 
-const S = (d: string, o: Partial<El> = {}): El => ({ d, ...o });
-const F = (f: FillKey, d: string, o: Partial<El> = {}): El => ({ d, f, ...o });
-const N = (f: FillKey, d: string, o: Partial<El> = {}): El => ({ d, f, s: null, ...o });
+// Text mit geringerer Sperrung als in der übrigen Bibliothek (0,04 statt 0,12)
 const T = (text: string, x: number, y: number, size: number, f: FillKey, o: Partial<El> = {}): El => ({
   text, x, y, size, f, s: null, font: 'Josefin Sans', weight: 700, tracking: 0.04, ...o,
 });
