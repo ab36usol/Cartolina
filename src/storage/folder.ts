@@ -99,6 +99,8 @@ export interface LoadedProject {
   project: Project;
   photos: Map<string, Blob>;
   warnings: string[];
+  /** Zeitpunkt des Speicherns laut Projektdatei (zum Erkennen, ob der Ordner inzwischen anderswo gespeichert wurde) */
+  saved: string | null;
 }
 
 async function readJson(b: Blob | undefined): Promise<any> {
@@ -176,7 +178,19 @@ export async function projectFromFiles(input: FileMap): Promise<LoadedProject> {
     photos.set(id, blob.type ? blob : new Blob([blob], { type }));
   }
   for (const [id, path] of listed) if (!photos.has(id)) warnings.push(`Foto „${path}“ fehlt`);
-  return { project, photos, warnings };
+  return { project, photos, warnings, saved: typeof m.saved === 'string' ? m.saved : null };
+}
+
+/** Zeitpunkt des letzten Speicherns laut Projektdatei eines Ordners (null, wenn keine oder unlesbar). */
+export async function folderSavedStamp(dir: DirHandle): Promise<string | null> {
+  const m = await readJson(await dir.getFileHandle(MANIFEST).then((h) => h.getFile()).catch(() => undefined));
+  return m && typeof m.saved === 'string' ? m.saved : null;
+}
+
+/** Zeitpunkt des Speicherns aus einer erzeugten Dateiliste (siehe projectToFiles). */
+export async function filesSavedStamp(files: FileMap): Promise<string | null> {
+  const m = await readJson(files.get(MANIFEST));
+  return m && typeof m.saved === 'string' ? m.saved : null;
 }
 
 /** Sucht die Projektdatei (auch in einem Unterordner) und macht alle Pfade relativ zu ihr. */

@@ -76,6 +76,8 @@ export class App {
   stringUndo: string[] = [];
   // Projektordner
   folder: DirHandle | null = null;
+  /** Zeitpunkt des Speicherns, den dieser Tab zuletzt im Projektordner gelesen bzw. geschrieben hat */
+  folderStamp: string | null = null;
   dirty = false;
   dirtySince = 0;
   lastReminder = 0;
@@ -164,8 +166,8 @@ export class App {
     this.inspector = h('div', { class: 'inspector' });
     const left = h('section', { class: 'left' }, tools, h('div', { class: 'table-wrap' }, table), this.inspector);
 
-    this.canvas = h('canvas', { class: 'preview' });
-    this.overlay = h('canvas', { class: 'overlay' });
+    this.canvas = h('canvas', { class: 'preview', 'aria-hidden': 'true' });
+    this.overlay = h('canvas', { class: 'overlay', role: 'img', 'aria-label': 'Vorschau der Seite. Elemente mit der Maus verschieben, skalieren und drehen; Texte durch erneuten Klick bearbeiten.' });
     this.stage = h('div', { class: 'stage' }, h('div', { class: 'canvas-wrap' }, this.canvas, this.overlay));
     this.bindOverlay();
     this.bindTextEditing();
@@ -189,7 +191,7 @@ export class App {
       this.stage,
       this.infoLine,
     );
-    this.picker = h('dialog', { class: 'picker' });
+    this.picker = h('dialog', { class: 'picker', 'aria-label': 'Motive auswählen' });
     this.root.append(header, h('main', {}, left, right), this.picker, h('div', { id: 'toast' }));
     document.addEventListener('click', (e) => {
       document.querySelectorAll('.menu.open').forEach((m) => { if (!m.contains(e.target as Node)) m.classList.remove('open'); });

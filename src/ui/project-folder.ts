@@ -9,7 +9,7 @@ import { downloadBlob } from '../export/binary';
 import { blobToImage, loadPhotoBlob, savePhoto } from '../photos';
 import { h, toast } from './dom';
 import {
-  ensurePermission, fileListToFiles, filesToZip, hasFolderApi, pickProjectFolder, pickSaveFolder, projectFromFiles, projectToFiles, readDirectory, recentFolder, rememberFolder, writeDirectory, zipToFiles, type DirHandle, type FileMap,
+  ensurePermission, fileListToFiles, filesToZip, hasFolderApi, pickProjectFolder, pickSaveFolder, projectFromFiles, projectToFiles, readDirectory, recentFolder, rememberFolder, writeDirectory, zipToFiles, type DirHandle, type FileMap, folderSavedStamp, filesSavedStamp,
 } from '../storage/folder';
 import { append } from './widgets';
 
@@ -78,8 +78,16 @@ export const projectFolderMethods = {
           if (picked.existing && picked.dir !== this.folder && !confirm(`Im Ordner „${picked.dir.name}“ liegt schon ein Cartolina-Projekt. Überschreiben?`)) return;
           dir = picked.dir;
         }
+        // Wurde der Ordner inzwischen anderswo gespeichert (anderer Tab oder Rechner)? Dann nicht stillschweigend überschreiben.
+        if (dir === this.folder && this.folderStamp) {
+          const stamp = await folderSavedStamp(dir);
+          if (stamp && stamp !== this.folderStamp && !confirm(`Der Projektordner „${dir.name}“ wurde inzwischen an anderer Stelle gespeichert (${new Date(stamp).toLocaleString('de-DE')}), z. B. in einem anderen Browser-Tab.
+
+Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
+        }
         await writeDirectory(dir, files);
         this.folder = dir;
+        this.folderStamp = await filesSavedStamp(files);
         await rememberFolder({ handle: dir, name: p.name, saved: new Date().toISOString() });
         toast(`Gespeichert im Ordner „${dir.name}“ (${p.rows.length} Tage, ${this.countDesigns()} Designs).`, 3500);
       } else {
@@ -160,13 +168,14 @@ export const projectFolderMethods = {
   /** Lädt ein Projekt aus Ordner- bzw. ZIP-Dateien und zeigt es genau so an, wie es gespeichert wurde. */
   async loadFiles(this: App, files: FileMap, dir: DirHandle | null): Promise<boolean> {
     try {
-      const { project, photos, warnings } = await projectFromFiles(files);
+      const { project, photos, warnings, saved } = await projectFromFiles(files);
       for (const [id, blob] of photos) {
         await savePhoto(id, blob);
         this.photos.set(id, await blobToImage(blob));
       }
       this.project = project;
       this.folder = dir;
+      this.folderStamp = saved;
       this.savedAt = null;
       this.undo = [];
       this.selKey = this.hoverKey = null;
@@ -203,7 +212,7 @@ export const projectFolderMethods = {
 
     const rec = await recentFolder();
     const hasLocal = loadLocal() != null;
-    const dlg = h('dialog', { class: 'start' });
+    const dlg = h('dialog', { class: 'start', 'aria-label': 'Willkommen bei Cartolina' });
     const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
     /** run liefert false, wenn der Dialog offen bleiben soll */
     const opt = (icon: string, title: string, sub: string, run: () => Promise<boolean | void> | boolean | void, primary = false) =>
