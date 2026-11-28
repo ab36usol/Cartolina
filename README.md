@@ -1,5 +1,7 @@
 # Cartolina
 
+![Sechs Kapitelseiten aus Cartolina: Skizzenbuch, Krimi-Pinnwand, Briefmarke, Unterwasser, Speisekarte und Kofferaufkleber](Beispiele/00_Titelbild.webp)
+
 Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · Cinque Terre“. Vorausgefüllt ist eine 11-tägige Reise durch Ligurien und die Toskana.
 
 - Läuft komplett **offline**: keine CDNs, keine Online-Schriften, keine Karten- oder KI-Dienste. Eine Content-Security-Policy mit `connect-src 'none'` blockiert Netzwerkzugriffe.
@@ -18,7 +20,23 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 - **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen.
 - **Entwicklung:** `npm install`, dann `npm run dev`. Die Offline-Einzeldatei erzeugst du mit `npm run build`.
 
-Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md). Beispiel-Exporte liegen in [`Beispiele/`](Beispiele/).
+Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md).
+
+## Galerie
+
+<p>
+<a href="Beispiele/00_Unsere-Reise.webp"><img src="Beispiele/00_Unsere-Reise.webp" width="32%" alt="Übersichtsseite mit Karte der ganzen Reise"></a>
+<a href="Beispiele/Layout_Fahrkarte.webp"><img src="Beispiele/Layout_Fahrkarte.webp" width="32%" alt="Layout Zugfahrkarte"></a>
+<a href="Beispiele/Layout_Reisefuehrer.webp"><img src="Beispiele/Layout_Reisefuehrer.webp" width="32%" alt="Layout Reiseführer"></a>
+<a href="Beispiele/Tag05_Carrara.webp"><img src="Beispiele/Tag05_Carrara.webp" width="32%" alt="Layout Reisepass-Stempel"></a>
+<a href="Beispiele/Layout_Fliesen.webp"><img src="Beispiele/Layout_Fliesen.webp" width="32%" alt="Layout Majolika-Fliesen"></a>
+<a href="Beispiele/Layout_Wegweiser.webp"><img src="Beispiele/Layout_Wegweiser.webp" width="32%" alt="Layout Wegweiser"></a>
+<a href="Beispiele/Tag01_Anreise.webp"><img src="Beispiele/Tag01_Anreise.webp" width="32%" alt="Layout Roadtrip"></a>
+<a href="Beispiele/Layout_Polaroid.webp"><img src="Beispiele/Layout_Polaroid.webp" width="32%" alt="Layout Polaroid-Collage"></a>
+<a href="Beispiele/Erfolge-Stile.webp"><img src="Beispiele/Erfolge-Stile.webp" width="32%" alt="Erfolge-Abzeichen in vier Stilen"></a>
+</p>
+
+Alle Beispielseiten liegen in [`Beispiele/`](Beispiele/), dazu die [Motiv-Übersicht](Beispiele/Motiv-Uebersicht.webp). Die Vorschaubilder sind verkleinert (1600 px, WebP) und werden mit `npm run previews` direkt aus der App erzeugt.
 
 ## Lizenzen
 

@@ -148,7 +148,7 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 - **↺ Automatisch** verwirft die eigenen Schnüre. **Alle entfernen** lässt die Wand ohne Schnur.
 - Die Schnüre gehören zum Design und werden im Projektordner gespeichert.
 
-Alle Layouts funktionieren mit jeder Farbpalette und jedem Schrift-Set, im Hoch- und Querformat und als Doppelseite. Jedes Element lässt sich verschieben, skalieren und drehen. Beispiele liegen in `Beispiele/Layout_….png`.
+Alle Layouts funktionieren mit jeder Farbpalette und jedem Schrift-Set, im Hoch- und Querformat und als Doppelseite. Jedes Element lässt sich verschieben, skalieren und drehen. Beispiele liegen in `Beispiele/Layout_….webp`.
 
 **Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
 
@@ -198,7 +198,7 @@ Oben links unter **„Format dieser Seite“** stellst du das Format der **gerad
 - **PNG / JPG:** PNG ist verlustfrei (empfohlen), JPG ist kleiner.
 - Die Dateien landen im **Download-Ordner** deines Browsers.
 
-Beispiel-Exporte deiner Reise liegen im Ordner **`Beispiele/`**.
+Verkleinerte Vorschaubilder aller Seiten der Beispielreise liegen im Ordner **`Beispiele/`** (WebP, 1600 px breit). Die Exporte aus der App haben die volle Auflösung (300 dpi).
 
 ---
 

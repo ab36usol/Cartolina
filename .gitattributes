@@ -3,6 +3,7 @@
 *.bat text eol=crlf
 *.png binary
 *.jpg binary
+*.webp binary
 *.ttf binary
 dist/Cartolina.html -diff
 # Test-Fixtures und Referenzbilder byte-genau halten (Speicherformat wird byte-genau geprüft)
