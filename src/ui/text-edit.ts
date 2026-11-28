@@ -54,7 +54,12 @@ export const textEditMethods = {
     if (!value || value === spot.original) delete map[spot.id];
     else map[spot.id] = value;
     spot.text = value || spot.original;
-    // leere Sammlungen nicht mitspeichern
+    this.pruneTextOverrides();
+  },
+
+  /** Leere Sammlungen eigener Texte entfernen (sie sollen nicht mitgespeichert werden). */
+  pruneTextOverrides(this: App): void {
+    const page = this.currentPage();
     if (page.kind === 'day') {
       const r = page.rows[0];
       if (r.texts && !Object.keys(r.texts[r.layout] ?? {}).length) delete r.texts[r.layout];
@@ -180,7 +185,9 @@ export const textEditMethods = {
     if (!box || !box.isConnected) return;
     const seen = new Set<string>();
     const spots = this.textSpots.filter((s) => !seen.has(s.id) && seen.add(s.id));
-    const sig = spots.map((s) => s.id).join('\n');
+    // eigene Werte, deren Originaltext das Layout nicht mehr zeigt (z. B. nach „Neu würfeln“ oder anderer Tag-Nummer)
+    const orphans = Object.entries(this.textOverrides(false) ?? {}).filter(([id]) => !seen.has(id));
+    const sig = [...spots.map((s) => s.id), '--', ...orphans.map(([id, v]) => `${id}=${v}`)].join('\n');
     if (box.contains(document.activeElement) || sig === this.textsSig) {
       // Werte der übrigen Felder angleichen (z. B. nach Bearbeiten in der Vorschau)
       box.querySelectorAll('input').forEach((inp) => {
@@ -205,5 +212,22 @@ export const textEditMethods = {
       return h('div', { class: 'row2' + (own ? ' own-text' : '') }, h('label', { title: s.original }, label), inp);
     }));
     if (!spots.length) box.append(h('p', { class: 'muted' }, 'Auf dieser Seite gibt es keine bearbeitbaren Texte.'));
+    if (!orphans.length) return;
+    const original = (id: string) => id.replace(/#\d+$/, '');
+    box.append(h('div', { class: 'orphan-texts' },
+      h('p', { class: 'note' }, `⚠ ${orphans.length === 1 ? 'Ein eigener Text wird' : `${orphans.length} eigene Texte werden`} nicht angezeigt, weil das Layout den ursprünglichen Text nicht mehr zeigt (z. B. nach „Neu würfeln“ oder einer anderen Tag-Nummer):`),
+      ...orphans.map(([id, value]) => h('div', { class: 'orphan' },
+        h('span', { title: `ursprünglicher Text: ${original(id)}` }, `„${original(id)}“ → „${value}“`),
+        h('button', {
+          title: 'Diesen eigenen Text löschen',
+          onclick: () => {
+            const map = this.textOverrides(false);
+            if (map) delete map[id];
+            this.pruneTextOverrides();
+            this.changed({ inspector: true });
+          },
+        }, '✕ löschen'),
+      )),
+    ));
   },
 };
