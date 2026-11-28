@@ -1,0 +1,118 @@
+/**
+ * Einstellungen der ausgewählten Seite (Inspektor unter der Tabelle) für Tagesseiten und die Übersicht.
+ * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
+ */
+import type { App } from './app';
+import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
+import { MOTIFS, MOTIF_MAP } from '../motifs/library';
+import { clear, h } from './dom';
+import { append, section, row2, zoomSelect } from './widgets';
+
+export const inspectorMethods = {
+
+  // ------------------------------------------------------------------ Inspektor
+
+  renderInspector(this: App): void {
+    const box = this.inspector;
+    clear(box);
+    if (this.sel.kind === 'motifs') {
+      box.append(h('h3', {}, 'Motiv-Übersicht'), h('p', { class: 'muted' }, `Alle ${MOTIFS.length} Motive auf einer Seite. Mit „Seite exportieren“ als Bild speichern. Farben = Palette der Übersichtsseite.`));
+      return;
+    }
+    if (this.sel.kind === 'overview') return this.renderOverviewInspector(box);
+    if (this.sel.kind === 'achievements') return this.renderAchievementsInspector(box);
+    const r = this.selectedRow();
+    if (!r) return;
+    const page = this.currentPage();
+    const idx = this.project.rows.indexOf(r);
+    const prev = this.project.rows[idx - 1];
+    const lay = LAYOUTS.find((l) => l.id === r.layout);
+    append(box,
+      h('div', { class: 'insp-head' },
+        h('h3', {}, `Tag ${r.day} · ${r.place || 'ohne Titel'}`),
+        h('div', { class: 'seed' },
+          h('button', { class: 'dice', onclick: () => this.reroll(), title: 'Neue Variante (Alt+W). Gleiche Nummer = gleiches Ergebnis.' }, '🎲 Neu würfeln'),
+          h('label', { title: 'Varianten-Nummer – reproduzierbar' }, 'Nr. ', h('input', { type: 'number', value: r.seed, style: { width: '6em' }, onchange: (e: Event) => { r.seed = parseInt((e.target as HTMLInputElement).value) || 0; this.changed(); } })),
+        ),
+      ),
+      r.note ? h('p', { class: 'note' }, '📝 ', r.note) : null,
+      this.designSection(r),
+      page.kind === 'day' && page.rows.length > 1 && page.rows[0].id !== r.id
+        ? h('p', { class: 'note merged-note' }, `🔗 Diese Zeile steht auf der gemeinsamen Seite „${pageTitle(page.rows)}“. Layout, Farben, Schrift und Variante werden in der ersten Zeile („${page.rows[0].place}“) eingestellt.`)
+        : null,
+      section('Layout',
+        h('div', { class: 'layout-grid' }, LAYOUTS.map((l) => h('button', {
+          class: 'layout-btn' + (l.id === r.layout ? ' active' : ''), title: l.hint,
+          onclick: () => { if (l.id === r.layout || !this.confirmResetEdits()) return; r.layout = l.id; this.changed({ table: true, inspector: true }); },
+        }, l.name))),
+        h('p', { class: 'muted' }, lay?.hint ?? ''),
+      ),
+      ...(page.kind === 'day' && page.rows[0].layout === 'stadtplan' ? this.cityMapSection(page.rows[0]) : []),
+      page.kind === 'day' && page.rows[0].layout === 'pinnwand' && page.rows[0].id === r.id ? this.pinboardSection(r) : null,
+      this.pageFormatSection(),
+      section('Schrift-Set', this.fontSetButtons(r.fontSet, (v) => { r.fontSet = v; this.changed({ inspector: true }); })),
+      section('Farbpalette', ...this.paletteEditor(r, () => this.changed({ table: true, inspector: true }))),
+      section('Motive',
+        h('div', { class: 'chips' }, r.motifs.map((m, i) => h('span', { class: 'chip' + (i === 0 ? ' main' : '') },
+          h('img', { src: this.thumb(m, r) }),
+          h('span', {}, (i === 0 ? 'Hauptmotiv: ' : '') + (MOTIF_MAP[m]?.name ?? m)),
+          i > 0 ? h('button', { title: 'Nach vorne (Hauptmotiv)', onclick: () => { r.motifs.splice(i, 1); r.motifs.splice(i - 1, 0, m); this.changed({ table: true, inspector: true }); } }, '◀') : null,
+          h('button', { title: 'Entfernen', onclick: () => { r.motifs.splice(i, 1); this.changed({ table: true, inspector: true }); } }, '✕'),
+        ))),
+        h('button', { onclick: () => this.openPicker(r) }, '＋ Motive auswählen …'),
+        (() => {
+          const sug = (r.suggested ?? []).filter((id) => MOTIF_MAP[id] && !r.motifs.includes(id));
+          if (!sug.length) return null;
+          return h('div', { class: 'suggest' },
+            h('span', { class: 'muted' }, 'Vorschläge:'),
+            sug.map((id) => h('button', {
+              class: 'sug', title: 'Zur Seite hinzufügen – erscheint an einer freien Stelle',
+              onclick: () => { r.motifs.push(id); this.changed({ table: true, inspector: true }); },
+            }, h('img', { src: this.thumb(id, r) }), '＋ ', MOTIF_MAP[id].name)));
+        })(),
+        r.motifs.length > 3 ? h('p', { class: 'muted' }, 'Motive, für die das Layout keinen eigenen Platz hat, werden automatisch an freie Stellen gesetzt – einfach in der Vorschau zurechtschieben.') : null,
+      ),
+      this.arrangeSection(),
+      section('Ort & Karte',
+        row2(h('label', {}, 'Region (für Stempel/Editorial)'), h('input', { type: 'text', value: r.region, placeholder: 'z. B. Ligurien', oninput: (e: Event) => { r.region = (e.target as HTMLInputElement).value; this.changed(); } })),
+        row2(h('label', {}, 'Notiz (nur für dich)'), h('input', { type: 'text', value: r.note, oninput: (e: Event) => { r.note = (e.target as HTMLInputElement).value; this.changed(); } })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: r.showMap, onchange: (e: Event) => { r.showMap = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Mini-Karte zeigen (Editorial, Skizzenbuch, Doppelseite)'),
+        row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(r.mapZoom, (z) => { r.mapZoom = z; this.changed(); })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: r.showCoords, onchange: (e: Event) => { r.showCoords = (e.target as HTMLInputElement).checked; this.changed(); } }),
+          ' Koordinaten als Schmuckzeile', r.lat != null ? h('span', { class: 'muted' }, ` („${formatCoords(r.lat, r.lon)}“)`) : h('span', { class: 'muted' }, ' (keine Koordinaten eingetragen)')),
+      ),
+      section('Foto (optional)', ...this.photoEditor(r)),
+      section('Seite',
+        prev ? h('label', { class: 'chk', title: 'z. B. Tag 5: Carrara & Lucca auf einer Seite' },
+          h('input', { type: 'checkbox', checked: r.mergeWithPrev, onchange: (e: Event) => { r.mergeWithPrev = (e.target as HTMLInputElement).checked; this.changed({ table: true, inspector: true }); } }),
+          ` Mit vorheriger Zeile („${prev.place || 'ohne Titel'}“) auf einer gemeinsamen Seite`) : null,
+        h('p', { class: 'muted' }, page.kind === 'day' && page.rows.length > 1
+          ? `Gemeinsame Seite: „${pageTitle(page.rows)}“ – Layout, Farben und Schrift kommen von der ersten Zeile.`
+          : `Dateiname: ${pageFileName(page, this.project)}`),
+      ),
+    );
+  },
+
+  renderOverviewInspector(this: App, box: HTMLElement): void {
+    const o = this.project.overview;
+    append(box,
+      h('div', { class: 'insp-head' },
+        h('h3', {}, 'Übersichtsseite „' + (o.title || 'Unsere Reise') + '“'),
+        h('div', { class: 'seed' }, h('button', { class: 'dice', onclick: () => this.reroll() }, '🎲 Neu würfeln')),
+      ),
+      section('Texte',
+        row2(h('label', {}, 'Titel'), h('input', { type: 'text', value: o.title, oninput: (e: Event) => { o.title = (e.target as HTMLInputElement).value; this.changed(); this.updatePageLabel(); } })),
+        row2(h('label', {}, 'Untertitel'), h('input', { type: 'text', value: o.subtitle, oninput: (e: Event) => { o.subtitle = (e.target as HTMLInputElement).value; this.changed(); } })),
+      ),
+      section('Karte',
+        row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(o.mapZoom, (z) => { o.mapZoom = z; this.changed(); })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
+        h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),
+      ),
+      this.arrangeSection(),
+      section('Schrift-Set', this.fontSetButtons(o.fontSet, (v) => { o.fontSet = v; this.changed({ inspector: true }); })),
+      section('Farbpalette', ...this.paletteEditor(o, () => this.changed({ inspector: true }))),
+      this.pageFormatSection(),
+    );
+  },
+};
