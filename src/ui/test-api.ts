@@ -30,7 +30,7 @@ export const testApiMethods = {
     const { project } = await projectFromFiles(files);
     const a = JSON.parse(JSON.stringify(this.project)), b = JSON.parse(JSON.stringify(project));
     const diffs: string[] = [];
-    const cmp = (x: any, y: any, path: string) => {
+    const cmp = (x: Record<string, unknown> | undefined, y: Record<string, unknown> | undefined, path: string) => {
       for (const k of new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})])) {
         if (k === 'rows') continue;
         if (JSON.stringify(x?.[k]) !== JSON.stringify(y?.[k])) diffs.push(path + k);
@@ -38,7 +38,7 @@ export const testApiMethods = {
     };
     cmp(a, b, '');
     if (a.rows.length !== b.rows.length) diffs.push('rows.length');
-    a.rows.forEach((r: any, i: number) => cmp(r, b.rows[i], `rows[${i}].`));
+    a.rows.forEach((r: Record<string, unknown>, i: number) => cmp(r, b.rows[i], `rows[${i}].`));
     return { files: Array.from(files.keys()), diffs };
   },
 

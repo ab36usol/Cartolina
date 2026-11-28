@@ -236,7 +236,7 @@ export async function zipToFiles(zip: Blob): Promise<FileMap> {
 export function fileListToFiles(list: FileList): FileMap {
   const files: FileMap = new Map();
   for (const f of Array.from(list)) {
-    const rel = (f as any).webkitRelativePath || f.name;
+    const rel = f.webkitRelativePath || f.name;
     files.set(rel.replace(/\\/g, '/'), f);
   }
   return files;
@@ -244,10 +244,18 @@ export function fileListToFiles(list: FileList): FileMap {
 
 // ---------------------------------------------------------------- Ordner (File System Access API)
 
-// Die Typen der API sind in TypeScript 5.4 noch unvollständig.
-export type DirHandle = any;
+/**
+ * Ordner-Handle der File System Access API. Die Typen in TypeScript 5.4 sind noch unvollständig
+ * (es fehlen values() und die Berechtigungsabfragen), deshalb hier ergänzt.
+ */
+export interface DirHandle extends FileSystemDirectoryHandle {
+  getDirectoryHandle(name: string, options?: FileSystemGetDirectoryOptions): Promise<DirHandle>;
+  values(): AsyncIterableIterator<DirHandle | FileSystemFileHandle>;
+  queryPermission?(descriptor: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
+  requestPermission?(descriptor: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
+}
 
-export const hasFolderApi = (): boolean => typeof (window as any).showDirectoryPicker === 'function';
+export const hasFolderApi = (): boolean => typeof window.showDirectoryPicker === 'function';
 
 export async function ensurePermission(dir: DirHandle, mode: 'read' | 'readwrite' = 'readwrite'): Promise<boolean> {
   try {
@@ -271,7 +279,7 @@ async function hasEntry(dir: DirHandle, name: string): Promise<boolean> {
 export async function pickProjectFolder(): Promise<DirHandle | null> {
   let dir: DirHandle;
   try {
-    dir = await (window as any).showDirectoryPicker({ id: 'cartolina', mode: 'readwrite' });
+    dir = await window.showDirectoryPicker!({ id: 'cartolina', mode: 'readwrite' });
   } catch {
     return null; // abgebrochen
   }
@@ -289,7 +297,7 @@ export async function pickProjectFolder(): Promise<DirHandle | null> {
 export async function pickSaveFolder(name: string): Promise<{ dir: DirHandle; existing: boolean } | null> {
   let dir: DirHandle;
   try {
-    dir = await (window as any).showDirectoryPicker({ id: 'cartolina', mode: 'readwrite' });
+    dir = await window.showDirectoryPicker!({ id: 'cartolina', mode: 'readwrite' });
   } catch {
     return null;
   }
@@ -328,14 +336,14 @@ export async function readDirectory(root: DirHandle): Promise<FileMap> {
  * Fotos entfernt, die laut der alten Projektdatei von Cartolina stammten und nicht mehr gebraucht werden.
  */
 export async function writeDirectory(root: DirHandle, files: FileMap): Promise<void> {
-  const old = await readJson(await root.getFileHandle(MANIFEST).then((h: any) => h.getFile()).catch(() => undefined));
+  const old = await readJson(await root.getFileHandle(MANIFEST).then((h) => h.getFile()).catch(() => undefined));
   const write = async (path: string, blob: Blob) => {
     const parts = path.split('/');
     const dir = await subDir(root, parts.slice(0, -1), true);
     const name = parts[parts.length - 1];
     if (path.startsWith('fotos/')) {
       // Fotos ändern sich nie (neue ID je Foto) – vorhandene nicht neu schreiben
-      const cur = await dir.getFileHandle(name).then((h: any) => h.getFile()).catch(() => null);
+      const cur = await dir.getFileHandle(name).then((h) => h.getFile()).catch(() => null);
       if (cur && cur.size === blob.size) return;
     }
     const fh = await dir.getFileHandle(name, { create: true });

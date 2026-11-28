@@ -1,11 +1,12 @@
 // Test-Ansicht (nur für Entwicklung/Prüfung): #page=3&layout=stempel&dpi=100&w=21&h=28&spread=1&seed=5
-import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat } from './model';
+import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat, type RouteLineStyle } from './model';
 import { loadMap } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
 import { pixelSize } from './formats';
 import { drawGuides, renderPage } from './render/page';
 import { drawMotif } from './motifs/draw';
 import { PALETTES, type PaletteId } from './palettes';
+import type { FontSetId } from './fonts';
 import { BADGE_STYLES, drawBadge, type BadgeStyle } from './achievements/badge';
 import { defaultAchievements } from './achievements/list';
 
@@ -62,7 +63,7 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
   if (hash.get('h')) project.format.heightCm = +hash.get('h')!;
   if (hash.get('spread')) project.format.spread = true;
   if (hash.get('merge')) project.rows[5].mergeWithPrev = true;
-  if (hash.get('fs')) project.rows.forEach((r) => (r.fontSet = hash.get('fs') as any));
+  if (hash.get('fs')) project.rows.forEach((r) => (r.fontSet = hash.get('fs') as FontSetId));
   const pages = buildPages(project);
   const pi = hash.get('page')!;
   const page: Page = pi === 'motifs' ? { kind: 'motifs' } : pages[+pi];
@@ -76,7 +77,7 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
     const cm = cityMapOf(page.rows[0]);
     if (hash.get('karte')) cm.mapId = hash.get('karte')!;
     if (hash.get('mapstil')) cm.style = hash.get('mapstil') as MapStyle;
-    if (hash.get('linie')) cm.lineStyle = hash.get('linie') as any;
+    if (hash.get('linie')) cm.lineStyle = hash.get('linie') as RouteLineStyle;
     if (hash.get('zoom2')) cm.zoom = +hash.get('zoom2')!;
     if (hash.get('route')) {
       cm.route = [

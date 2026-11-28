@@ -1,4 +1,5 @@
-type Attrs = Record<string, any>;
+/** Attribute, Eigenschaften (value, checked, selected, style) und Ereignisse (on…) eines Elements */
+type Attrs = Record<string, unknown>;
 type Child = Node | string | number | null | undefined | false;
 
 /** Kleiner DOM-Helfer: h('div', { class: 'x', onclick: fn }, kinder…) */
@@ -6,12 +7,12 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
-    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else if (k === 'class') el.className = v;
+    if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
+    else if (k === 'class') el.className = v as string;
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
-    else if (k === 'value') (el as any).value = v;
-    else if (k === 'checked') (el as any).checked = !!v;
-    else if (k === 'selected') (el as any).selected = !!v;
+    else if (k === 'value') (el as HTMLInputElement).value = v as string;
+    else if (k === 'checked') (el as HTMLInputElement).checked = !!v;
+    else if (k === 'selected') (el as HTMLOptionElement).selected = !!v;
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, String(v));
   }

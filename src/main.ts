@@ -2,6 +2,7 @@ import './style.css';
 import { loadFonts } from './fonts';
 import { runDebug } from './debug';
 import { App } from './ui/app';
+import type { LayoutId } from './model';
 
 async function boot() {
   const app = document.getElementById('app')!;
@@ -14,7 +15,7 @@ async function boot() {
   if (hash.has('page') || hash.has('zoom') || hash.has('erfolge')) {
     app.innerHTML = '';
     runDebug(app, hash);
-    (window as any).__ready = true;
+    window.__ready = true;
     return;
   }
   const ui = new App(app);
@@ -25,12 +26,12 @@ async function boot() {
   const zi = hash.get('zeile');
   const zr = zi != null ? ui.project.rows[+zi] : undefined;
   if (zr) {
-    if (hash.get('layout')) zr.layout = hash.get('layout') as any;
+    if (hash.get('layout')) zr.layout = hash.get('layout') as LayoutId;
     ui.select({ kind: 'row', id: zr.id });
   }
   // Schnittstelle für automatische Tests / Beispiel-Exporte
-  (window as any).__cartolina = ui;
-  (window as any).__ready = true;
+  window.__cartolina = ui;
+  window.__ready = true;
 }
 
 boot();

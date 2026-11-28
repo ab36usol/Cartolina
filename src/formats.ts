@@ -65,7 +65,7 @@ export const DPI = 300;
 export const PX_PER_MM_300 = DPI / 25.4;
 
 /** Füllt ein (evtl. unvollständiges) Format mit Standardwerten auf. */
-export function normalizeFormat(raw: any, base: PageFormat = DEFAULT_FORMAT): PageFormat {
+export function normalizeFormat(raw: unknown, base: PageFormat = DEFAULT_FORMAT): PageFormat {
   const f = { ...base, ...(raw && typeof raw === 'object' ? raw : {}) } as PageFormat;
   const num = (v: unknown, d: number, min: number) => (typeof v === 'number' && isFinite(v) && v >= min ? v : d);
   f.widthCm = num(f.widthCm, base.widthCm, 1);
