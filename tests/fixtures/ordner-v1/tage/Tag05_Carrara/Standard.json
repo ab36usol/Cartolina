@@ -1,0 +1,33 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo0058wp",
+  "day": 5,
+  "place": "Carrara",
+  "id": "rmx0cyo00k3l6m",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "stempel",
+    "palette": "marmor",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1192,
+    "motifs": [
+      "steinbruch",
+      "marmorblock",
+      "hammer_meissel",
+      "skulptur"
+    ],
+    "suggested": [
+      "ape"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo00122js",
+  "day": 1,
+  "place": "Anreise",
+  "id": "rmx0cyo00h79oq",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "roadtrip",
+    "palette": "olive",
+    "colors": {},
+    "fontSet": "modern",
+    "seed": 1044,
+    "motifs": [
+      "auto",
+      "serpentinen",
+      "schild_italia"
+    ],
+    "suggested": [
+      "kompass",
+      "kamera",
+      "pin",
+      "fiat500"
+    ],
+    "motifEdits": {},
+    "mapZoom": "land",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

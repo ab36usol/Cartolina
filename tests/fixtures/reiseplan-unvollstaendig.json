@@ -1,0 +1,23 @@
+{
+ "format": { "widthCm": "breit", "heightCm": 0, "spread": 1, "spreadTextSide": "oben" },
+ "overview": { "title": "Nur ein Titel", "format": { "widthCm": 30 } },
+ "achievements": {
+  "style": "medaille",
+  "items": [ { "title": "Ohne ID", "unlocked": false }, { "id": "a2", "title": 42 } ]
+ },
+ "rows": [
+  { "place": "Nur ein Ort" },
+  {
+   "id": "zeile-2", "day": "7", "place": "Genua", "motifs": ["qualle", 5], "suggested": "kein Array",
+   "layout": "pinnwand", "colors": null, "motifEdits": null,
+   "format": { "widthCm": 21, "heightCm": 28 },
+   "pinboard": { "threads": [ { "points": [ { "anchor": "fallkarte", "u": 2, "v": -3 }, { "u": "x" } ] }, { "kaputt": true }, null ] },
+   "designs": [
+    { "name": "  ", "data": { "layout": "stempel", "motifs": null, "photoId": null } },
+    { "id": "ohne-daten", "name": "Fehlt" },
+    "kein Objekt"
+   ]
+  },
+  { "id": 17, "day": 3, "place": "Lucca", "pinboard": { "threads": "nein" }, "format": null }
+ ]
+}

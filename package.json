@@ -7,11 +7,17 @@
   "scripts": {
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --open"
+    "preview": "vite preview --open",
+    "test": "node scripts/vitest.mjs run",
+    "test:watch": "node scripts/vitest.mjs",
+    "test:visual": "playwright test --project=visual",
+    "test:e2e": "playwright test --project=e2e"
   },
   "devDependencies": {
+    "@playwright/test": "1.49.1",
     "typescript": "5.4.5",
     "vite": "4.5.14",
-    "vite-plugin-singlefile": "0.13.5"
+    "vite-plugin-singlefile": "0.13.5",
+    "vitest": "0.34.6"
   }
 }

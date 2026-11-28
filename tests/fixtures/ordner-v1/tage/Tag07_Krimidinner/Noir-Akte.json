@@ -1,0 +1,39 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo008cjc1",
+  "day": 7,
+  "place": "Krimidinner",
+  "id": "rmx0cyo00d5q65",
+  "name": "Noir-Akte",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "krimi",
+    "palette": "noir",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1270,
+    "motifs": [
+      "fingerabdruck",
+      "lupe",
+      "kerzenleuchter"
+    ],
+    "suggested": [
+      "weinglas",
+      "fragezeichen",
+      "maske",
+      "kristallkugel",
+      "tarotkarten",
+      "mond_sterne",
+      "raeucherstaebchen",
+      "esoterik_laden"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": false,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

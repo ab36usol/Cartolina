@@ -1,0 +1,61 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo008cjc1",
+  "day": 7,
+  "place": "Krimidinner",
+  "id": "rmx0cyo00egznk",
+  "name": "Pinnwand",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "pinnwand",
+    "palette": "noir",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1273,
+    "motifs": [
+      "fingerabdruck",
+      "lupe",
+      "kerzenleuchter"
+    ],
+    "suggested": [
+      "weinglas",
+      "fragezeichen",
+      "maske",
+      "kristallkugel",
+      "tarotkarten",
+      "mond_sterne",
+      "raeucherstaebchen",
+      "esoterik_laden"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": false,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5,
+    "pinboard": {
+      "threads": [
+        {
+          "points": [
+            {
+              "anchor": "fallkarte",
+              "u": 0.5,
+              "v": 0.4
+            },
+            {
+              "u": 0.8,
+              "v": 0.2
+            },
+            {
+              "anchor": "beweis1",
+              "u": 0.7,
+              "v": 0.3
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

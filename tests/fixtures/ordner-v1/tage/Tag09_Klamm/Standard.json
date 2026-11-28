@@ -1,0 +1,33 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo00agss8",
+  "day": 9,
+  "place": "Klamm",
+  "id": "rmx0cyo00njnao",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "skizzenbuch",
+    "palette": "olive",
+    "colors": {},
+    "fontSet": "verspielt",
+    "seed": 1338,
+    "motifs": [
+      "felsschlucht",
+      "wasserfall",
+      "haengebruecke"
+    ],
+    "suggested": [
+      "wanderstoecke",
+      "wanderschuh"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo003kb92",
+  "day": 3,
+  "place": "Cinque Terre",
+  "id": "design-tag3-b",
+  "name": "Stempel breit",
+  "updated": "2026-11-20T10:00:00.000Z",
+  "design": {
+    "layout": "stempel",
+    "palette": "marmor",
+    "colors": {},
+    "fontSet": "verspielt",
+    "seed": 1123,
+    "motifs": [
+      "haeuser_steilkueste",
+      "wanderweg",
+      "wanderschuh"
+    ],
+    "suggested": [
+      "weinterrassen",
+      "zug",
+      "boot",
+      "trauben"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5,
+    "format": {
+      "presetId": "gross-pano",
+      "widthCm": 28,
+      "heightCm": 21,
+      "spread": true,
+      "bleedMm": 3,
+      "safeMm": 10,
+      "spreadTextSide": "left"
+    }
+  }
+}

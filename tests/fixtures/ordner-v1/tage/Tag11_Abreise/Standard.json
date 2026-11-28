@@ -1,0 +1,35 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo00c46jt",
+  "day": 11,
+  "place": "Abreise",
+  "id": "rmx0cyo00pjxsn",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "roadtrip",
+    "palette": "terracotta",
+    "colors": {},
+    "fontSet": "modern",
+    "seed": 1414,
+    "motifs": [
+      "auto_heim",
+      "sonnenuntergang",
+      "koffer"
+    ],
+    "suggested": [
+      "schild_arrivederci",
+      "kamera",
+      "moka",
+      "chianti"
+    ],
+    "motifEdits": {},
+    "mapZoom": "land",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

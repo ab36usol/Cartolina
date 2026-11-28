@@ -1,0 +1,32 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo007gevv",
+  "day": 6,
+  "place": "Fluss & Joggen",
+  "id": "rmx0cyo00m4hda",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "fotoBanner",
+    "palette": "meer",
+    "colors": {},
+    "fontSet": "modern",
+    "seed": 1236,
+    "motifs": [
+      "fluss_steine"
+    ],
+    "suggested": [
+      "laufschuh",
+      "sonnenaufgang",
+      "schwimmer"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": "foto1",
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.3
+  }
+}

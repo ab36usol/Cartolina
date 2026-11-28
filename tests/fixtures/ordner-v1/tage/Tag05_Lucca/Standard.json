@@ -1,0 +1,35 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo00613gz",
+  "day": 5,
+  "place": "Lucca",
+  "id": "rmx0cyo00liixu",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "editorial",
+    "palette": "terracotta",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1190,
+    "motifs": [
+      "torre_guinigi",
+      "stadtmauer",
+      "fahrrad"
+    ],
+    "suggested": [
+      "anfiteatro",
+      "turm_pisa",
+      "gelato",
+      "zypresse"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

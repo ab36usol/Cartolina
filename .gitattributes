@@ -5,3 +5,6 @@
 *.jpg binary
 *.ttf binary
 dist/Cartolina.html -diff
+# Test-Fixtures und Referenzbilder byte-genau halten (Speicherformat wird byte-genau geprüft)
+tests/fixtures/** -text
+tests/visual/__screenshots__/** binary

@@ -1,0 +1,58 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo002hvii",
+  "day": 2,
+  "place": "La Spezia",
+  "id": "rmx0cyo00iqbg",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "postkarte",
+    "palette": "meer",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1083,
+    "motifs": [
+      "hafen",
+      "leuchtturm",
+      "palme"
+    ],
+    "suggested": [
+      "fassade",
+      "boot",
+      "wellen",
+      "zitrone"
+    ],
+    "motifEdits": {
+      "hafen": {
+        "dx": 4,
+        "dy": -2.5,
+        "s": 1.2,
+        "r": 15
+      },
+      "leuchtturm": {
+        "dx": 0,
+        "dy": 0,
+        "s": 1,
+        "hidden": true,
+        "label": "Leuchtturm"
+      }
+    },
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5,
+    "format": {
+      "presetId": "gross-hoch",
+      "widthCm": 21,
+      "heightCm": 28,
+      "spread": false,
+      "bleedMm": 3,
+      "safeMm": 10,
+      "spreadTextSide": "right"
+    }
+  }
+}

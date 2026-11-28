@@ -1,0 +1,427 @@
+{
+  "format": "cartolina-projekt",
+  "version": 1,
+  "app": "Cartolina",
+  "saved": "2026-11-28T12:00:00.000Z",
+  "name": "Testreise",
+  "project": {
+    "version": 3,
+    "format": {
+      "presetId": "gross-pano",
+      "widthCm": 28,
+      "heightCm": 21,
+      "spread": false,
+      "bleedMm": 3,
+      "safeMm": 10,
+      "spreadTextSide": "right"
+    },
+    "paperTexture": true,
+    "overview": {
+      "title": "Unsere Reise",
+      "subtitle": "Ligurien & Toskana · 11 Tage",
+      "palette": "meer",
+      "colors": {},
+      "fontSet": "elegant",
+      "seed": 4711,
+      "mapZoom": "auto",
+      "showMotifs": true,
+      "motifEdits": {}
+    },
+    "achievements": {
+      "title": "Erfolge",
+      "subtitle": "Freigeschaltet in Ligurien & Toskana",
+      "style": "buchmalerei",
+      "glow": true,
+      "showPage": true,
+      "palette": "noir",
+      "colors": {},
+      "fontSet": "elegant",
+      "items": [
+        {
+          "id": "obstsalat",
+          "title": "Obstsalat",
+          "short": "Obstsalat",
+          "note": "",
+          "letter": "",
+          "motif": "obstsalat",
+          "tint": "gruen",
+          "unlocked": true
+        },
+        {
+          "id": "dudelsack",
+          "title": "Letzter Dudelsackspieler Genuas",
+          "short": "Random Encounter",
+          "note": "Random Encounter in Genua",
+          "letter": "",
+          "motif": "dudelsackspieler",
+          "tint": "violett",
+          "unlocked": true
+        },
+        {
+          "id": "klamm",
+          "title": "In die Klamm gesprungen",
+          "short": "Klammsprung",
+          "note": "",
+          "letter": "",
+          "motif": "klammsprung",
+          "tint": "blau",
+          "unlocked": true
+        },
+        {
+          "id": "schafe",
+          "title": "Schafe gehütet",
+          "short": "Schafhirte",
+          "note": "",
+          "letter": "",
+          "motif": "schafe",
+          "tint": "gruen",
+          "unlocked": true
+        },
+        {
+          "id": "stufen",
+          "title": "Viele Steinstufen gegangen",
+          "short": "Stufenmeister",
+          "note": "",
+          "letter": "",
+          "motif": "steinstufen",
+          "tint": "ocker",
+          "unlocked": true
+        },
+        {
+          "id": "hoehenmeter",
+          "title": "400 Höhenmeter zum Strand",
+          "short": "400 Höhenmeter",
+          "note": "",
+          "letter": "",
+          "motif": "hoehenmeter",
+          "tint": "blau",
+          "unlocked": true
+        },
+        {
+          "id": "entspannt",
+          "title": "Erfolgreich entspannt gelegen",
+          "short": "Tiefenentspannt",
+          "note": "",
+          "letter": "",
+          "motif": "entspannt",
+          "tint": "rot",
+          "unlocked": true
+        },
+        {
+          "id": "hund",
+          "title": "Hund gestreichelt",
+          "short": "Hundefreund",
+          "note": "",
+          "letter": "",
+          "motif": "hund",
+          "tint": "ocker",
+          "unlocked": true
+        },
+        {
+          "id": "wildschwein",
+          "title": "Wildschwein überlebt",
+          "short": "Überlebt",
+          "note": "",
+          "letter": "",
+          "motif": "wildschwein_baum",
+          "tint": "rot",
+          "unlocked": true
+        },
+        {
+          "id": "parkhaus",
+          "title": "Parkhaus herausgefunden",
+          "short": "Ausgang gefunden",
+          "note": "",
+          "letter": "",
+          "motif": "parkhaus",
+          "tint": "violett",
+          "unlocked": true
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "rmx0cyo00122js",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 1,
+      "place": "Anreise",
+      "subtitle": "Mit dem Auto nach Italien",
+      "activeDesignId": "rmx0cyo00h79oq",
+      "folder": "tage/Tag01_Anreise",
+      "designs": [
+        {
+          "id": "rmx0cyo00h79oq",
+          "name": "Standard",
+          "file": "tage/Tag01_Anreise/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo002hvii",
+      "date": "",
+      "country": "Italien",
+      "region": "Ligurien",
+      "lat": 44.1025,
+      "lon": 9.8241,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 2,
+      "place": "La Spezia",
+      "subtitle": "Stadt am Golf der Poeten",
+      "activeDesignId": "rmx0cyo00iqbg",
+      "folder": "tage/Tag02_La-Spezia",
+      "designs": [
+        {
+          "id": "rmx0cyo00iqbg",
+          "name": "Standard",
+          "file": "tage/Tag02_La-Spezia/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo003kb92",
+      "date": "",
+      "country": "Italien",
+      "region": "Ligurien",
+      "lat": 44.135,
+      "lon": 9.6834,
+      "mergeWithPrev": false,
+      "note": "Koordinaten: Vernazza",
+      "day": 3,
+      "place": "Cinque Terre",
+      "subtitle": "Wanderung durch die fünf Dörfer",
+      "activeDesignId": "rmx0cyo00fl364",
+      "folder": "tage/Tag03_Cinque-Terre",
+      "designs": [
+        {
+          "id": "rmx0cyo00fl364",
+          "name": "Skizze",
+          "file": "tage/Tag03_Cinque-Terre/Skizze.json"
+        },
+        {
+          "id": "design-tag3-b",
+          "name": "Stempel breit",
+          "file": "tage/Tag03_Cinque-Terre/Stempel-breit.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo004rom",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "Unterkunft = [ORT]",
+      "day": 4,
+      "place": "Pool-Tag",
+      "subtitle": "Einfach mal entspannen",
+      "activeDesignId": "rmx0cyo00j5peo",
+      "folder": "tage/Tag04_Pool-Tag",
+      "designs": [
+        {
+          "id": "rmx0cyo00j5peo",
+          "name": "Standard",
+          "file": "tage/Tag04_Pool-Tag/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo0058wp",
+      "date": "",
+      "country": "Italien",
+      "region": "Toskana",
+      "lat": 44.0793,
+      "lon": 10.0977,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 5,
+      "place": "Carrara",
+      "subtitle": "Marmor-Steinbrüche",
+      "activeDesignId": "rmx0cyo00k3l6m",
+      "folder": "tage/Tag05_Carrara",
+      "designs": [
+        {
+          "id": "rmx0cyo00k3l6m",
+          "name": "Standard",
+          "file": "tage/Tag05_Carrara/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo00613gz",
+      "date": "",
+      "country": "Italien",
+      "region": "Toskana",
+      "lat": 43.8429,
+      "lon": 10.5027,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 5,
+      "place": "Lucca",
+      "subtitle": "Mittelalterliche Toskana-Stadt",
+      "activeDesignId": "rmx0cyo00liixu",
+      "folder": "tage/Tag05_Lucca",
+      "designs": [
+        {
+          "id": "rmx0cyo00liixu",
+          "name": "Standard",
+          "file": "tage/Tag05_Lucca/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo007gevv",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "Fluss = [ORT]",
+      "day": 6,
+      "place": "Fluss & Joggen",
+      "subtitle": "Morgenlauf und Flussbaden",
+      "activeDesignId": "rmx0cyo00m4hda",
+      "folder": "tage/Tag06_Fluss-Joggen",
+      "designs": [
+        {
+          "id": "rmx0cyo00m4hda",
+          "name": "Standard",
+          "file": "tage/Tag06_Fluss-Joggen/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo008cjc1",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "Unterkunft = [ORT]",
+      "day": 7,
+      "place": "Krimidinner",
+      "subtitle": "Wer war's?",
+      "activeDesignId": "rmx0cyo00d5q65",
+      "folder": "tage/Tag07_Krimidinner",
+      "designs": [
+        {
+          "id": "rmx0cyo00d5q65",
+          "name": "Noir-Akte",
+          "file": "tage/Tag07_Krimidinner/Noir-Akte.json"
+        },
+        {
+          "id": "rmx0cyo00egznk",
+          "name": "Pinnwand",
+          "file": "tage/Tag07_Krimidinner/Pinnwand.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo009jlci",
+      "date": "",
+      "country": "Italien",
+      "region": "Ligurien",
+      "lat": 44.4056,
+      "lon": 8.9463,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 8,
+      "place": "Genua",
+      "subtitle": "Hafenstadt mit Aquarium",
+      "activeDesignId": "rmx0cyo00g36vq",
+      "folder": "tage/Tag08_Genua",
+      "designs": [
+        {
+          "id": "rmx0cyo00g36vq",
+          "name": "Standard",
+          "file": "tage/Tag08_Genua/Standard.json"
+        },
+        {
+          "id": "design-genua-plan",
+          "name": "Stadtplan",
+          "file": "tage/Tag08_Genua/Stadtplan.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo00agss8",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "Klamm = [ORT]",
+      "day": 9,
+      "place": "Klamm",
+      "subtitle": "Flusswanderung durch die Schlucht",
+      "activeDesignId": "rmx0cyo00njnao",
+      "folder": "tage/Tag09_Klamm",
+      "designs": [
+        {
+          "id": "rmx0cyo00njnao",
+          "name": "Standard",
+          "file": "tage/Tag09_Klamm/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo00b7522",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "Kiesstrand = [ORT]",
+      "day": 10,
+      "place": "Kiesstrand",
+      "subtitle": "Wanderung ans Meer",
+      "activeDesignId": "rmx0cyo00o541r",
+      "folder": "tage/Tag10_Kiesstrand",
+      "designs": [
+        {
+          "id": "rmx0cyo00o541r",
+          "name": "Standard",
+          "file": "tage/Tag10_Kiesstrand/Standard.json"
+        }
+      ]
+    },
+    {
+      "id": "rmx0cyo00c46jt",
+      "date": "",
+      "country": "Italien",
+      "region": "",
+      "lat": null,
+      "lon": null,
+      "mergeWithPrev": false,
+      "note": "",
+      "day": 11,
+      "place": "Abreise",
+      "subtitle": "Arrivederci Italia",
+      "activeDesignId": "rmx0cyo00pjxsn",
+      "folder": "tage/Tag11_Abreise",
+      "designs": [
+        {
+          "id": "rmx0cyo00pjxsn",
+          "name": "Standard",
+          "file": "tage/Tag11_Abreise/Standard.json"
+        }
+      ]
+    }
+  ],
+  "photos": {
+    "foto1": "fotos/foto1.jpg"
+  }
+}

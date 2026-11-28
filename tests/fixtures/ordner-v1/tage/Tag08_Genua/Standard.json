@@ -1,0 +1,39 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo009jlci",
+  "day": 8,
+  "place": "Genua",
+  "id": "rmx0cyo00g36vq",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "unterwasser",
+    "palette": "unterwasser",
+    "colors": {},
+    "fontSet": "elegant",
+    "seed": 1301,
+    "motifs": [
+      "qualle",
+      "lanterna",
+      "fisch",
+      "delfin"
+    ],
+    "suggested": [
+      "kathedrale",
+      "porta_soprana",
+      "castello",
+      "altstadt_gasse",
+      "dudelsackspieler",
+      "pesto_moerser",
+      "hafen"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}

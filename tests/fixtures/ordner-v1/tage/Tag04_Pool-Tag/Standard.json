@@ -1,0 +1,36 @@
+{
+  "format": "cartolina-design",
+  "version": 1,
+  "rowId": "rmx0cyo004rom",
+  "day": 4,
+  "place": "Pool-Tag",
+  "id": "rmx0cyo00j5peo",
+  "name": "Standard",
+  "updated": "2026-11-28T12:00:00.000Z",
+  "design": {
+    "layout": "grosseZahl",
+    "palette": "zitrone",
+    "colors": {},
+    "fontSet": "modern",
+    "seed": 1156,
+    "motifs": [
+      "pool",
+      "liegestuhl",
+      "sonnenschirm",
+      "sonnenbrille"
+    ],
+    "suggested": [
+      "drink",
+      "sonne",
+      "gelato",
+      "zitrone"
+    ],
+    "motifEdits": {},
+    "mapZoom": "region",
+    "showMap": true,
+    "showCoords": true,
+    "photoId": null,
+    "photoFocusX": 0.5,
+    "photoFocusY": 0.5
+  }
+}
