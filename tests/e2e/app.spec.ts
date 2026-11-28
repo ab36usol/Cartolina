@@ -126,8 +126,7 @@ test('Projekt-Rundlauf über Ordnerdateien und ZIP in der laufenden App', async 
   const r = await app(page, async (a) => ({ ordner: await a.folderRoundTrip(), zip: await a.zipRoundTrip() }));
   expect(r.ordner.diffs).toEqual([]);
   expect(r.ordner.files).toContain('cartolina-projekt.json');
-  // Hinweis: zipRoundTrip vergleicht als String und meldet wegen der Schlüsselreihenfolge heute false (siehe Bericht).
-  expect(r.zip).toBe(false);
+  expect(r.zip).toBe(true);
 });
 
 test('Layoutwechsel behält die Anpassungen jedes Layouts (ohne Nachfrage)', async ({ page }) => {

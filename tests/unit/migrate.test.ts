@@ -89,13 +89,12 @@ describe('migrateProject', () => {
     expect(renderPage).toHaveBeenCalledTimes(p.rows.length - 1);
   });
 
-  it('heutiges Verhalten: das Design „Standard“ entsteht vor der v1-Migration und enthält noch alle Motive', () => {
-    // Dokumentiert den Ist-Zustand (siehe Bericht). Die Arbeitskopie ist korrekt migriert; beim nächsten
-    // Speichern überträgt syncActiveDesign sie in das aktive Design.
+  it('das Design „Standard“ enthält nach der v1-Migration den migrierten Stand', () => {
     const raw = leseJson('reiseplan-v1.json');
     const p = normalizeProject(raw);
     migrateProject(p);
-    expect(p.rows[0].designs![0].data.motifs).toEqual(raw.rows[0].motifs);
     expect(p.rows[0].motifs).toEqual(raw.rows[0].motifs.slice(0, 1));
+    expect(p.rows[0].designs![0].data.motifs).toEqual(p.rows[0].motifs);
+    expect(p.rows[0].designs![0].data.suggested).toEqual(p.rows[0].suggested);
   });
 });

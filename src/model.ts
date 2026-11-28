@@ -506,6 +506,8 @@ export function normalizeProject(raw: any): Project {
     });
     const out = {
       ...base, ...r, id: typeof r.id === 'string' ? r.id : newId(), colors: r.colors ?? {}, motifEdits: r.motifEdits ?? {},
+      // bereinigte Werte statt der Rohwerte aus der Datei (z. B. „7“ als Text oder Zahlen in der Motivliste)
+      day: base.day, place: base.place, subtitle: base.subtitle, motifs: base.motifs, layout: base.layout, palette: base.palette,
       suggested: Array.isArray(r.suggested) ? r.suggested.map(String) : [],
       designs: normalizeDesigns(r.designs),
     } as Row;

@@ -232,11 +232,17 @@ describe('normalizeProject', () => {
     expect(c).not.toHaveProperty('pinboard');
     expect(c).not.toHaveProperty('format');
   });
-  it('heutiges Verhalten: Rohwerte aus der Datei überschreiben bereinigte Felder (day, motifs)', () => {
-    // Dokumentiert den Ist-Zustand (siehe Bericht „gefundene Auffälligkeiten“), keine Wunschvorgabe.
+  it('bereinigte Werte haben Vorrang vor Rohwerten aus der Datei (day, motifs, layout)', () => {
     const b = normalizeProject(leseJson('reiseplan-unvollstaendig.json')).rows[1];
-    expect(b.day).toBe('7');
-    expect(b.motifs).toEqual(['qualle', 5]);
+    expect(b.day).toBe(7);
+    expect(b.motifs).toEqual(['qualle', '5']);
+    expect(b.layout).toBe('pinnwand');
+    const raw = leseJson('reiseplan-unvollstaendig.json');
+    raw.rows[0].layout = null;
+    raw.rows[0].place = 42;
+    const a = normalizeProject(raw).rows[0];
+    expect(a.layout).toBe('postkarte');
+    expect(a.place).toBe('42');
   });
 });
 

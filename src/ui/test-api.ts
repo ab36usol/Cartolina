@@ -46,7 +46,7 @@ export const testApiMethods = {
   async zipRoundTrip(this: App): Promise<boolean> {
     const files = await projectToFiles(this.project);
     const { project } = await projectFromFiles(await zipToFiles(await filesToZip(files, 'Test')));
-    return JSON.stringify(project) === JSON.stringify(this.project);
+    return sameJson(project, this.project);
   },
 
   /** Test: Projekt in einen Ordner-Handle (z. B. OPFS) schreiben bzw. von dort laden. */
@@ -58,3 +58,12 @@ export const testApiMethods = {
     await this.loadFiles(await readDirectory(dir), dir);
   },
 };
+
+/** Inhaltlicher Vergleich wie JSON, aber unabhängig von der Reihenfolge der Schlüssel. */
+function sameJson(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(norm) : v && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]))
+      : v;
+  return JSON.stringify(norm(JSON.parse(JSON.stringify(a)))) === JSON.stringify(norm(JSON.parse(JSON.stringify(b))));
+}

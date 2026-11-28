@@ -1,5 +1,5 @@
 /** Migration älterer Projektstände (Version 1 und 2) auf das aktuelle Format (Version 3). */
-import { buildPages, defaultRows, designsOf, PROJECT_VERSION, type Project } from './model';
+import { buildPages, defaultRows, designsOf, PROJECT_VERSION, syncActiveDesign, type Project } from './model';
 import { renderPage } from './render/page';
 import { lastContentIds } from './motifs/draw';
 
@@ -12,7 +12,11 @@ export function migrateProject(p: Project): boolean {
   if (p.version >= PROJECT_VERSION) return false;
   if (p.version < 2) migrateV1(p);
   // Version 2 → 3: jede Zeile bekommt ihr erstes Design „Standard“ aus dem bisherigen Stand.
-  for (const r of p.rows) designsOf(r);
+  // syncActiveDesign: Das Design entsteht schon beim Einlesen – es soll den migrierten Stand enthalten.
+  for (const r of p.rows) {
+    designsOf(r);
+    syncActiveDesign(r);
+  }
   p.version = PROJECT_VERSION;
   return true;
 }

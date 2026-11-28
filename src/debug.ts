@@ -10,7 +10,7 @@ import type { FontSetId } from './fonts';
 import { BADGE_STYLES, drawBadge, type BadgeStyle } from './achievements/badge';
 import { defaultAchievements } from './achievements/list';
 
-export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
+export async function runDebug(app: HTMLElement, hash: URLSearchParams): Promise<boolean> {
   if (hash.get('erfolge')) {
     // Musterblatt: alle Erfolge in allen (oder einem) Stil(en). #erfolge=1&stil=medaille&locked=3
     let list = defaultAchievements();
@@ -86,7 +86,8 @@ export function runDebug(app: HTMLElement, hash: URLSearchParams): boolean {
       ];
       cm.routeDone = hash.get('route') !== 'entwurf';
     }
-    loadMap(cm.mapId).then(() => draw());
+    // erst zeichnen (und „bereit“ melden), wenn das Kartenbild geladen ist
+    await loadMap(cm.mapId).then(() => draw(), (e) => console.warn(e));
     return true;
   }
   draw();

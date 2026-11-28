@@ -15,7 +15,7 @@ async function boot() {
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.has('page') || hash.has('zoom') || hash.has('erfolge')) {
     app.innerHTML = '';
-    runDebug(app, hash);
+    await runDebug(app, hash);
     window.__ready = true;
     return;
   }
