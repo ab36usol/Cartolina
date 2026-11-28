@@ -43,7 +43,7 @@ export const inspectorMethods = {
       section('Layout',
         h('div', { class: 'layout-grid' }, LAYOUTS.map((l) => h('button', {
           class: 'layout-btn' + (l.id === r.layout ? ' active' : ''), title: l.hint,
-          onclick: () => { if (l.id === r.layout || !this.confirmResetEdits()) return; r.layout = l.id; this.changed({ table: true, inspector: true }); },
+          onclick: () => { if (l.id === r.layout) return; this.changeLayout(r, l.id); this.changed({ table: true, inspector: true }); },
         }, l.name))),
         h('p', { class: 'muted' }, lay?.hint ?? ''),
       ),

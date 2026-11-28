@@ -55,8 +55,7 @@ export const tableMethods = {
         onchange: (e: Event) => {
           const sel = e.target as HTMLSelectElement;
           this.selectQuiet(r.id);
-          if (!this.confirmResetEdits()) { sel.value = r.layout; return; }
-          r.layout = sel.value as LayoutId;
+          this.changeLayout(r, sel.value as LayoutId);
           this.changed({ inspector: true });
         },
       },
@@ -176,11 +175,11 @@ export const tableMethods = {
     this.changed({ inspector: true });
   },
 
-  /** Neue Variante/neues Layout: manuelle Motiv-Positionen passen dann nicht mehr – nachfragen. */
+  /** Neue Variante: manuelle Motiv-Positionen passen dann nicht mehr – nachfragen. */
   confirmResetEdits(this: App): boolean {
     const t = this.editsTarget();
     if (!t || !Object.keys(t).length) return true;
-    if (!confirm('Auf dieser Seite hast du Elemente von Hand verschoben. Bei einer neuen Variante bzw. einem anderen Layout werden diese Anpassungen zurückgesetzt. Fortfahren?')) return false;
+    if (!confirm('Auf dieser Seite hast du Elemente von Hand verschoben. Bei einer neuen Variante werden diese Anpassungen zurückgesetzt. Fortfahren?')) return false;
     this.pushUndo(t);
     for (const k of Object.keys(t)) delete t[k];
     this.selKey = null;

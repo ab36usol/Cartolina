@@ -3,7 +3,7 @@
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
 import type { App } from './app';
-import type { MotifEdit } from '../model';
+import { switchLayout, type LayoutId, type MotifEdit, type Row } from '../model';
 import { editsFor } from '../render/page';
 import { MOTIF_MAP } from '../motifs/library';
 import { h, toast } from './dom';
@@ -12,6 +12,14 @@ import { section } from './widgets';
 export const motifEditsMethods = {
 
   // ------------------------------------------------------------------ Motive per Drag & Drop
+
+  /** Layout wechseln: Anpassungen des bisherigen Layouts werden aufgehoben, die des neuen wiederhergestellt. */
+  changeLayout(this: App, r: Row, to: LayoutId): void {
+    if (r.layout === to) return;
+    switchLayout(r, to);
+    this.undo = [];
+    this.selKey = this.hoverKey = null;
+  },
 
   editsTarget(this: App): Record<string, MotifEdit> | null {
     return editsFor(this.currentPage(), this.project);

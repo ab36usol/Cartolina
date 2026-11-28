@@ -77,7 +77,7 @@ export const editorsMethods = {
           r.photoId = id;
           syncActiveDesign(r);
           if (old && !photoInUse(this.project, old)) deletePhoto(old);
-          if (r.layout !== 'fotoBanner') r.layout = 'fotoBanner';
+          if (r.layout !== 'fotoBanner') this.changeLayout(r, 'fotoBanner');
           this.changed({ table: true, inspector: true });
           toast('Foto übernommen – es bleibt nur in diesem Browser.');
         } catch (err) {

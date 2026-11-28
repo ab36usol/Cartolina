@@ -143,6 +143,8 @@ export interface Row {
   format?: PageFormat;
   /** Layout „Pinnwand“: selbst gezogene rote Schnüre */
   pinboard?: PinboardSettings;
+  /** Von Hand verschobene Elemente der anderen Layouts (beim Layoutwechsel aufgehoben, damit nichts verloren geht) */
+  layoutEdits?: Partial<Record<LayoutId, Record<string, MotifEdit>>>;
   /** Benannte Design-Varianten dieses Tages. Die Designfelder oben sind die Arbeitskopie des aktiven Designs. */
   designs?: RowDesign[];
   activeDesignId?: string;
@@ -153,10 +155,10 @@ export interface Row {
 /** Felder, die zum Design einer Seite gehören. Inhalte (Ort, Datum, Untertitel, Koordinaten, Notiz) gehören zum Tag. */
 export const DESIGN_KEYS = [
   'layout', 'palette', 'colors', 'fontSet', 'seed', 'motifs', 'suggested', 'motifEdits', 'cityMap',
-  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard',
+  'mapZoom', 'showMap', 'showCoords', 'photoId', 'photoFocusX', 'photoFocusY', 'format', 'pinboard', 'layoutEdits',
 ] as const;
 /** Designfelder, die fehlen dürfen (fehlt = Standard) */
-const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard'];
+const OPTIONAL_DESIGN_KEYS: readonly string[] = ['cityMap', 'format', 'pinboard', 'layoutEdits'];
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 export type DesignData = Pick<Row, DesignKey>;
 
@@ -218,6 +220,22 @@ export function applyDesign(r: Row, d: RowDesign): void {
     else if (OPTIONAL_DESIGN_KEYS.includes(k)) delete (r as any)[k];
   }
   r.activeDesignId = d.id;
+}
+
+/**
+ * Layout einer Zeile wechseln, ohne Handarbeit zu verlieren: Die Anpassungen (motifEdits) des bisherigen Layouts
+ * werden in layoutEdits aufgehoben, die des neuen Layouts – falls vorhanden – wiederhergestellt.
+ */
+export function switchLayout(r: Row, to: LayoutId): void {
+  if (r.layout === to) return;
+  const stash = { ...(r.layoutEdits ?? {}) };
+  if (Object.keys(r.motifEdits ?? {}).length) stash[r.layout] = r.motifEdits;
+  else delete stash[r.layout];
+  r.motifEdits = stash[to] ?? {};
+  delete stash[to];
+  r.layout = to;
+  if (Object.keys(stash).length) r.layoutEdits = stash;
+  else delete r.layoutEdits;
 }
 
 /** Wird ein Foto noch von irgendeiner Zeile oder einem Design benutzt? */
@@ -473,6 +491,9 @@ export function normalizeProject(raw: any): Project {
     const pb = normalizePinboard(out.pinboard);
     if (pb) out.pinboard = pb;
     else delete out.pinboard;
+    const le = normalizeLayoutEdits(out.layoutEdits);
+    if (le) out.layoutEdits = le;
+    else delete out.layoutEdits;
     designsOf(out);
     return out;
   });
@@ -518,7 +539,20 @@ export function normalizeDesignData(raw: any): DesignData {
   if (d.format) d.format = normalizeFormat(d.format);
   if (d.pinboard) d.pinboard = normalizePinboard(d.pinboard);
   if (!d.pinboard) delete d.pinboard;
+  d.layoutEdits = normalizeLayoutEdits(d.layoutEdits);
+  if (!d.layoutEdits) delete d.layoutEdits;
   return d;
+}
+
+/** Aufgehobene Anpassungen anderer Layouts prüfen; leere oder ungültige Einträge entfallen. */
+export function normalizeLayoutEdits(raw: any): Row['layoutEdits'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Row['layoutEdits'] = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) continue;
+    out[k as LayoutId] = v as Record<string, MotifEdit>;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Schnüre der Pinnwand prüfen; Punkte werden auf -0,1 … 1,1 der Seite begrenzt. */

@@ -148,6 +148,22 @@ describe('Round-Trip', () => {
     expect(plain(project)).toEqual(plain(p));
   });
 
+  it('aufgehobene Anpassungen anderer Layouts werden mitgespeichert', async () => {
+    const p = beispielProjekt();
+    const { switchLayout } = await import('../../src/model');
+    const r = p.rows[3];
+    r.motifEdits = { pool: { dx: 3, dy: 1, s: 1.1 } };
+    switchLayout(r, 'speisekarte');
+    r.motifEdits = { liegestuhl: { dx: -2, dy: 0, s: 1, r: 10 } };
+    const files = await projectToFiles(p);
+    const datei = JSON.parse(await text(files.get('tage/Tag04_Pool-Tag/Standard.json')));
+    expect(datei.design.layoutEdits).toEqual({ grosseZahl: { pool: { dx: 3, dy: 1, s: 1.1 } } });
+    const { project } = await projectFromFiles(files);
+    expect(plain(project)).toEqual(plain(p));
+    switchLayout(project.rows[3], 'grosseZahl');
+    expect(project.rows[3].motifEdits).toEqual({ pool: { dx: 3, dy: 1, s: 1.1 } });
+  });
+
   it('über ZIP (Speichern ohne Ordnerzugriff)', async () => {
     const p = beispielProjekt();
     const zip = await filesToZip(await projectToFiles(p), 'Meine-Reise');

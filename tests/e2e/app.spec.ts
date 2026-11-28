@@ -128,3 +128,46 @@ test('Projekt-Rundlauf über Ordnerdateien und ZIP in der laufenden App', async 
   // Hinweis: zipRoundTrip vergleicht als String und meldet wegen der Schlüsselreihenfolge heute false (siehe Bericht).
   expect(r.zip).toBe(false);
 });
+
+test('Layoutwechsel behält die Anpassungen jedes Layouts (ohne Nachfrage)', async ({ page }) => {
+  const dialoge: string[] = [];
+  page.on('dialog', (d) => { dialoge.push(d.message()); d.accept(d.defaultValue()); });
+  await starteNeuesProjekt(page);
+  await waehleTag(page, 'Cinque Terre');
+
+  /** Erstes Motiv der Vorschau per Maus um (dx, dy) Pixel verschieben; liefert seinen Schlüssel. */
+  const verschiebe = async (dx: number, dy: number) => {
+    await page.waitForFunction(() => (window as any).__cartolina.placements.length > 0);
+    const key = await app(page, (a) => (a.placements.find((p: any) => p.kind === 'motif') ?? a.placements[0]).key as string);
+    const p = await elementPosition(page, key);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.mouse.move(p.x + dx, p.y + dy, { steps: 6 });
+    await page.mouse.up();
+    return key;
+  };
+  const edits = () => app(page, (a) => JSON.parse(JSON.stringify(a.selectedRow().motifEdits)));
+
+  // Skizzenbuch anpassen
+  const k1 = await verschiebe(30, 20);
+  const skizze = await edits();
+  expect(Object.keys(skizze)).toContain(k1);
+
+  // Briefmarke: startet ohne Anpassungen, wird anders angepasst
+  await page.locator('.layout-btn', { hasText: 'Briefmarke' }).click();
+  expect(await edits()).toEqual({});
+  await verschiebe(-25, 15);
+  const marke = await edits();
+  expect(Object.keys(marke).length).toBeGreaterThan(0);
+
+  // zurück: Skizzenbuch wieder wie vorher, dann wieder Briefmarke wie vorher
+  await page.locator('.layout-btn', { hasText: 'Skizzenbuch' }).click();
+  expect(await edits()).toEqual(skizze);
+  await page.locator('table.plan tbody tr.selected td.c-layout select').selectOption('briefmarke');
+  expect(await edits()).toEqual(marke);
+  expect(dialoge).toEqual([]); // keine Nachfrage beim Layoutwechsel
+
+  // gespeichert wird beides: Rundlauf über die Projektdateien
+  const r = await app(page, async (a) => (await a.folderRoundTrip()).diffs);
+  expect(r).toEqual([]);
+});

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   LAYOUTS, PROJECT_VERSION, DESIGN_KEYS, activeDesign, applyDesign, buildPages, defaultProject, designDataOf, designsOf, formatCoords,
   normalizeDesignData, normalizePinboard, normalizeProject, pageFileName, pageFormat, pageTitle, parseCoords, photoInUse, slug,
-  syncActiveDesign, uniqueDesignName, type Page, type Project, type Row,
+  syncActiveDesign, uniqueDesignName, switchLayout, normalizeLayoutEdits, type Page, type Project, type Row,
 } from '../../src/model';
 import { DEFAULT_FORMAT } from '../../src/formats';
 import { MOTIF_MAP } from '../../src/motifs/library';
@@ -282,5 +282,63 @@ describe('Hilfen', () => {
     const rows = [{ place: 'A' }, { place: ' ' }, { place: 'B' }, { place: 'C' }] as Row[];
     expect(pageTitle(rows)).toBe('A, B & C');
     expect(pageTitle([])).toBe('');
+  });
+});
+
+describe('Layoutwechsel behält Anpassungen (switchLayout)', () => {
+  const edit = (dx: number) => ({ dx, dy: 0, s: 1 });
+
+  it('hebt die Anpassungen des alten Layouts auf und stellt sie beim Zurückwechseln wieder her', () => {
+    const r = defaultProject().rows[2]; // skizzenbuch
+    r.motifEdits = { wanderweg: edit(5) };
+    switchLayout(r, 'stempel');
+    expect(r.layout).toBe('stempel');
+    expect(r.motifEdits).toEqual({});
+    expect(r.layoutEdits).toEqual({ skizzenbuch: { wanderweg: edit(5) } });
+    r.motifEdits.wanderschuh = edit(-3);
+    switchLayout(r, 'skizzenbuch');
+    expect(r.motifEdits).toEqual({ wanderweg: edit(5) });
+    expect(r.layoutEdits).toEqual({ stempel: { wanderschuh: edit(-3) } });
+    switchLayout(r, 'stempel');
+    expect(r.motifEdits).toEqual({ wanderschuh: edit(-3) });
+  });
+
+  it('legt layoutEdits nur an, wenn es etwas aufzuheben gibt', () => {
+    const r = defaultProject().rows[2];
+    switchLayout(r, 'stempel');
+    switchLayout(r, 'postkarte');
+    expect(r).not.toHaveProperty('layoutEdits');
+    expect(designDataOf(r)).not.toHaveProperty('layoutEdits');
+  });
+
+  it('gleiches Layout: keine Änderung', () => {
+    const r = defaultProject().rows[2];
+    r.motifEdits = { a: edit(1) };
+    switchLayout(r, 'skizzenbuch');
+    expect(r.motifEdits).toEqual({ a: edit(1) });
+    expect(r).not.toHaveProperty('layoutEdits');
+  });
+
+  it('gehört zum Design: jedes Design hat eigene aufgehobene Anpassungen', () => {
+    const r = defaultProject().rows[7]; // Krimidinner: Noir-Akte, Pinnwand
+    r.motifEdits = { lupe: edit(2) };
+    switchLayout(r, 'postkarte');
+    expect(DESIGN_KEYS).toContain('layoutEdits');
+    syncActiveDesign(r);
+    expect(activeDesign(r).data.layoutEdits).toEqual({ krimi: { lupe: edit(2) } });
+    applyDesign(r, r.designs![1]);
+    expect(r).not.toHaveProperty('layoutEdits'); // Design „Pinnwand“ hat keine
+    applyDesign(r, r.designs![0]);
+    expect(r.layoutEdits).toEqual({ krimi: { lupe: edit(2) } });
+  });
+
+  it('normalisiert gespeicherte Werte: unbekannte Layouts, leere und kaputte Einträge entfallen', () => {
+    expect(normalizeLayoutEdits(undefined)).toBeUndefined();
+    expect(normalizeLayoutEdits([1])).toBeUndefined();
+    expect(normalizeLayoutEdits({ gibtsnicht: { a: edit(1) }, krimi: {}, stempel: 'x' })).toBeUndefined();
+    expect(normalizeLayoutEdits({ krimi: { a: edit(1) }, stempel: null })).toEqual({ krimi: { a: edit(1) } });
+    const d = normalizeDesignData({ layout: 'krimi', layoutEdits: { postkarte: { b: edit(4) }, quatsch: {} } });
+    expect(d.layoutEdits).toEqual({ postkarte: { b: edit(4) } });
+    expect(normalizeDesignData({ layoutEdits: {} })).not.toHaveProperty('layoutEdits');
   });
 });

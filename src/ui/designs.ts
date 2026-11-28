@@ -54,6 +54,7 @@ export const designsMethods = {
     if (!copy) {
       data.seed = randomSeed();
       data.motifEdits = {};
+      delete data.layoutEdits;
       delete data.cityMap;
     }
     const d = { id: newId(), name: uniqueDesignName(r, name), updated: new Date().toISOString(), data };
