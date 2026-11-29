@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Motiv-Bibliothek > Inhalt aller Motive (Pfade, Farben, Texte) unverändert 1`] = `"0d5c097fcf255e0c71365392361b04abcbcfe34904b075422868d0697825a759"`;
+exports[`Motiv-Bibliothek > Inhalt aller Motive (Pfade, Farben, Texte) unverändert 1`] = `"a878cd618e1eafd83a4deae4bfe9d777c75062549a96d4a031b2f721042150cd"`;
 
 exports[`Motiv-Bibliothek > Reihenfolge der Motive und Kategorien 1`] = `
 [
@@ -90,6 +90,20 @@ exports[`Motiv-Bibliothek > Reihenfolge der Motive und Kategorien 1`] = `
   "Unterwegs: ape",
   "Unterwegs: zug",
   "Dolce Vita: pasta",
+  "Unterwegs: mautstelle",
+  "Unterwegs: alpenpass",
+  "Orte: burg_bagnone",
+  "Orte: steinbruecke",
+  "Dolce Vita: pool_stillleben",
+  "Dolce Vita: spielzeug_blaster",
+  "Natur: felsenbecken",
+  "Meer & Küste: san_pietro_portovenere",
+  "Orte: marmor_lkw",
+  "Genua: focaccia",
+  "Dolce Vita: bottiglione",
+  "Dolce Vita: olivenoel",
+  "Unterwegs: postkarte",
+  "Dolce Vita: mozzarella",
   "Erfolge: obstsalat",
   "Erfolge: klammsprung",
   "Erfolge: schafe",

@@ -9,6 +9,7 @@ import { NATUR } from './bibliothek/natur';
 import { ORTE } from './bibliothek/orte';
 import { FREIZEIT } from './bibliothek/freizeit';
 import { UNTERKUNFT } from './bibliothek/unterkunft';
+import { REISE } from './bibliothek/reise';
 
 export type FillKey = 'bg' | 'ink' | 'a1' | 'a2' | 'a3' | 'a4' | 'soft' | 'light' | 'leaf' | 'water' | 'water2';
 
@@ -48,7 +49,7 @@ export interface Motif {
 
 export const MOTIFS: Motif[] = [...UNTERWEGS, ...KUESTE, ...NATUR, ...ORTE, ...UNTERKUNFT, ...FREIZEIT];
 
-MOTIFS.push(...EXTRA_MOTIFS, ...ERFOLG_MOTIFS);
+MOTIFS.push(...EXTRA_MOTIFS, ...REISE, ...ERFOLG_MOTIFS);
 
 export const MOTIF_MAP: Record<string, Motif> = Object.fromEntries(MOTIFS.map((m) => [m.id, m]));
 
