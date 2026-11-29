@@ -6,6 +6,7 @@ import type { App } from './app';
 import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
 import { MOTIFS, MOTIF_MAP } from '../motifs/library';
 import { REGION_MAPS, REGION_MAP_MAP, defaultRegionStyle } from '../citymaps/regions';
+import { overviewIcon } from '../render/layouts/overview';
 import { MAP_STYLES } from '../citymaps/styles';
 import { clear, h } from './dom';
 import { append, section, row2, zoomSelect } from './widgets';
@@ -98,6 +99,43 @@ export const inspectorMethods = {
     );
   },
 
+  /** Übersicht: Motiv je Station für Karte und Legende wählen (ohne die Motive der Tagesseite zu ändern). */
+  overviewIconsSection(this: App): HTMLElement {
+    const o = this.project.overview;
+    const look = { palette: o.palette, colors: o.colors };
+    return section('Motive der Stationen',
+      h('p', { class: 'muted' }, 'Motiv, das auf Karte und Legende neben der Station erscheint. Die Motive der Tagesseite bleiben unverändert.'),
+      h('div', { class: 'ov-icons' }, this.project.rows.map((r) => {
+        const icon = overviewIcon(o, r);
+        const own = !!(o.icons?.[r.id] && MOTIF_MAP[o.icons[r.id]]);
+        const pick = () => this.openMotifChooser(icon ?? '', (id) => {
+          o.icons = { ...(o.icons ?? {}), [r.id]: id };
+          this.changed({ inspector: true });
+        }, {
+          title: `Motiv für „${r.place || 'ohne Titel'}“ auf der Übersicht`,
+          hint: 'Ein Klick wählt das Motiv für Karte und Legende.',
+          first: [...new Set([...r.motifs, ...(r.suggested ?? [])])],
+          firstTitle: '★ Motive und Vorschläge dieses Tages',
+          look,
+        });
+        return h('div', { class: 'ov-icon' },
+          h('span', { class: 'ov-day' }, String(r.day)),
+          h('button', { class: 'ov-pick', title: 'Motiv wählen', onclick: pick },
+            icon ? h('img', { src: this.thumb(icon, look) }) : h('span', { class: 'ov-none' }, '＋'),
+            h('span', {}, r.place || '…'),
+            h('span', { class: 'muted' }, icon ? (MOTIF_MAP[icon]?.name ?? icon) + (own ? '' : ' (Hauptmotiv)') : 'kein Motiv')),
+          own ? h('button', {
+            class: 'ov-reset', title: 'Zurück zum Hauptmotiv der Tagesseite',
+            onclick: () => {
+              const rest = { ...(o.icons ?? {}) };
+              delete rest[r.id];
+              if (Object.keys(rest).length) o.icons = rest; else delete o.icons;
+              this.changed({ inspector: true });
+            },
+          }, '↺') : null);
+      })));
+  },
+
   renderOverviewInspector(this: App, box: HTMLElement): void {
     const o = this.project.overview;
     append(box,
@@ -131,6 +169,7 @@ export const inspectorMethods = {
         h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
         h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),
       ),
+      this.overviewIconsSection(),
       this.preflightSection(),
       this.textsSection(),
       this.arrangeSection(),

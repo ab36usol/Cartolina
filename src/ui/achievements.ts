@@ -10,6 +10,18 @@ import { clear, h, toast } from './dom';
 import { BADGE_STYLES, BADGE_TINTS, drawBadge, type Achievement } from '../achievements/badge';
 import { renderBadgeFile, renderBadgesZip } from '../export/badges';
 import { append, section, row2 } from './widgets';
+import type { Colors, PaletteId } from '../palettes';
+
+/** Einstellungen für die Einzelauswahl eines Motivs */
+export interface MotifChooserOpts {
+  title: string;
+  hint: string;
+  /** Diese Motive stehen als eigene Gruppe oben */
+  first?: string[];
+  firstTitle?: string;
+  /** Farben für die Vorschaubilder */
+  look?: { palette: PaletteId; colors: Partial<Colors> };
+}
 
 export const achievementsMethods = {
 
@@ -92,22 +104,27 @@ export const achievementsMethods = {
     );
   },
 
-  /** Einzelauswahl eines Motivs (für Erfolge). */
-  openMotifChooser(this: App, cur: string, pick: (id: string) => void): void {
+  /** Einzelauswahl eines Motivs (für Erfolge; mit `opts` auch für die Stationen der Übersicht). */
+  openMotifChooser(this: App, cur: string, pick: (id: string) => void, opts?: MotifChooserOpts): void {
     const d = this.picker;
     clear(d);
+    const look = opts?.look ?? { palette: 'meer', colors: {} };
+    const groups: { cat: string; list: typeof MOTIFS }[] = [
+      ...(opts?.first?.length ? [{ cat: opts.firstTitle ?? '★ Vorschläge', list: opts.first.map((id) => MOTIF_MAP[id]).filter(Boolean) }] : []),
+      ...(opts ? MOTIF_CATEGORIES : ['Erfolge', ...MOTIF_CATEGORIES.filter((c) => c !== 'Erfolge')]).map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) })),
+    ];
     d.append(
       h('div', { class: 'picker-head' },
-        h('h3', {}, 'Motiv für das Abzeichen'),
-        h('span', { class: 'muted' }, 'Ein Klick wählt das Motiv. Die Kategorie „Erfolge“ ist extra dafür gezeichnet.'),
+        h('h3', {}, opts?.title ?? 'Motiv für das Abzeichen'),
+        h('span', { class: 'muted' }, opts?.hint ?? 'Ein Klick wählt das Motiv. Die Kategorie „Erfolge“ ist extra dafür gezeichnet.'),
         h('button', { onclick: () => d.close() }, 'Abbrechen'),
       ),
-      h('div', { class: 'picker-body' }, ['Erfolge', ...MOTIF_CATEGORIES.filter((c) => c !== 'Erfolge')].map((cat) => h('div', {},
+      h('div', { class: 'picker-body' }, groups.filter((g) => g.list.length).map(({ cat, list }) => h('div', {},
         h('h4', {}, cat),
-        h('div', { class: 'picker-grid' }, MOTIFS.filter((m) => m.cat === cat).map((m) => h('button', {
+        h('div', { class: 'picker-grid' }, list.map((m) => h('button', {
           class: 'pick' + (m.id === cur ? ' on' : ''),
           onclick: () => { d.close(); pick(m.id); },
-        }, h('img', { src: this.thumb(m.id, { palette: 'meer', colors: {} }) }), h('span', {}, m.name)))),
+        }, h('img', { src: this.thumb(m.id, look) }), h('span', {}, m.name)))),
       ))),
     );
     if (!d.open) d.showModal();

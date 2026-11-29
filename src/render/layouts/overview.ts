@@ -10,7 +10,7 @@ import { mapImage } from '../../citymaps/catalog';
 import { REGION_MAP_MAP, defaultRegionStyle, georef } from '../../citymaps/regions';
 import { styleColors, styledMap } from '../../citymaps/styles';
 import { frameLines, ornament, softInk, textMetrics } from './common';
-import type { Row } from '../../model';
+import type { OverviewSettings, Row } from '../../model';
 import type { FontSpec } from '../../fonts';
 
 /**
@@ -24,6 +24,8 @@ export function renderOverview(rc: RC): void {
   frameLines(rc, Math.min(rc.trim.w, rc.trim.h) * 0.03, softInk(rc, 0.4), u * 0.18, true, u * 0.8);
   const ov = project.overview;
   const rows = project.rows;
+  /** Motiv der Station auf Karte und Legende: eigene Wahl auf der Übersicht, sonst das Hauptmotiv der Zeile */
+  const iconOf = (r: Row): string | undefined => overviewIcon(ov, r);
   const stations = rows.filter((r) => r.lat != null && r.lon != null);
   const area = rc.other ? rc.trim : safe;
   const landscape = area.w / area.h > 1.15;
@@ -81,7 +83,7 @@ export function renderOverview(rc: RC): void {
   const labels: { x: number; y: number; w: number; h: number; ax: number; ay: number; r: Row; px: number; py: number }[] = [];
   for (const { r, p } of pts) {
     const tw = textMetrics(ctx, r.place, labelSpec, nameSize).w * 1.1;
-    const showIcon = ov.showMotifs && r.motifs[0] && MOTIF_MAP[r.motifs[0]];
+    const showIcon = ov.showMotifs && iconOf(r);
     const w = Math.max(tw, showIcon ? iconS : 0);
     const h = (showIcon ? iconS + nameSize * 0.4 : 0) + nameSize * 1.3;
     let best: { x: number; y: number; score: number } | null = null;
@@ -122,8 +124,8 @@ export function renderOverview(rc: RC): void {
       roundRect(ctx, box.x, box.y, box.w, box.h, u * 1.2);
       ctx.fill();
     }
-    const showIcon = ov.showMotifs && l.r.motifs[0] && MOTIF_MAP[l.r.motifs[0]];
-    if (showIcon) drawMotif(ctx, l.r.motifs[0], l.x + l.w / 2, l.y + iconS / 2, iconS, engraved ? { colors: c, mono: engraved.ink, weight: 0.95 } : { colors: c, weight: 1.1 });
+    const icon = ov.showMotifs ? iconOf(l.r) : undefined;
+    if (icon) drawMotif(ctx, icon, l.x + l.w / 2, l.y + iconS / 2, iconS, engraved ? { colors: c, mono: engraved.ink, weight: 0.95 } : { colors: c, weight: 1.1 });
     drawText(ctx, l.r.place, l.x + l.w / 2, l.y + l.h - nameSize * 0.3, labelSpec, nameSize, { align: 'center', color: engraved ? engraved.ink : c.ink });
   }
   // Nummern
@@ -136,10 +138,10 @@ export function renderOverview(rc: RC): void {
   });
 
   // Legende
-  trackElement(ctx, 'obj', 'legende', 'Legende', legendBox, () => drawLegend(rc, legendBox, rows, landscape, engraved));
+  trackElement(ctx, 'obj', 'legende', 'Legende', legendBox, () => drawLegend(rc, legendBox, rows, landscape, engraved, iconOf));
 }
 
-function drawLegend(rc: RC, b: Box, rows: Row[], landscape: boolean, engraved: { paper: string; ink: string } | null): void {
+function drawLegend(rc: RC, b: Box, rows: Row[], landscape: boolean, engraved: { paper: string; ink: string } | null, iconOf: (r: Row) => string | undefined): void {
   const { ctx, colors: c, fonts: F, u } = rc;
   const cols = landscape ? 1 : 2;
   const perCol = Math.ceil(rows.length / cols);
@@ -152,7 +154,8 @@ function drawLegend(rc: RC, b: Box, rows: Row[], landscape: boolean, engraved: {
     const y = b.y + row * lineH + lineH / 2;
     if (engraved) engravedBadge(ctx, x + R, y, R, String(r.day), engraved.paper, r.lat != null ? engraved.ink : mix(engraved.ink, engraved.paper, 0.5), u);
     else numberBadge(ctx, x + R, y, R, String(r.day), r.lat != null ? c.a4 : mix(c.ink, c.bg, 0.55), mix(c.bg, '#ffffff', 0.7), c.ink, u);
-    if (r.motifs[0] && MOTIF_MAP[r.motifs[0]]) drawMotif(ctx, r.motifs[0], x + R * 2 + lineH * 0.55, y, lineH * 0.85, engraved ? { colors: c, mono: isDark(engraved.paper) ? c.ink : engraved.ink, weight: 1 } : { colors: c, weight: 1.2 });
+    const icon = iconOf(r);
+    if (icon) drawMotif(ctx, icon, x + R * 2 + lineH * 0.55, y, lineH * 0.85, engraved ? { colors: c, mono: isDark(engraved.paper) ? c.ink : engraved.ink, weight: 1 } : { colors: c, weight: 1.2 });
     const tx = x + R * 2 + lineH * 1.15;
     const name = r.place || '…';
     const ns = lineH * 0.4;
@@ -211,4 +214,11 @@ function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
+}
+
+/** Motiv einer Station auf der Übersicht: eigene Wahl (falls es das Motiv gibt), sonst das Hauptmotiv der Zeile. */
+export function overviewIcon(ov: OverviewSettings, r: Row): string | undefined {
+  const own = ov.icons?.[r.id];
+  if (own && MOTIF_MAP[own]) return own;
+  return r.motifs[0] && MOTIF_MAP[r.motifs[0]] ? r.motifs[0] : undefined;
 }

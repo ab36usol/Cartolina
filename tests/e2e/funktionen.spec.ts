@@ -348,6 +348,34 @@ test('Rückgängig und Wiederholen für alle Änderungen (Strg+Z / Strg+Y)', asy
   await expect(page.locator('table.plan tbody tr[data-id]')).toHaveCount(11);
 });
 
+test('Übersicht: Motiv einer Station rechts ändern und zurücksetzen', async ({ page }) => {
+  const fehler: string[] = [];
+  page.on('pageerror', (err) => fehler.push(err.message));
+  await starteNeuesProjekt(page);
+  await page.locator('table.plan tbody tr.overview-row td').first().click();
+  const zeile = page.locator('.inspector .ov-icon').first();
+  const id = await app(page, (a) => a.project.rows[0].id);
+  const motiveVorher = await app(page, (a) => [...a.project.rows[0].motifs]);
+  await zeile.locator('.ov-pick').click();
+  const dialog = page.locator('dialog.picker');
+  await expect(dialog).toContainText('auf der Übersicht');
+  // ein Motiv wählen, das nicht das Hauptmotiv ist
+  const wahl = dialog.locator('.pick:not(.on)').nth(5);
+  await wahl.click();
+  await expect(dialog).not.toBeVisible();
+  const icons = await app(page, (a) => a.project.overview.icons);
+  expect(icons?.[id]).toBeTruthy();
+  expect(icons?.[id]).not.toBe(motiveVorher[0]);
+  // die Motive der Tagesseite bleiben unverändert
+  expect(await app(page, (a) => a.project.rows[0].motifs)).toEqual(motiveVorher);
+  // gespeichert wird die Wahl mit
+  expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
+  // zurück zum Hauptmotiv
+  await page.locator('.inspector .ov-icon').first().locator('.ov-reset').click();
+  expect(await app(page, (a) => 'icons' in a.project.overview)).toBe(false);
+  expect(fehler).toEqual([]);
+});
+
 test('Übersicht: historische Karte als Kartentyp wählen und Stil wechseln', async ({ page }) => {
   const fehler: string[] = [];
   page.on('pageerror', (err) => fehler.push(err.message));

@@ -290,6 +290,8 @@ export interface OverviewSettings {
   mapType?: string;
   /** Kartenstil der historischen Karte (fehlt = Kupferstich) */
   mapStyle?: MapStyle;
+  /** Eigenes Motiv je Station auf Karte und Legende (Zeilen-ID → Motiv-ID; fehlt = Hauptmotiv der Zeile) */
+  icons?: Record<string, string>;
 }
 
 /** Erfolge (Abzeichen) und die zugehörige Fotobuch-Seite */
@@ -645,6 +647,10 @@ export function normalizeLayoutTexts(raw: unknown): Row['texts'] | undefined {
 function withMapType(o: OverviewSettings): OverviewSettings {
   if (typeof o.mapType !== 'string' || !o.mapType) delete o.mapType;
   if (typeof o.mapStyle !== 'string' || !o.mapStyle) delete o.mapStyle;
+  const icons: Record<string, string> = {};
+  if (o.icons && typeof o.icons === 'object') for (const [k, v] of Object.entries(o.icons)) if (typeof v === 'string' && v) icons[k] = v;
+  if (Object.keys(icons).length) o.icons = icons;
+  else delete o.icons;
   return o;
 }
 
