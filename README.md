@@ -1,5 +1,7 @@
 # Cartolina
 
+[![CI](https://github.com/ab36usol/Cartolina/actions/workflows/ci.yml/badge.svg)](https://github.com/ab36usol/Cartolina/actions/workflows/ci.yml) [![Im Browser öffnen](https://img.shields.io/badge/App-im%20Browser%20%C3%B6ffnen-2f6f8f)](https://ab36usol.github.io/Cartolina/)
+
 ![Sechs Kapitelseiten aus Cartolina: Skizzenbuch, Krimi-Pinnwand, Briefmarke, Unterwasser, Speisekarte und Kofferaufkleber](Beispiele/00_Titelbild.webp)
 
 > **In short (English):** [Open in the browser](https://ab36usol.github.io/Cartolina/). Cartolina is an offline web app (TypeScript, Vite, Canvas) that generates decorative chapter pages for printed photo books – 19 layouts, over 90 hand-drawn vector motifs, historic city maps with routes, and per-page formats. It runs entirely locally: no CDNs, no network access (enforced by a Content Security Policy). The code is covered by unit tests (Vitest), pixel-exact visual regression tests and an end-to-end test (Playwright), all run in GitHub Actions.
@@ -18,6 +20,15 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 - **Druckprüfung:** warnt vor Texten am Rand oder im Falz, überlappenden Texten, angeschnittenen Motiven und zu kleinen Fotos – laufend und vor dem Export.
 - **Komfort:** Rückgängig/Wiederholen für alle Änderungen, Seitenübersicht aller Seiten, Stil auf andere Tage übertragen, Farbpalette und Anpassungen pro Layout, automatisches Speichern, Aufnahmedatum und GPS aus Fotos übernehmen.
 - Export als PNG mit 300 dpi oder alle Seiten als ZIP.
+
+## Technische Highlights
+
+- **TypeScript (strict), Vite, Canvas 2D – ohne Laufzeit-Abhängigkeiten.** Alle 19 Layouts, 92 Motive (als Vektor-Pfade im Code), Texturen und die Mini-Karte werden selbst gezeichnet; Vorschau und 300-dpi-Export nutzen dieselbe Render-Funktion.
+- **Wirklich offline:** `npm run build` erzeugt eine einzige HTML-Datei (Schriften, Karten und Code eingebettet). Eine Content-Security-Policy mit `connect-src 'none'` und SHA-256-Hashes für das Inline-Skript verhindert jeden Netzwerkzugriff.
+- **Deterministisches Rendering:** Ein Zufallsgenerator mit Seed macht jede Variante reproduzierbar – Grundlage für pixelgenaue Tests.
+- **Interaktion auf dem Canvas:** Beim Rendern wird jedes Element mit Lage und Transformation erfasst. Darauf bauen Drag & Drop (verschieben, skalieren, drehen), das Bearbeiten von Texten per Klick und die Druckprüfung auf.
+- **Speicherformat:** lesbare JSON-Dateien pro Tag und Design im Projektordner (File System Access API, sonst ZIP mit eigenem ZIP-Leser/-Schreiber), mit Migration älterer Versionen.
+- **Tests:** `npm test` (Vitest: Modell, Migration, Speicherformat Byte für Byte, EXIF-Leser …), `npm run test:visual` (Playwright: 67 Ansichten pixelgenau gegen Referenzbilder je Betriebssystem), `npm run test:e2e` (Bedienung im Browser, Export, Projektordner über OPFS). Die GitHub Action prüft jeden Push und veröffentlicht danach auf GitHub Pages.
 
 ## Schnellstart
 
@@ -72,8 +83,12 @@ src/
   model.ts           Datenmodell: Projekt, Tage, Design-Varianten, Seiten, Beispielreise
   migrate.ts         Migration älterer Projektstände
   formats.ts         Seitenformate und Umrechnung in Pixel
+  preflight.ts       Druckprüfung (Ränder, Falz, Überlappungen, Fotoauflösung)
+  exif.ts            Aufnahmedatum und GPS aus Fotos lesen
+  version.ts         Versionsanzeige
   ui/                Oberfläche: app.ts (Zustand, Grundgerüst) und thematische Module
-                     (Tabelle, Inspektor, Format, Vorschau, Drag & Drop, Designs,
+                     (Tabelle, Inspektor, Format, Vorschau, Drag & Drop, Texte bearbeiten,
+                     Druckprüfung, Seitenübersicht, Rückgängig, Stil übertragen, Designs,
                      Stadtplan-Route, Pinnwand-Schnüre, Erfolge, Export, Projektordner …)
   render/            Rendering auf Canvas: page.ts, Text, Texturen, Mini-Karte
     layouts/         ein Modul pro Layout, dazu gemeinsame Bausteine (common.ts, kit.ts)
