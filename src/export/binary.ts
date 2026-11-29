@@ -1,5 +1,8 @@
 // PNG/JPG-Auflösung setzen und ZIP-Archiv erzeugen – ohne externe Bibliotheken.
 
+/** Bytes aus einem normalen (nicht geteilten) Puffer – so, wie Blob und Canvas sie liefern bzw. annehmen. */
+export type Bytes = Uint8Array<ArrayBuffer>;
+
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -17,11 +20,11 @@ export function crc32(data: Uint8Array, start = 0, end = data.length): number {
 }
 
 /** Fügt einen pHYs-Chunk (Pixel pro Meter) direkt nach dem IHDR-Chunk ein. */
-export function pngWithDpi(png: Uint8Array, dpi: number): Uint8Array {
+export function pngWithDpi(png: Bytes, dpi: number): Bytes {
   const sig = [137, 80, 78, 71, 13, 10, 26, 10];
   for (let i = 0; i < 8; i++) if (png[i] !== sig[i]) throw new Error('Keine PNG-Datei');
   // vorhandene pHYs-Chunks entfernen und nach IHDR einfügen
-  const parts: Uint8Array[] = [png.subarray(0, 8)];
+  const parts: Bytes[] = [png.subarray(0, 8)];
   let off = 8;
   const ppm = Math.round(dpi / 0.0254);
   const phys = new Uint8Array(4 + 4 + 9 + 4);
@@ -51,7 +54,7 @@ export function pngWithDpi(png: Uint8Array, dpi: number): Uint8Array {
 }
 
 /** Setzt die Auflösung im JFIF-Kopf einer JPG-Datei. */
-export function jpegWithDpi(jpg: Uint8Array, dpi: number): Uint8Array {
+export function jpegWithDpi(jpg: Bytes, dpi: number): Bytes {
   const out = new Uint8Array(jpg);
   // FF D8 FF E0 len(2) 'JFIF\0' ver(2) units dx(2) dy(2)
   if (out[2] === 0xff && out[3] === 0xe0 && out[6] === 0x4a && out[7] === 0x46 && out[8] === 0x49 && out[9] === 0x46) {
@@ -81,7 +84,7 @@ export function readPngDpi(png: Uint8Array): number | null {
 
 export interface ZipEntry {
   name: string;
-  data: Uint8Array;
+  data: Bytes;
 }
 
 export function makeZip(entries: ZipEntry[]): Blob {
@@ -90,7 +93,7 @@ export function makeZip(entries: ZipEntry[]): Blob {
   const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
   const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const chunks: BlobPart[] = [];
-  const central: Uint8Array[] = [];
+  const central: Bytes[] = [];
   let offset = 0;
   for (const e of entries) {
     const name = enc.encode(e.name);

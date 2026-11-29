@@ -1,7 +1,7 @@
 /** Export der Erfolge-Abzeichen: einzeln als transparentes PNG oder alle als ZIP. */
 import { drawBadge, type Achievement, type BadgeStyle } from '../achievements/badge';
 import { slug } from '../model';
-import { makeZip, pngWithDpi, type ZipEntry } from './binary';
+import { makeZip, pngWithDpi, type ZipEntry, type Bytes } from './binary';
 
 /** Kantenlänge der exportierten Abzeichen in Pixeln (bei 300 dpi gut 10 cm). */
 export const BADGE_PX = 1200;
@@ -11,7 +11,7 @@ function canvasToBlob(c: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Ein Abzeichen als PNG mit transparentem Hintergrund (inkl. Platz für den Schein). */
-export async function renderBadgeFile(a: Achievement, style: BadgeStyle, glow: boolean, px = BADGE_PX): Promise<{ name: string; data: Uint8Array }> {
+export async function renderBadgeFile(a: Achievement, style: BadgeStyle, glow: boolean, px = BADGE_PX): Promise<{ name: string; data: Bytes }> {
   const c = document.createElement('canvas');
   c.width = c.height = px;
   const ctx = c.getContext('2d')!;

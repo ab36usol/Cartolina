@@ -260,7 +260,7 @@ In der **CEWE Fotowelt**-Software. Je nach Version heißen die Menüpunkte leich
 
 | Problem | Lösung |
 |---|---|
-| „Node.js wurde nicht gefunden“ | Auf https://nodejs.org/de die **LTS**-Version installieren, danach Start.bat erneut starten. |
+| „Node.js wurde nicht gefunden“ oder Fehler beim Start | Auf https://nodejs.org/de die aktuelle **LTS**-Version installieren (mindestens 22.12), danach Start.bat erneut starten. |
 | Fenster schließt sich sofort / Fehler bei der Installation | Beim ersten Start Internet prüfen. Danach wird kein Internet mehr gebraucht. |
 | „Port 5173 is already in use“ | Cartolina läuft schon, also das andere schwarze Fenster schließen oder einfach den Browser-Tab nutzen. |
 | Vorschau bleibt leer | Seite neu laden (F5). |

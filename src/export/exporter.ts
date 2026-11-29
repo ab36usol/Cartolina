@@ -3,7 +3,7 @@ import { pixelSize, DPI } from '../formats';
 import { buildPages, cityMapOf, pageFileName, pageFormat, type Page, type Project } from '../model';
 import { loadMap } from '../citymaps/catalog';
 import { renderPage } from '../render/page';
-import { jpegWithDpi, makeZip, pngWithDpi, type ZipEntry } from './binary';
+import { jpegWithDpi, makeZip, pngWithDpi, type ZipEntry, type Bytes } from './binary';
 
 export type FileType = 'png' | 'jpg';
 
@@ -12,7 +12,7 @@ function canvasToBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<B
 }
 
 /** Rendert eine Seite in voller Auflösung (300 dpi) – mit derselben Funktion wie die Vorschau. */
-export async function renderPageFile(page: Page, project: Project, photos: Map<string, HTMLImageElement>, type: FileType = 'png', dpi = DPI): Promise<{ name: string; data: Uint8Array; w: number; h: number }> {
+export async function renderPageFile(page: Page, project: Project, photos: Map<string, HTMLImageElement>, type: FileType = 'png', dpi = DPI): Promise<{ name: string; data: Bytes; w: number; h: number }> {
   // Historische Karte muss vor dem Zeichnen geladen sein
   if (page.kind === 'day' && page.rows[0].layout === 'stadtplan') await loadMap(cityMapOf(page.rows[0]).mapId);
   const { w, h } = pixelSize(pageFormat(page, project), dpi);

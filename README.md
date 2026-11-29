@@ -33,7 +33,7 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 ## Schnellstart
 
 - **Im Browser öffnen:** [ab36usol.github.io/Cartolina](https://ab36usol.github.io/Cartolina/) – ohne Installation. Nach dem Laden läuft alles lokal, Projekte und Fotos verlassen den Rechner nicht.
-- **Windows:** Doppelklick auf `Start.bat`. Voraussetzung ist [Node.js](https://nodejs.org/de).
+- **Windows:** Doppelklick auf `Start.bat`. Voraussetzung ist [Node.js](https://nodejs.org/de) ab Version 22.12 (aktuelle LTS-Version).
 - **Ohne Installation:** `dist/Cartolina.html` im Browser öffnen. Die Datei gibt es auch als Download unter [Releases](https://github.com/ab36usol/Cartolina/releases).
 - **Entwicklung:** `npm install`, dann `npm run dev`. Die Offline-Einzeldatei erzeugst du mit `npm run build`.
 
