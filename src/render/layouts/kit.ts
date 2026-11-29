@@ -149,7 +149,8 @@ export function guilloche(ctx: CanvasRenderingContext2D, b: Box, color: string, 
       const t = k / 120;
       const x = b.x + t * b.w;
       const y = y0 + Math.sin(t * Math.PI * f1 + ph + i * 0.5) * b.h * 0.05 + Math.sin(t * Math.PI * f2 + i) * b.h * 0.015;
-      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      if (k) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
     }
     ctx.stroke();
   }

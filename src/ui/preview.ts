@@ -41,7 +41,7 @@ export const previewMethods = {
     const k = Math.min(availW / g.fullW, availH / g.fullH);
     const cssW = g.fullW * k, cssH = g.fullH * k;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    let pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr);
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
     if (this.canvas.width !== pw || this.canvas.height !== ph) {

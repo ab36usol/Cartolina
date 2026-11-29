@@ -62,6 +62,7 @@ Alle Beispielseiten liegen in [`Beispiele/`](Beispiele/), dazu die [Motiv-Übers
 | `npm test` | Unit-Tests (Vitest): Datenmodell, Migration alter Projektstände, Seitenformate, Speichern und Laden im Projektordner (Byte für Byte gegen das heutige Format, Round-Trip über Ordner und ZIP), Motiv-Bibliothek |
 | `npm run test:visual` | Visuelle Regressionstests (Playwright, Chromium): 67 Ansichten – alle Layouts, alle Seiten der Beispielreise, Formate, Paletten, Schrift-Sets, Stadtplan-Stile, Erfolge – werden über die Test-Ansicht gerendert und Pixel für Pixel mit Referenzbildern verglichen |
 | `npm run test:e2e` | Bedienung im Browser: Tag und Layout wechseln, Motiv verschieben, Designs, Texte direkt bearbeiten, Export als PNG, JPG und ZIP, Erfolge, Stadtplan-Route, Pinnwand-Schnur, Speichern im Projektordner (inkl. Warnung bei Änderungen aus einem anderen Tab); dazu die Migration eines alten Reiseplans mit echtem Rendering |
+| `npm run lint` | ESLint (empfohlene Regeln von ESLint und typescript-eslint) |
 | `npm run previews` | Erzeugt die Vorschaubilder in `Beispiele/` neu, direkt aus der App |
 
 Einmalig vorher: `npx playwright install chromium`. Die Browser-Tests starten den Vite-Dev-Server selbst.

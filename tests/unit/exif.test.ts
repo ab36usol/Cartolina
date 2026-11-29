@@ -13,7 +13,7 @@ function jpegMitExif(o: { le: boolean; date?: string; lat?: [number, number, num
   const ifd0 = 8, ifd0Size = 2 + 2 * 12 + 4;
   const exifIfd = ifd0 + ifd0Size, exifSize = 2 + 12 + 4;
   const gpsIfd = exifIfd + exifSize, gpsSize = 2 + 4 * 12 + 4;
-  let data = gpsIfd + gpsSize;
+  const data = gpsIfd + gpsSize;
   const extra: number[] = [];
   const put = (bytes: number[]) => { const at = data + extra.length; extra.push(...bytes); return at; };
   const entry = (tag: number, type: number, count: number, value: number[]) => [...u16(tag), ...u16(type), ...u32(count), ...value];

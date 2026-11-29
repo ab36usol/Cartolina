@@ -1,6 +1,6 @@
 /** Meer & Küste: Hafen, Leuchtturm, Palme, Häuser an der Steilküste, Wellen, Strand … */
 import type { El, FillKey, Motif } from '../library';
-import { circ, rect, rr, poly, line, blob, wave, leaf, prng } from '../shapes';
+import { circ, rect, rr, poly, line, blob, wave, prng } from '../shapes';
 import { S, F, N } from './kurz';
 import { ribbon, steilkuesteEls, fassadeEls, palmeEls } from './bausteine';
 

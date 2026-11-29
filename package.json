@@ -12,11 +12,16 @@
     "test:watch": "node scripts/vitest.mjs",
     "test:visual": "playwright test --project=visual",
     "test:e2e": "playwright test --project=e2e",
-    "previews": "node scripts/build-previews.mjs"
+    "previews": "node scripts/build-previews.mjs",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.49.1",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
     "typescript": "5.4.5",
+    "typescript-eslint": "8.72.2",
     "vite": "4.5.14",
     "vite-plugin-singlefile": "0.13.5",
     "vitest": "0.34.6"

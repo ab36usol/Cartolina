@@ -74,7 +74,8 @@ export function computeBounds(o: MapOpts): [number, number, number, number] {
 }
 
 export function makeProjection(box: Box, b: [number, number, number, number]): { proj: Proj; scale: number } {
-  let [minX, minY, maxX, maxY] = b;
+  const minY = b[1];
+  let [minX, , maxX, maxY] = b;
   const lat0 = ((minY + maxY) / 2) * (Math.PI / 180);
   const kx = Math.cos(lat0);
   const dataW = (maxX - minX) * kx, dataH = maxY - minY;
@@ -86,7 +87,7 @@ export function makeProjection(box: Box, b: [number, number, number, number]): {
   } else {
     const newH = dataW / boxAsp;
     const extra = (newH - dataH) / 2;
-    minY -= extra; maxY += extra;
+    maxY += extra; // minY wird danach nicht mehr gebraucht (Projektion rechnet von maxY aus)
   }
   const s = box.w / ((maxX - minX) * kx);
   return { proj: (lon, lat) => [box.x + (lon - minX) * kx * s, box.y + (maxY - lat) * s], scale: s };

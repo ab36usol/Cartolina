@@ -5,7 +5,6 @@
 import type { App } from './app';
 import type { Page } from '../model';
 import { renderPageFile } from '../export/exporter';
-import { h } from './dom';
 import {
   filesToZip, projectFromFiles, projectToFiles, readDirectory, writeDirectory, zipToFiles, type DirHandle,
 } from '../storage/folder';

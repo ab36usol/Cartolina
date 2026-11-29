@@ -1,5 +1,5 @@
 /** Dolce Vita, Krimi & Esoterik, Aquarium: Pool, Liegestuhl, Gelato, Lupe, Fingerabdruck, Qualle … */
-import type { El, Motif } from '../library';
+import type { Motif } from '../library';
 import { circ, ell, rect, rr, wave, leaf } from '../shapes';
 import { S, F, N } from './kurz';
 import { fingerprintEls } from './bausteine';

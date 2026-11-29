@@ -1,6 +1,6 @@
 /** Unterwegs: Auto, Serpentinen, Schilder, Koffer, Vespa, Kompass, Kamera … */
 import type { El, FillKey, Motif } from '../library';
-import { circ, ell, rect, rr, poly, line, leaf } from '../shapes';
+import { circ, ell, rect, rr, poly, line } from '../shapes';
 import { S, F, N, T } from './kurz';
 import { autoEls, serpentinenRoad } from './bausteine';
 

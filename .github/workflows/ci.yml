@@ -36,6 +36,9 @@ jobs:
       - name: Typprüfung
         run: npx tsc --noEmit
 
+      - name: ESLint
+        run: npm run lint
+
       - name: Unit-Tests
         run: npm test
 

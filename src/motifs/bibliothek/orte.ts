@@ -1,6 +1,6 @@
 /** Orte: Steinbruch, Marmor, Skulptur, Lucca (Torre Guinigi, Stadtmauer, Anfiteatro) … */
 import type { El, Motif } from '../library';
-import { circ, ell, rect, rr, line, blob, leaf } from '../shapes';
+import { circ, ell, rect, rr, line, blob } from '../shapes';
 import { S, F, N } from './kurz';
 
 export const ORTE: Motif[] = [

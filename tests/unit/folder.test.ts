@@ -102,7 +102,7 @@ describe('projectToFiles: Dateinamen und Struktur', () => {
     expect(Object.keys(d)).toEqual(['format', 'version', 'rowId', 'day', 'place', 'id', 'name', 'updated', 'design']);
     expect(d.design.layout).toBe('stempel');
     // lesbares JSON mit Zeilenumbruch am Ende
-    expect(await text(files.get(MANIFEST))).toMatch(/^\{\n  "format"[\s\S]*\}\n$/);
+    expect(await text(files.get(MANIFEST))).toMatch(/^\{\n {2}"format"[\s\S]*\}\n$/);
   });
 
   it('gleiche Namen werden eindeutig (Ordner und Designs, ohne Groß-/Kleinschreibung)', async () => {

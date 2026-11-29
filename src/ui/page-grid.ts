@@ -22,7 +22,7 @@ function selOf(page: Page): Sel {
   return { kind: 'overview' };
 }
 
-function titleOf(page: Page, i: number): string {
+function titleOf(page: Page): string {
   if (page.kind === 'overview') return 'Übersicht';
   if (page.kind === 'achievements') return 'Erfolge';
   if (page.kind === 'motifs') return 'Motive';
@@ -52,7 +52,7 @@ export const pageGridMethods = {
     const pages = this.pages;
     const current = JSON.stringify(this.sel.kind === 'row' ? selOf(this.currentPage()) : this.sel);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const tiles = pages.map((page, i) => {
+    const tiles = pages.map((page) => {
       const g = geometry(pageFormat(page, this.project));
       const canvas = h('canvas', { class: 'grid-thumb' }) as HTMLCanvasElement;
       const cssW = THUMB_W * (pageFormat(page, this.project).spread ? 2 : 1);
@@ -67,7 +67,7 @@ export const pageGridMethods = {
           this.togglePageGrid(false);
           this.select(sel);
         },
-      }, canvas, h('span', { class: 'grid-label' }, h('b', {}, titleOf(page, i)), badge));
+      }, canvas, h('span', { class: 'grid-label' }, h('b', {}, titleOf(page)), badge));
       return { page, canvas, cssW, badge, g, tile };
     });
     this.pageGrid.replaceChildren(

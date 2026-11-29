@@ -36,6 +36,8 @@ import { historyMethods } from './history';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
 
+// Mixin-Muster (siehe Ende der Datei): Klasse und gleichnamige Schnittstelle werden bewusst zusammengeführt.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class App {
   project: Project;
   sel: Sel = { kind: 'overview' };
@@ -329,6 +331,7 @@ export class App {
 /** Methodensammlung → Methoden ohne den this-Parameter (so erscheinen sie an der Klasse) */
 type Methods<T> = { [K in keyof T]: OmitThisParameter<T[K]> };
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface App extends
   Methods<typeof keyboardMethods>,
   Methods<typeof formatMethods>,

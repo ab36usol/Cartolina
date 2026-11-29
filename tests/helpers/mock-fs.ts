@@ -73,6 +73,7 @@ export class MockDir {
   /** Datei anlegen (mit Zwischenordnern). */
   put(path: string, blob: Blob): MockFile {
     const parts = path.split('/');
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- Startpunkt für den Weg durch die Unterordner
     let d: MockDir = this;
     for (const p of parts.slice(0, -1)) {
       let n = d.entries.get(p);
@@ -86,6 +87,7 @@ export class MockDir {
 
   file(path: string): MockFile | undefined {
     const parts = path.split('/');
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- Startpunkt für den Weg durch die Unterordner
     let d: MockDir | MockFile | undefined = this;
     for (const p of parts) d = d instanceof MockDir ? d.entries.get(p) : undefined;
     return d instanceof MockFile ? d : undefined;

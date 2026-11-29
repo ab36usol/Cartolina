@@ -489,8 +489,7 @@ function siegel(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy: n
 
 function majolika(ctx: CanvasRenderingContext2D, a: Achievement, cx: number, cy: number, s: number, glow: boolean): void {
   const x0 = cx - s / 2, y0 = cy - s / 2, rad = s * 0.06;
-  const cobalt = '#1C3A86', yellow = '#E9B436', orange = '#D9662A';
-  const accent = { gruen: '#3E8E5A', rot: '#C2412E', blau: '#2C62B8', violett: '#7E4A9E', ocker: orange }[a.tint] ?? orange;
+  const cobalt = '#1C3A86', yellow = '#E9B436';
   if (glow) halo(ctx, s, () => roundRect(ctx, x0, y0, s, s, rad));
   // Glasierte Fliese
   ctx.save();

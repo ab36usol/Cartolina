@@ -1,7 +1,7 @@
 /** Wiederverwendbare Zeichen-Bausteine der Motiv-Bibliothek (Häuser, Pflanzen, Fingerabdruck …). */
 import type { El, FillKey } from '../library';
 import { circ, ell, rect, rr, poly, line, spline, blob, wave, quadAt, leaf, prng } from '../shapes';
-import { S, F, N, T } from './kurz';
+import { S, F, N } from './kurz';
 
 export function ribbon(x0: number, y: number, seg: number, amp: number, count: number, th: number): string {
   let d = wave(x0, y, seg, amp, count);

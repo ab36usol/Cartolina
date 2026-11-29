@@ -1,7 +1,7 @@
 // Weitere Motive: Esoterik (Krimidinner), Genua, Italien.
 // Gleicher Stil wie library.ts: Raster 0–100, Linien in ink, Flächen in Palettenfarben.
 import type { El, FillKey, Motif } from './library';
-import { circ, ell, rect, rr, poly, line, blob, wave, leaf } from './shapes';
+import { circ, ell, rect, rr, poly, line, blob, leaf } from './shapes';
 import { S, F, N, T } from './bibliothek/kurz';
 
 /** Vierzackiger Funkelstern */
