@@ -47,7 +47,8 @@ test('Große Vorschau: Knopf blendet den linken Bereich aus, Seitenverhältnis b
   await page.getByRole('button', { name: '⛶ Groß' }).click();
   await expect(page.locator('section.left')).toBeHidden();
   await warteBis(page, () => (document.querySelector('canvas.preview') as HTMLCanvasElement).getBoundingClientRect().width > 0);
-  await expect.poll(async () => (await canvasBox(page)).w).toBeGreaterThan(klein.w * 1.3);
+  // deutlich größer; wie viel, hängt von Fenstergröße und Seitenformat ab (unter Linux in der CI etwa 1,27-fach)
+  await expect.poll(async () => (await canvasBox(page)).w).toBeGreaterThan(klein.w * 1.15);
   const gross = await canvasBox(page);
   // gleiches Seitenverhältnis, nichts abgeschnitten: die Seite passt ganz in die Bühne
   expect(gross.w / gross.h).toBeCloseTo(klein.w / klein.h, 2);
