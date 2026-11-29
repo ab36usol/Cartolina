@@ -86,6 +86,8 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 
 **Seitenübersicht:** **▦ Alle Seiten** über der Vorschau zeigt alle Seiten als kleine Vorschaubilder, jeweils mit dem Ergebnis der Druckprüfung. Ein Klick öffnet die Seite, **Esc** schließt die Übersicht.
 
+**Große Vorschau:** **⛶ Groß** über der Vorschau blendet Tabelle und Detailbereich aus, die Seite bekommt den ganzen Platz. Sie wird dabei immer vollständig und im richtigen Seitenverhältnis gezeigt, freier Platz bleibt neutral grau. Blättern, Verschieben, Drehen und Texte bearbeiten funktionieren weiter. **✕ Verkleinern** oder **Esc** holt den linken Bereich zurück.
+
 **Daten aus Fotos:** Lädst du bei einem Tag ein eigenes Foto hoch, liest Cartolina das **Aufnahmedatum** und die **GPS-Position** aus dem Foto (EXIF) und trägt sie ein – aber nur in leere Felder. Das passiert komplett im Browser.
 
 ### Unten im Detailbereich (für die ausgewählte Zeile)

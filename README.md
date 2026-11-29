@@ -20,7 +20,7 @@ Lokale Web-App für kreative Kapitelseiten im CEWE-Fotobuch, z. B. „Tag 3 · C
 - **Projektordner:** 💾 Speichern (Strg+S) schreibt das Projekt als lesbare JSON-Dateien in einen Ordner, eine Datei pro Tag und Design, Fotos als Bilddateien. Beim Start öffnest du den Ordner wieder und alles erscheint genau wie gespeichert. Direktes Schreiben in Chrome und Edge, in anderen Browsern als ZIP mit gleicher Struktur.
 - **Texte direkt bearbeiten:** jeden Text der Seite per Klick in der Vorschau ändern – auch Preise, Kilometer oder Speisen der Layouts. Titel und Untertitel bleiben mit der Tabelle synchron.
 - **Druckprüfung:** warnt vor Texten am Rand oder im Falz, überlappenden Texten, angeschnittenen Motiven und zu kleinen Fotos – laufend und vor dem Export.
-- **Komfort:** Rückgängig/Wiederholen für alle Änderungen, Seitenübersicht aller Seiten, Stil auf andere Tage übertragen, Farbpalette und Anpassungen pro Layout, automatisches Speichern, Aufnahmedatum und GPS aus Fotos übernehmen.
+- **Komfort:** Rückgängig/Wiederholen für alle Änderungen, Seitenübersicht aller Seiten, große Vorschau ohne Seitenleiste, Stil auf andere Tage übertragen, Farbpalette und Anpassungen pro Layout, automatisches Speichern, Aufnahmedatum und GPS aus Fotos übernehmen.
 - Export als PNG mit 300 dpi oder alle Seiten als ZIP.
 
 ## Technische Highlights

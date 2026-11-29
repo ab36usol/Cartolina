@@ -50,6 +50,9 @@ export const keyboardMethods = {
         t.cm.route.pop();
         this.changed({ inspector: true });
       }
+    } else if (e.key === 'Escape' && this.focusMode && !editing) {
+      e.preventDefault();
+      this.toggleFocus(false);
     } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
       e.preventDefault();
       this.saveProject(e.shiftKey);

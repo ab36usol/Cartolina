@@ -32,6 +32,18 @@ export const previewMethods = {
     this.pageLabel.textContent = idx >= 0 ? `Seite ${idx + 1} von ${pages.length}: ${title}` : title;
   },
 
+  /** Große Vorschau ein- oder ausschalten: der linke Bereich verschwindet, die Seite bekommt den ganzen Platz. */
+  toggleFocus(this: App, show?: boolean): void {
+    const on = show ?? !this.focusMode;
+    this.focusMode = on;
+    this.root.classList.toggle('focus-preview', on);
+    this.focusButton.classList.toggle('active', on);
+    this.focusButton.textContent = on ? '✕ Verkleinern' : '⛶ Groß';
+    this.focusButton.title = on ? 'Tabelle und Detailbereich wieder einblenden (Esc)' : 'Vorschau groß: Tabelle und Detailbereich ausblenden (Esc beendet)';
+    // die Bühne ändert ihre Größe – der ResizeObserver passt die Seite neu ein; zur Sicherheit auch direkt
+    this.requestPreview();
+  },
+
   renderPreview(this: App): void {
     const page = this.currentPage();
     this.updatePageLabel();

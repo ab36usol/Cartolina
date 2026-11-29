@@ -75,6 +75,9 @@ export class App {
   preflightHover: PreflightIssue | null = null;
   // Seitenübersicht
   gridMode = false;
+  /** Große Vorschau: Tabelle und Detailbereich ausgeblendet */
+  focusMode = false;
+  focusButton!: HTMLButtonElement;
   pageGrid!: HTMLElement;
   gridButton: HTMLButtonElement | null = null;
   gridRaf = 0;
@@ -221,6 +224,7 @@ export class App {
         h('button', { onclick: () => this.step(1), title: 'Nächste Seite (Alt+↓)' }, '▶'),
         (this.preflightBadge = h('button', { class: 'preflight-badge', onclick: () => this.togglePreflight() }, '✓ Druckprüfung') as HTMLButtonElement),
         (this.gridButton = h('button', { class: 'grid-btn', onclick: () => this.togglePageGrid(), title: 'Alle Seiten als kleine Vorschaubilder' }, '▦ Alle Seiten') as HTMLButtonElement),
+        (this.focusButton = h('button', { class: 'focus-btn', onclick: () => this.toggleFocus(), title: 'Vorschau groß: Tabelle und Detailbereich ausblenden (Esc beendet)' }, '⛶ Groß') as HTMLButtonElement),
         h('span', { class: 'grow' }),
         h('label', { class: 'chk', title: 'Rot = Beschnitt (wird abgeschnitten), Blau = Sicherheitsabstand' },
           h('input', { type: 'checkbox', checked: this.showGuides, onchange: (e: Event) => { this.showGuides = (e.target as HTMLInputElement).checked; this.requestPreview(); } }),
