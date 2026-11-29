@@ -5,7 +5,10 @@
  * verzerrt, an den Passpunkten sitzen die Orte damit nahezu exakt, dazwischen gibt es einen glatten Übergang.
  */
 import italiaChauchard from '../../assets/maps/italia_chauchard.jpg?url';
+import italiaKiepertPhys from '../../assets/maps/italia_kiepert_phys.jpg?url';
+import italiaKiepertPol from '../../assets/maps/italia_kiepert_pol.jpg?url';
 import type { CityMap } from './catalog';
+import type { MapStyle } from './styles';
 
 /** Passpunkt: Länge, Breite (Grad) → Bildpixel x, y */
 export type ControlPoint = [lon: number, lat: number, x: number, y: number];
@@ -57,9 +60,74 @@ export const REGION_MAPS: RegionMap[] = [
       [9.071, 44.379, 822, 1070], // Bogliasco
     ],
   },
+  {
+    id: 'italia_kiepert_pol',
+    city: 'Ligurien & Toskana',
+    title: 'Politische Wand-Karte von Italien',
+    year: '1883',
+    kind: 'color',
+    url: italiaKiepertPol,
+    keys: [],
+    credit: 'Richard Kiepert, Schul-Wand-Karte von Italien, Berlin 1883 · Bibliothèque nationale de France, gemeinfrei',
+    width: 2600,
+    height: 1931,
+    // Ortssignaturen, abgelesen im Original und auf den Ausschnitt umgerechnet
+    control: [
+      [8.934, 44.4071, 768, 768], // Genua
+      [8.481, 44.308, 464, 852], // Savona
+      [9.322, 44.317, 1047, 878], // Chiavari
+      [9.8241, 44.1025, 1394, 1098], // La Spezia
+      [10.0977, 44.0793, 1587, 1112], // Carrara
+      [10.141, 44.035, 1622, 1157], // Massa
+      [10.505, 43.843, 1871, 1368], // Lucca
+      [10.3966, 43.7167, 1791, 1479], // Pisa
+      [10.3106, 43.5483, 1733, 1649], // Livorno
+      [11.255, 43.77, 2393, 1431], // Florenz
+      [10.9177, 43.933, 2180, 1287], // Pistoia
+      [11.097, 43.88, 2292, 1318], // Prato
+      [8.213, 44.049, 264, 1080], // Albenga
+      [8.615, 44.913, 585, 301], // Alessandria
+      [10.328, 44.8015, 1751, 433], // Parma
+    ],
+  },
+  {
+    id: 'italia_kiepert_phys',
+    city: 'Ligurien & Toskana',
+    title: 'Physikalische Wand-Karte von Italien',
+    year: '1883',
+    kind: 'color',
+    url: italiaKiepertPhys,
+    keys: [],
+    credit: 'Richard Kiepert, Stumme physikalische Wand-Karte von Italien, Berlin 1883 · Bibliothèque nationale de France, gemeinfrei',
+    width: 2600,
+    height: 1931,
+    // stumme Karte (ohne Ortsnamen): Ortssignaturen an denselben Stellen wie auf der politischen Karte
+    control: [
+      [8.934, 44.4071, 745, 773], // Genua
+      [8.481, 44.308, 446, 847], // Savona
+      [9.322, 44.317, 1028, 874], // Chiavari
+      [9.8241, 44.1025, 1376, 1099], // La Spezia
+      [10.0977, 44.0793, 1568, 1114], // Carrara
+      [10.141, 44.035, 1604, 1157], // Massa
+      [10.505, 43.843, 1845, 1368], // Lucca
+      [10.3966, 43.7167, 1772, 1478], // Pisa
+      [10.3106, 43.5483, 1714, 1651], // Livorno
+      [11.255, 43.77, 2372, 1436], // Florenz
+      [10.9177, 43.933, 2158, 1287], // Pistoia
+      [11.097, 43.88, 2263, 1321], // Prato
+      [8.213, 44.049, 242, 1075], // Albenga
+      [8.615, 44.913, 566, 301], // Alessandria
+      [10.328, 44.8015, 1738, 433], // Parma
+    ],
+  },
 ];
 
 export const REGION_MAP_MAP: Record<string, RegionMap> = Object.fromEntries(REGION_MAPS.map((m) => [m.id, m]));
+
+/** Voreingestellter Kartenstil, solange keiner gewählt ist: Farbkarten im Original, Strichkarten als Kupferstich. */
+export function defaultRegionStyle(m: RegionMap | undefined): MapStyle {
+  return m?.kind === 'color' ? 'original' : 'kupferstich';
+}
 
 /** Lineares Gleichungssystem (Normalgleichungen) für kleinste Quadrate lösen. */
 function leastSquares(rows: number[][], target: number[]): number[] {

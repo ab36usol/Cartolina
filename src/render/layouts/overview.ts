@@ -7,7 +7,7 @@ import { MOTIF_MAP } from '../../motifs/library';
 import { isDark, mix, rgba } from '../../palettes';
 import { drawMap, type MapBase } from '../map';
 import { mapImage } from '../../citymaps/catalog';
-import { REGION_MAP_MAP, georef } from '../../citymaps/regions';
+import { REGION_MAP_MAP, defaultRegionStyle, georef } from '../../citymaps/regions';
 import { styleColors, styledMap } from '../../citymaps/styles';
 import { frameLines, ornament, softInk, textMetrics } from './common';
 import type { Row } from '../../model';
@@ -55,7 +55,7 @@ export function renderOverview(rc: RC): void {
   // historische Karte als Grundlage (solange das Bild noch lädt: schlichte Karte)
   const region = ov.mapType ? REGION_MAP_MAP[ov.mapType] : undefined;
   const img = region ? mapImage(region.id) : null;
-  const mapStyle = ov.mapStyle ?? 'kupferstich';
+  const mapStyle = ov.mapStyle ?? defaultRegionStyle(region);
   const base: MapBase | undefined = region && img
     ? { image: styledMap(region, img, mapStyle, c), w: img.naturalWidth, h: img.naturalHeight, geo: georef(region) }
     : undefined;

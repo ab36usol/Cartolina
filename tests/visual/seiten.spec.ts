@@ -45,6 +45,8 @@ const FAELLE: [name: string, hash: string][] = [
   ...['lucca1720', 'spezia_golf'].map((k): [string, string] => [`stadtplan-karte-${k}`, `page=6&layout=stadtplan&karte=${k}&dpi=${DPI}`]),
   // Übersicht mit historischer Karte (Chauchard) in drei Stilen
   ...['kupferstich', 'nacht', 'aquarell'].map((st): [string, string] => [`uebersicht-historisch-${st}`, `page=0&ovkarte=italia_chauchard&mapstil=${st}&dpi=${DPI}`]),
+  // Farbkarten (Kiepert 1883) im voreingestellten Stil „Original“
+  ...['pol', 'phys'].map((k): [string, string] => [`uebersicht-kiepert-${k}`, `page=0&ovkarte=italia_kiepert_${k}&dpi=${DPI}`]),
   // einzelne Motive groß
   ['motive-gross', 'zoom=fingerabdruck,qualle,torre_guinigi,haeuser_steilkueste,lanterna,fiat500,pesto_moerser,dudelsackspieler&pal=terracotta'],
 ];

@@ -5,7 +5,7 @@
 import type { App } from './app';
 import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
 import { MOTIFS, MOTIF_MAP } from '../motifs/library';
-import { REGION_MAPS, REGION_MAP_MAP } from '../citymaps/regions';
+import { REGION_MAPS, REGION_MAP_MAP, defaultRegionStyle } from '../citymaps/regions';
 import { MAP_STYLES } from '../citymaps/styles';
 import { clear, h } from './dom';
 import { append, section, row2, zoomSelect } from './widgets';
@@ -123,7 +123,7 @@ export const inspectorMethods = {
         ...(o.mapType && REGION_MAP_MAP[o.mapType] ? [
           h('p', { class: 'muted' }, REGION_MAP_MAP[o.mapType].credit),
           h('div', { class: 'layout-grid' }, MAP_STYLES.map((s) => h('button', {
-            class: 'layout-btn' + (s.id === (o.mapStyle ?? 'kupferstich') ? ' active' : ''), title: s.hint,
+            class: 'layout-btn' + (s.id === (o.mapStyle ?? defaultRegionStyle(REGION_MAP_MAP[o.mapType ?? ''])) ? ' active' : ''), title: s.hint,
             onclick: () => { o.mapStyle = s.id; this.changed({ inspector: true }); },
           }, s.name))),
         ] : []),
