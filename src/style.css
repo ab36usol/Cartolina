@@ -352,3 +352,16 @@ dialog.style-transfer .st-actions { display: flex; justify-content: flex-end; ga
 :root[data-theme='dark'] .chip button { background: none; }
 :root[data-theme='dark'] .preview-bar button.grid-btn.active,
 :root[data-theme='dark'] .preview-bar button.focus-btn.active { background: #2f6f8f; border-color: #2f6f8f; }
+
+/* ---------- Eigene Motive in der Motiv-Auswahl ---------- */
+.pick-wrap { position: relative; display: flex; }
+.pick-wrap > .pick { flex: 1; }
+.pick-tool { position: absolute; top: 3px; width: 22px; height: 22px; padding: 0; font-size: 12px; line-height: 1; border-radius: 50%;
+  opacity: 0; transition: opacity 0.15s; }
+.pick-rename { left: 4px; }
+.pick-delete { left: 30px; }
+.pick-wrap:hover .pick-tool, .pick-wrap:focus-within .pick-tool { opacity: 1; }
+.pick-delete:hover:not(:disabled) { color: var(--warn); border-color: var(--warn); }
+.pick-upload { border-style: dashed; color: var(--muted); justify-content: center; min-height: 92px; }
+.pick-upload .pick-upload-ico { font-size: 26px; line-height: 1; color: var(--accent); }
+.pick-upload small { font-size: 11px; margin: 0; }

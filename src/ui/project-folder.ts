@@ -81,7 +81,8 @@ export const projectFolderMethods = {
   },
 
   photoIds(this: App): string[] {
-    const ids = new Set<string>();
+    // eigene Motive liegen wie Fotos in der Bildablage
+    const ids = new Set<string>((this.project.customMotifs ?? []).map((m) => m.id));
     for (const r of this.project.rows) {
       if (r.photoId) ids.add(r.photoId);
       for (const d of r.designs ?? []) if (d.data.photoId) ids.add(d.data.photoId);
@@ -96,6 +97,8 @@ export const projectFolderMethods = {
       if (b) this.photos.set(id, await blobToImage(b));
     }
     if (ids.length) {
+      this.dropCustomThumbs();
+      this.renderTable();
       this.renderInspector();
       this.requestPreview();
     }
@@ -239,6 +242,7 @@ Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
         await savePhoto(id, blob);
         this.photos.set(id, await blobToImage(blob));
       }
+      this.dropCustomThumbs();
       this.project = project;
       this.folder = dir;
       this.folderStamp = saved;

@@ -34,6 +34,8 @@ import { styleTransferMethods } from './style-transfer';
 import { pageGridMethods } from './page-grid';
 import { historyMethods } from './history';
 import { studioMethods } from './studio';
+import { bindCustomMotifImages, syncCustomMotifs } from '../motifs/custom';
+import { customMotifsMethods } from './custom-motifs';
 import { applyTheme, loadTheme, themeButtonLabel, type Theme } from './theme';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' } | { kind: 'studio' };
@@ -132,6 +134,8 @@ export class App {
     this.dirty = localStorage.getItem(DIRTY_KEY) === '1';
     this.dirtySince = Date.now();
     applyTheme(this.theme, false);
+    bindCustomMotifImages(this.photos);
+    syncCustomMotifs(this.project.customMotifs);
     this.build();
     this.loadPhotos();
     this.refreshAll();
@@ -290,6 +294,7 @@ export class App {
 
   /** Nach jeder Änderung: speichern + Vorschau aktualisieren. */
   changed(opts: { table?: boolean; inspector?: boolean } = {}): void {
+    syncCustomMotifs(this.project.customMotifs);
     if (opts.table) this.renderTable();
     if (opts.inspector) {
       this.renderInspector();
@@ -307,6 +312,7 @@ export class App {
   }
 
   refreshAll(): void {
+    syncCustomMotifs(this.project.customMotifs);
     this.renderFormat();
     this.renderTable();
     this.renderInspector();
@@ -380,7 +386,8 @@ export interface App extends
   Methods<typeof styleTransferMethods>,
   Methods<typeof pageGridMethods>,
   Methods<typeof historyMethods>,
-  Methods<typeof studioMethods> {}
+  Methods<typeof studioMethods>,
+  Methods<typeof customMotifsMethods> {}
 
 Object.assign(
   App.prototype,
@@ -405,4 +412,5 @@ Object.assign(
   pageGridMethods,
   historyMethods,
   studioMethods,
+  customMotifsMethods,
 );

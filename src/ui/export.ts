@@ -75,6 +75,7 @@ export const exportMethods = {
           this.photos.set(id, await blobToImage(blob));
         }
       }
+      this.dropCustomThumbs();
       this.project = p;
       this.folder = null; // anderes Projekt – nicht versehentlich in den alten Ordner schreiben
       this.sel = p.rows[0] ? { kind: 'row', id: p.rows[0].id } : { kind: 'overview' };

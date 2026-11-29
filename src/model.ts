@@ -346,6 +346,30 @@ export interface Project {
   rows: Row[];
   /** Motiv-Studio: einzelnes Motiv oder Abzeichen mit eigenen Farben und Texten (fehlt = noch nie geöffnet) */
   studio?: StudioSettings;
+  /** Eigene Motive aus hochgeladenen Bildern (PNG/JPG); das Bild liegt wie Fotos unter derselben id (fehlt = keine) */
+  customMotifs?: CustomMotif[];
+}
+
+/** Ein eigenes Motiv aus einem hochgeladenen Bild. Im Projektordner liegt das Bild unter eigene-motive/. */
+export interface CustomMotif {
+  /** beginnt immer mit „eigen_“ (unterscheidet eigene von mitgelieferten Motiven) */
+  id: string;
+  name: string;
+}
+
+/** Liste eigener Motive aus einer Datei prüfen; ungültige oder doppelte Einträge werden übersprungen. */
+export function normalizeCustomMotifs(raw: unknown): CustomMotif[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: CustomMotif[] = [];
+  for (const m of raw) {
+    if (!m || typeof m !== 'object') continue;
+    const { id, name } = m as { id?: unknown; name?: unknown };
+    if (typeof id !== 'string' || !id.startsWith('eigen_') || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name: typeof name === 'string' && name.trim() ? name.trim() : 'Eigenes Motiv' });
+  }
+  return out;
 }
 
 // ---------- Motiv-Studio ----------
@@ -672,6 +696,7 @@ export function normalizeProject(raw: any): Project {
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
     ...(normalizeStudio(raw.studio) ? { studio: normalizeStudio(raw.studio) } : {}),
+    ...(normalizeCustomMotifs(raw.customMotifs).length ? { customMotifs: normalizeCustomMotifs(raw.customMotifs) } : {}),
   };
 }
 

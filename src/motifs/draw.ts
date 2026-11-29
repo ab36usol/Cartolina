@@ -1,5 +1,6 @@
 /** Zeichnet Motive auf das Canvas und merkt sich, wo welches Element liegt (für Drag & Drop und freie Plätze). */
 import { MOTIF_MAP, type El, type FillKey, type Motif } from './library';
+import { customMotifImage } from './custom';
 import { type Colors, hexToRgb, isDark, mix, rgba } from '../palettes';
 import type { MotifEdit } from '../model';
 
@@ -369,6 +370,11 @@ export function drawMotif(
     ctx.scale(-1, 1);
   }
   if (style.alpha != null) ctx.globalAlpha *= style.alpha;
+  if (m.image) {
+    drawImageMotif(ctx, m, style);
+    ctx.restore();
+    return;
+  }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const lw = BASE_STROKE * (style.weight ?? 1);
@@ -391,6 +397,26 @@ export function drawMotif(
     }
   }
   ctx.restore();
+}
+
+/** Eigenes Motiv: Bild ins Feld 0–100 einpassen (Seitenverhältnis bleibt); solange es lädt, ein Platzhalter. */
+function drawImageMotif(ctx: CanvasRenderingContext2D, m: Motif, st: MotifStyle) {
+  const img = customMotifImage(m.id);
+  if (img) {
+    const k = 100 / Math.max(img.naturalWidth, img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 50 - w / 2, 50 - h / 2, w, h);
+    return;
+  }
+  ctx.fillStyle = rgba(st.colors.ink, 0.08);
+  ctx.strokeStyle = rgba(st.colors.ink, 0.45);
+  ctx.lineWidth = BASE_STROKE;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 84, 84, 10);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawEl(ctx: CanvasRenderingContext2D, el: El, m: Motif, st: MotifStyle, lw: number) {

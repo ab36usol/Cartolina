@@ -5,6 +5,7 @@ import { resolveColors } from '../palettes';
 import { formatCoords, pageFormat, pageTitle, studioOf, type MotifEdit, type Page, type Project, type Row } from '../model';
 import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect, type TextContext } from '../motifs/draw';
 import { MOTIF_MAP } from '../motifs/library';
+import { syncCustomMotifs } from '../motifs/custom';
 import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
 import { LAYOUT_RENDERERS, renderAchievements, renderOverview, renderMotifSheet, renderStudio } from './layouts';
@@ -117,6 +118,7 @@ export function editsFor(page: Page, project: Project): Record<string, MotifEdit
  * Liefert die Lage aller gezeichneten Motive (für Drag & Drop in der Vorschau).
  */
 export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): Placement[] {
+  syncCustomMotifs(project.customMotifs);
   const format = pageFormat(page, project);
   const g = geometry(format);
   ctx.save();

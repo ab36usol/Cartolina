@@ -43,6 +43,8 @@ export interface Motif {
   /** Szenen werden in einen Kreis gesetzt (einheitlicher "Badge"-Look) */
   frame?: 'circle';
   flip?: boolean;
+  /** Eigenes Motiv aus einem hochgeladenen Bild (statt Linien und Flächen, siehe custom.ts) */
+  image?: true;
 }
 
 // ---------------------------------------------------------------- Bibliothek
@@ -54,3 +56,11 @@ MOTIFS.push(...EXTRA_MOTIFS, ...REISE, ...ERFOLG_MOTIFS);
 export const MOTIF_MAP: Record<string, Motif> = Object.fromEntries(MOTIFS.map((m) => [m.id, m]));
 
 export const MOTIF_CATEGORIES = Array.from(new Set(MOTIFS.map((m) => m.cat)));
+
+/** Kategorie der eigenen Motive (siehe custom.ts) */
+export const CUSTOM_CAT = 'Eigene Motive';
+
+/** Kategorien für die Motiv-Auswahl: eigene Motive zuerst (falls vorhanden), dann die Bibliothek. */
+export function motifCategories(): string[] {
+  return MOTIFS.some((m) => m.image) ? [CUSTOM_CAT, ...MOTIF_CATEGORIES] : MOTIF_CATEGORIES;
+}

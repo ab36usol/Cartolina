@@ -45,6 +45,8 @@ Unsere-Reise/
       Standard.json
   fotos/
     foto_….jpg
+  eigene-motive/
+    Strandkorb.png              hochgeladene Bilder als eigene Motive
 ```
 
 - **💾 Speichern** (oben rechts oder **Strg + S**): Beim ersten Mal gibst du einen Projektnamen ein und wählst einen Ordner. Ist der Ordner nicht leer, legt Cartolina darin einen Unterordner mit dem Projektnamen an. Danach speichert jeder Klick direkt in diesen Ordner.
@@ -100,7 +102,7 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 | **Layout** | Postkarte, Große Zahl, Reisepass-Stempel, Editorial, Skizzenbuch, Foto-Banner, Krimi, Unterwasser, Roadtrip, Stadtplan, Briefmarke, Zugfahrkarte, Polaroid-Collage, Majolika-Fliesen, Speisekarte, Reiseführer, Wegweiser, Kofferaufkleber, Pinnwand (Krimi) – siehe „Die Layouts im Überblick“ |
 | **Schrift-Set** | Elegant · Modern · Verspielt |
 | **Farbpalette** | 8 Paletten, jede Farbe einzeln änderbar, oder **🖼 Palette aus Foto** |
-| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 92 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. |
+| **Motive** | **＋ Motive auswählen** öffnet die Bibliothek mit 113 Motiven. Ganz oben stehen die **Vorschläge für diesen Tag**, die du auch direkt unter „Vorschläge“ mit einem Klick hinzufügst. Das erste Motiv ist das Hauptmotiv. Mit ◀ rückt ein Motiv nach vorne. Du kannst beliebig viele Motive wählen: Hat das Layout keinen eigenen Platz mehr, setzt die App sie automatisch an freie Stellen. Von dort schiebst du sie per Maus zurecht. **Eigene Motive:** Unter „Eigene Motive“ lädt **＋ Bild hochladen …** eigene Fotos oder Grafiken (PNG oder JPG, auch mehrere auf einmal) als Motive hoch. Sie stehen danach in jeder Motiv-Auswahl zur Verfügung, auch für Übersicht, Erfolge und Motiv-Studio, und lassen sich verschieben, skalieren und drehen wie alle anderen. PNGs behalten ihren durchsichtigen Hintergrund. Mit ✎ benennst du ein eigenes Motiv um, mit ✕ löschst du es. Gespeichert werden sie im Projektordner unter `eigene-motive/`, bei verbundenem Ordner sofort nach dem Hochladen. Bilder, die du selbst in diesen Ordner kopierst, erscheinen beim nächsten Öffnen ebenfalls als eigene Motive. |
 | **Ort & Karte** | Region (z. B. „Ligurien“), Mini-Karte an/aus, Ausschnitt (Region, Italien, automatisch), Koordinaten-Schmuckzeile |
 | **Foto** | Eigenes Foto für das Layout „Foto-Banner“, mit Schiebern für den Ausschnitt |
 | **Seite** | „Mit vorheriger Zeile auf einer gemeinsamen Seite“, z. B. **Tag 5 · Carrara & Lucca** |
@@ -260,7 +262,7 @@ In der **CEWE Fotowelt**-Software. Je nach Version heißen die Menüpunkte leich
 
 - Die App baut **keine Internetverbindung** auf. Eine Content-Security-Policy im Programm (`connect-src 'none'`) blockiert Netzwerkzugriffe zusätzlich.
 - Keine Online-Schriften, keine Karten-Dienste, keine KI-Dienste, keine Statistik.
-- **Eigene Fotos** werden nur im Browser verarbeitet und nie hochgeladen. Sie liegen im lokalen Speicher deines Browsers (IndexedDB). Beim Speichern landen sie als Bilddateien im Ordner `fotos/` deines Projektordners.
+- **Eigene Fotos** werden nur im Browser verarbeitet und nie hochgeladen. Sie liegen im lokalen Speicher deines Browsers (IndexedDB). Beim Speichern landen sie als Bilddateien im Ordner `fotos/` deines Projektordners, eigene Motive im Ordner `eigene-motive/`.
 - Einmalig beim Einrichten wurden öffentliche, frei lizenzierte Daten ins Projekt gelegt (Lizenzen siehe `assets/LIZENZEN.md`):
   - **Schriften:** Google Fonts. Alle stehen unter der SIL Open Font License, nur Special Elite unter der Apache-Lizenz 2.0.
   - **Länderumrisse:** Natural Earth 1:50m, Public Domain.

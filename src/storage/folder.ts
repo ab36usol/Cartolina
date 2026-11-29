@@ -5,18 +5,21 @@
 //     tage/Tag03_Cinque-Terre/
 //       Skizzenbuch-warm.json         ein Design = eine Datei
 //     fotos/<id>.jpg
+//     eigene-motive/Strandkorb.png    hochgeladene Bilder als eigene Motive (auch von Hand hineinkopierte werden übernommen)
 //
 // Geschrieben wird direkt in den Ordner (File System Access API, Chrome/Edge) oder als ZIP mit
 // derselben Struktur (andere Browser). Alles bleibt lokal, es wird nichts hochgeladen.
 import {
   DESIGN_KEYS, PROJECT_VERSION, designsOf, normalizeDesignData, normalizeProject, slug, syncAllDesigns,
-  type Project, type RowDesign,
+  type CustomMotif, type Project, type RowDesign,
 } from '../model';
 import { migrateProject } from '../migrate';
 import { loadPhotoBlob } from '../photos';
 import { makeZip } from '../export/binary';
 
 export const MANIFEST = 'cartolina-projekt.json';
+/** Ordner der eigenen Motive im Projektordner */
+export const MOTIF_DIR = 'eigene-motive/';
 export const FOLDER_VERSION = 1;
 
 /** Relativer Pfad (mit „/“) → Dateiinhalt */
@@ -81,14 +84,27 @@ export async function projectToFiles(p: Project): Promise<FileMap> {
     files.set(path, b);
   }
 
+  // eigene Motive mit lesbarem Dateinamen; die Zuordnung zur id steht in der Projektdatei
+  const motifFiles: Record<string, string> = {};
+  const usedMotif = new Set<string>();
+  for (const cm of p.customMotifs ?? []) {
+    const b = await loadPhotoBlob(cm.id);
+    if (!b) continue;
+    const path = uniquePath(usedMotif, MOTIF_DIR + (slug(cm.name) || 'Motiv'), '.' + (PHOTO_EXT[b.type] ?? 'png'));
+    motifFiles[cm.id] = path;
+    files.set(path, b);
+  }
+
   files.set(MANIFEST, json({
     format: 'cartolina-projekt', version: FOLDER_VERSION, app: 'Cartolina', saved: now,
     name: p.name,
     project: {
       version: PROJECT_VERSION, format: p.format, paperTexture: p.paperTexture,
       overview: p.overview, achievements: p.achievements, ...(p.studio ? { studio: p.studio } : {}),
+      ...(p.customMotifs?.length ? { customMotifs: p.customMotifs } : {}),
     },
     rows, photos,
+    ...(Object.keys(motifFiles).length ? { motifFiles } : {}),
   }));
   return files;
 }
@@ -178,6 +194,30 @@ export async function projectFromFiles(input: FileMap): Promise<LoadedProject> {
     photos.set(id, blob.type ? blob : new Blob([blob], { type }));
   }
   for (const [id, path] of listed) if (!photos.has(id)) warnings.push(`Foto „${path}“ fehlt`);
+
+  // eigene Motive: Dateien unter eigene-motive/ über die Zuordnung in der Projektdatei; nicht aufgeführte
+  // Bilder (z. B. von Hand in den Ordner kopiert) werden als neue eigene Motive übernommen
+  const motifIds = new Map<string, string>();
+  for (const [id, path] of Object.entries(m.motifFiles ?? {})) if (typeof path === 'string') motifIds.set(path.toLowerCase(), id);
+  const known = new Set((project.customMotifs ?? []).map((c) => c.id));
+  const added: CustomMotif[] = [];
+  for (const [path, blob] of files) {
+    if (!path.toLowerCase().startsWith(MOTIF_DIR) || path.slice(MOTIF_DIR.length).includes('/')) continue;
+    const base = path.slice(MOTIF_DIR.length);
+    const dot = base.lastIndexOf('.');
+    const type = dot > 0 ? EXT_TYPE[base.slice(dot + 1).toLowerCase()] : undefined;
+    if (!type || type === 'image/webp') continue;
+    let id = motifIds.get(path.toLowerCase());
+    if (!id || !known.has(id)) {
+      id = `eigen_datei_${slug(base.slice(0, dot)) || 'motiv'}`;
+      if (known.has(id)) continue;
+      added.push({ id, name: base.slice(0, dot).replace(/[_-]+/g, ' ').trim() || 'Eigenes Motiv' });
+      known.add(id);
+    }
+    photos.set(id, blob.type ? blob : new Blob([blob], { type }));
+  }
+  if (added.length) project.customMotifs = [...(project.customMotifs ?? []), ...added];
+  for (const cm of project.customMotifs ?? []) if (!photos.has(cm.id)) warnings.push(`Bild des eigenen Motivs „${cm.name}“ fehlt`);
   return { project, photos, warnings, saved: typeof m.saved === 'string' ? m.saved : null };
 }
 
@@ -340,8 +380,8 @@ export async function readDirectory(root: DirHandle): Promise<FileMap> {
     for await (const e of dir.values()) {
       const path = prefix + e.name;
       if (e.kind === 'file') {
-        if (path === MANIFEST || path.startsWith('tage/') || path.startsWith('fotos/')) files.set(path, await e.getFile());
-      } else if (depth < 3 && (prefix || e.name === 'tage' || e.name === 'fotos')) {
+        if (path === MANIFEST || path.startsWith('tage/') || path.startsWith('fotos/') || path.startsWith(MOTIF_DIR)) files.set(path, await e.getFile());
+      } else if (depth < 3 && (prefix || e.name === 'tage' || e.name === 'fotos' || e.name + '/' === MOTIF_DIR)) {
         await walk(e, path + '/', depth + 1);
       }
     }
@@ -382,8 +422,10 @@ export async function writeDirectory(root: DirHandle, files: FileMap): Promise<v
     for (const d of Array.isArray(r?.designs) ? r.designs : []) if (typeof d?.file === 'string') stale.push(d.file);
   }
   for (const p of Object.values(old.photos ?? {})) if (typeof p === 'string') stale.push(p);
+  // gelöschte oder umbenannte eigene Motive (sonst kämen sie beim nächsten Öffnen als neue Bilder zurück)
+  for (const p of Object.values(old.motifFiles ?? {})) if (typeof p === 'string') stale.push(p);
   for (const path of stale) {
-    if (keep.has(path.toLowerCase()) || !/^(tage|fotos)\//.test(path) || path.includes('..')) continue;
+    if (keep.has(path.toLowerCase()) || !/^(tage|fotos|eigene-motive)\//.test(path) || path.includes('..')) continue;
     const parts = path.split('/');
     try {
       const dir = await subDir(root, parts.slice(0, -1), false);

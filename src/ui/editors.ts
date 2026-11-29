@@ -6,7 +6,7 @@ import type { App } from './app';
 import { newId, syncActiveDesign, type Row } from '../model';
 import { COLOR_LABELS, PALETTES, resolveColors, type ColorKey, type Colors, type PaletteId } from '../palettes';
 import { FONT_SETS, type FontSetId } from '../fonts';
-import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
+import { CUSTOM_CAT, MOTIFS, MOTIF_MAP, motifCategories, type Motif } from '../motifs/library';
 import { blobToImage, paletteFromImage, prepareFile, savePhoto } from '../photos';
 import { formatPhotoDate, readPhotoMeta, type PhotoMeta } from '../exif';
 import { clear, h, toast } from './dom';
@@ -131,7 +131,20 @@ export const editorsMethods = {
 
   openPicker(this: App, r: Row): void {
     const d = this.picker;
+    const scroll = () => d.querySelector('.picker-body')?.scrollTop ?? 0;
+    const tile = (m: Motif) => {
+      const pos = r.motifs.indexOf(m.id);
+      return h('button', {
+        class: 'pick' + (pos >= 0 ? ' on' : ''),
+        onclick: () => {
+          if (pos >= 0) r.motifs.splice(pos, 1); else r.motifs.push(m.id);
+          this.changed({ table: true, inspector: true });
+          render();
+        },
+      }, pos >= 0 ? h('span', { class: 'badge' }, pos === 0 ? '★' : String(pos + 1)) : null, h('img', { src: this.thumb(m.id, r) }), h('span', {}, m.name));
+    };
     const render = () => {
+      const top = scroll();
       clear(d);
       d.append(
         h('div', { class: 'picker-head' },
@@ -140,21 +153,15 @@ export const editorsMethods = {
           h('button', { class: 'primary', onclick: () => d.close() }, 'Fertig'),
         ),
         h('div', { class: 'picker-body' }, [{ cat: '★ Vorschläge für diesen Tag', list: (r.suggested ?? []).map((id) => MOTIF_MAP[id]).filter(Boolean) },
-          ...MOTIF_CATEGORIES.map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) }))].filter((g) => g.list.length).map(({ cat, list }) => h('div', {},
-          h('h4', {}, cat),
-          h('div', { class: 'picker-grid' }, list.map((m) => {
-            const pos = r.motifs.indexOf(m.id);
-            return h('button', {
-              class: 'pick' + (pos >= 0 ? ' on' : ''),
-              onclick: () => {
-                if (pos >= 0) r.motifs.splice(pos, 1); else r.motifs.push(m.id);
-                this.changed({ table: true, inspector: true });
-                render();
-              },
-            }, pos >= 0 ? h('span', { class: 'badge' }, pos === 0 ? '★' : String(pos + 1)) : null, h('img', { src: this.thumb(m.id, r) }), h('span', {}, m.name));
-          })),
-        ))),
+          // eigene Motive (mit Kachel zum Hochladen) immer gleich nach den Vorschlägen
+          { cat: CUSTOM_CAT, list: MOTIFS.filter((m) => m.cat === CUSTOM_CAT) },
+          ...motifCategories().filter((c) => c !== CUSTOM_CAT).map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) }))]
+          .filter((g) => g.list.length || g.cat === CUSTOM_CAT).map(({ cat, list }) => cat === CUSTOM_CAT
+            ? this.customMotifGroup(list, tile, () => render())
+            : h('div', {}, h('h4', {}, cat), h('div', { class: 'picker-grid' }, list.map(tile))))),
       );
+      const body = d.querySelector('.picker-body');
+      if (body) body.scrollTop = top;
     };
     render();
     if (!d.open) d.showModal();

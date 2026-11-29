@@ -4,7 +4,7 @@
  */
 import type { App } from './app';
 import { newId } from '../model';
-import { MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP } from '../motifs/library';
+import { CUSTOM_CAT, MOTIFS, MOTIF_CATEGORIES, MOTIF_MAP, type Motif } from '../motifs/library';
 import { downloadBlob } from '../export/binary';
 import { clear, h, toast } from './dom';
 import { BADGE_STYLES, BADGE_TINTS, drawBadge, type Achievement } from '../achievements/badge';
@@ -107,26 +107,36 @@ export const achievementsMethods = {
   /** Einzelauswahl eines Motivs (für Erfolge; mit `opts` auch für die Stationen der Übersicht). */
   openMotifChooser(this: App, cur: string, pick: (id: string) => void, opts?: MotifChooserOpts): void {
     const d = this.picker;
-    clear(d);
     const look = opts?.look ?? { palette: 'meer', colors: {} };
-    const groups: { cat: string; list: typeof MOTIFS }[] = [
-      ...(opts?.first?.length ? [{ cat: opts.firstTitle ?? '★ Vorschläge', list: opts.first.map((id) => MOTIF_MAP[id]).filter(Boolean) }] : []),
-      ...(opts ? MOTIF_CATEGORIES : ['Erfolge', ...MOTIF_CATEGORIES.filter((c) => c !== 'Erfolge')]).map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) })),
-    ];
-    d.append(
-      h('div', { class: 'picker-head' },
-        h('h3', {}, opts?.title ?? 'Motiv für das Abzeichen'),
-        h('span', { class: 'muted' }, opts?.hint ?? 'Ein Klick wählt das Motiv. Die Kategorie „Erfolge“ ist extra dafür gezeichnet.'),
-        h('button', { onclick: () => d.close() }, 'Abbrechen'),
-      ),
-      h('div', { class: 'picker-body' }, groups.filter((g) => g.list.length).map(({ cat, list }) => h('div', {},
-        h('h4', {}, cat),
-        h('div', { class: 'picker-grid' }, list.map((m) => h('button', {
-          class: 'pick' + (m.id === cur ? ' on' : ''),
-          onclick: () => { d.close(); pick(m.id); },
-        }, h('img', { src: this.thumb(m.id, look) }), h('span', {}, m.name)))),
-      ))),
-    );
+    const tile = (m: Motif) => h('button', {
+      class: 'pick' + (m.id === cur ? ' on' : ''),
+      onclick: () => { d.close(); pick(m.id); },
+    }, h('img', { src: this.thumb(m.id, look) }), h('span', {}, m.name));
+    const render = () => {
+      const top = d.querySelector('.picker-body')?.scrollTop ?? 0;
+      clear(d);
+      const lead = opts ? [] : ['Erfolge'];
+      const groups: { cat: string; list: Motif[] }[] = [
+        ...(opts?.first?.length ? [{ cat: opts.firstTitle ?? '★ Vorschläge', list: opts.first.map((id) => MOTIF_MAP[id]).filter(Boolean) }] : []),
+        ...lead.map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) })),
+        // eigene Motive (mit Kachel zum Hochladen)
+        { cat: CUSTOM_CAT, list: MOTIFS.filter((m) => m.cat === CUSTOM_CAT) },
+        ...MOTIF_CATEGORIES.filter((c) => !lead.includes(c)).map((cat) => ({ cat, list: MOTIFS.filter((m) => m.cat === cat) })),
+      ];
+      d.append(
+        h('div', { class: 'picker-head' },
+          h('h3', {}, opts?.title ?? 'Motiv für das Abzeichen'),
+          h('span', { class: 'muted' }, opts?.hint ?? 'Ein Klick wählt das Motiv. Die Kategorie „Erfolge“ ist extra dafür gezeichnet.'),
+          h('button', { onclick: () => d.close() }, 'Abbrechen'),
+        ),
+        h('div', { class: 'picker-body' }, groups.filter((g) => g.list.length || g.cat === CUSTOM_CAT).map(({ cat, list }) => cat === CUSTOM_CAT
+          ? this.customMotifGroup(list, tile, () => render())
+          : h('div', {}, h('h4', {}, cat), h('div', { class: 'picker-grid' }, list.map(tile))))),
+      );
+      const body = d.querySelector('.picker-body');
+      if (body) body.scrollTop = top;
+    };
+    render();
     if (!d.open) d.showModal();
   },
 
