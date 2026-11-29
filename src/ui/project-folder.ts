@@ -24,7 +24,39 @@ import {
 } from '../storage/folder';
 import { append } from './widgets';
 
+/** Merker im Browser: gibt es ungespeicherte Änderungen? */
+export const DIRTY_KEY = 'cartolina.ungespeichert';
+
 export const projectFolderMethods = {
+
+  // ------------------------------------------------------------------ Speicherstatus
+
+  setDirty(this: App, d: boolean): void {
+    if (d && !this.dirty) this.dirtySince = Date.now();
+    this.dirty = d;
+    try {
+      localStorage.setItem(DIRTY_KEY, d ? '1' : '0');
+    } catch { /* egal */ }
+    this.renderSaveState();
+  },
+
+  renderSaveState(this: App): void {
+    const name = this.project.name;
+    this.projName.textContent = name ? `Projekt: ${name}` : 'Neues Projekt · noch nicht gespeichert';
+    this.projName.title = this.folder ? `Projektordner „${this.folder.name}“` : 'Noch mit keinem Projektordner verbunden';
+    const st = this.saveState;
+    st.classList.toggle('dirty', this.dirty && !this.saving);
+    if (this.saving) {
+      st.textContent = '… speichert';
+    } else if (this.dirty) {
+      st.textContent = '● ungespeichert';
+      st.title = 'Änderungen liegen nur als Sicherung in diesem Browser – „💾 Speichern“ (Strg+S) schreibt sie in den Projektordner.';
+    } else {
+      st.textContent = '✓ gespeichert';
+      st.title = this.savedAt ? `Zuletzt gespeichert um ${this.savedAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Stand aus dem Projektordner';
+    }
+  },
+
 
   /** Neues Projekt (Projektmenü); empty = ohne Beispielreise. */
   resetProject(this: App, empty = false): void {

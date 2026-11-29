@@ -26,7 +26,7 @@ import { motifEditsMethods } from './motif-edits';
 import { dragMethods } from './drag';
 import { exportMethods } from './export';
 import { designsMethods } from './designs';
-import { projectFolderMethods, readAutosave } from './project-folder';
+import { DIRTY_KEY, projectFolderMethods, readAutosave } from './project-folder';
 import { testApiMethods } from './test-api';
 import { textEditMethods } from './text-edit';
 import { preflightUiMethods } from './preflight-ui';
@@ -277,32 +277,6 @@ export class App {
     }, 400);
   }
 
-  setDirty(d: boolean): void {
-    if (d && !this.dirty) this.dirtySince = Date.now();
-    this.dirty = d;
-    try {
-      localStorage.setItem(DIRTY_KEY, d ? '1' : '0');
-    } catch { /* egal */ }
-    this.renderSaveState();
-  }
-
-  renderSaveState(): void {
-    const name = this.project.name;
-    this.projName.textContent = name ? `Projekt: ${name}` : 'Neues Projekt · noch nicht gespeichert';
-    this.projName.title = this.folder ? `Projektordner „${this.folder.name}“` : 'Noch mit keinem Projektordner verbunden';
-    const st = this.saveState;
-    st.classList.toggle('dirty', this.dirty && !this.saving);
-    if (this.saving) {
-      st.textContent = '… speichert';
-    } else if (this.dirty) {
-      st.textContent = '● ungespeichert';
-      st.title = 'Änderungen liegen nur als Sicherung in diesem Browser – „💾 Speichern“ (Strg+S) schreibt sie in den Projektordner.';
-    } else {
-      st.textContent = '✓ gespeichert';
-      st.title = this.savedAt ? `Zuletzt gespeichert um ${this.savedAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Stand aus dem Projektordner';
-    }
-  }
-
   refreshAll(): void {
     this.renderFormat();
     this.renderTable();
@@ -346,7 +320,6 @@ export class App {
   }
 }
 
-const DIRTY_KEY = 'cartolina.ungespeichert';
 
 // ---------- Thematische Module ----------
 // Die Methoden der App liegen nach Themen getrennt in eigenen Dateien (src/ui/*.ts). Sie werden hier an die
