@@ -7,6 +7,7 @@ import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
 import { MOTIFS, MOTIF_MAP } from '../motifs/library';
 import { REGION_MAPS, REGION_MAP_MAP, defaultRegionStyle } from '../citymaps/regions';
 import { overviewIcon } from '../render/layouts/overview';
+import { APPROACH_ROUTES } from '../data/approach';
 import { MAP_STYLES } from '../citymaps/styles';
 import { clear, h } from './dom';
 import { append, section, row2, zoomSelect } from './widgets';
@@ -166,6 +167,16 @@ export const inspectorMethods = {
           }, s.name))),
         ] : []),
         row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(o.mapZoom, (z) => { o.mapZoom = z; this.changed(); })),
+        row2(h('label', {}, 'An- & Abreise'), h('select', {
+          title: 'Weg von außerhalb der Karte bis zur ersten bzw. letzten Station einzeichnen',
+          onchange: (e: Event) => {
+            const v = (e.target as HTMLSelectElement).value;
+            if (v) o.approach = v;
+            else delete o.approach;
+            this.changed();
+          },
+        }, h('option', { value: '', selected: !o.approach }, 'nicht einzeichnen'),
+        APPROACH_ROUTES.map((a) => h('option', { value: a.id, selected: a.id === o.approach }, a.name)))),
         h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
         h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),
       ),

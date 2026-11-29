@@ -7,7 +7,8 @@ const { defaultProject } = await import('../../src/model');
 
 describe('applyPhotoMeta (Daten aus dem Foto in den Tag übernehmen)', () => {
   it('füllt leere Felder', () => {
-    const r = defaultProject().rows[3]; // Pool-Tag: ohne Datum und Koordinaten
+    const r = defaultProject().rows[3]; // Pool-Tag: ohne Datum
+    r.lat = r.lon = null;
     expect(applyPhotoMeta(r, { date: { year: 2026, month: 8, day: 5 }, lat: 44.123456, lon: 9.87654 })).toEqual(['Datum 05.08.2026', 'Koordinaten']);
     expect(r).toMatchObject({ date: '05.08.2026', lat: 44.1235, lon: 9.8765 });
   });

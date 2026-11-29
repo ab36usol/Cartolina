@@ -373,6 +373,13 @@ test('Übersicht: Motiv einer Station rechts ändern und zurücksetzen', async (
   // zurück zum Hauptmotiv
   await page.locator('.inspector .ov-icon').first().locator('.ov-reset').click();
   expect(await app(page, (a) => 'icons' in a.project.overview)).toBe(false);
+  // An- und Abreiseweg: in der Beispielreise über den Brenner, abschaltbar
+  const weg = page.locator('.inspector select[title^="Weg von außerhalb"]');
+  expect(await app(page, (a) => a.project.overview.approach)).toBe('brenner');
+  await weg.selectOption('');
+  expect(await app(page, (a) => 'approach' in a.project.overview)).toBe(false);
+  await weg.selectOption('brenner');
+  expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
   expect(fehler).toEqual([]);
 });
 
