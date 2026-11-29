@@ -30,8 +30,21 @@ const LABELS: { text: string; lon: number; lat: number; kind: 'region' | 'sea' |
   { text: 'Italia', lon: 12.9, lat: 42.35, kind: 'country' },
 ];
 
+/** Historische Karte als Grundlage (statt Meer, Umrissen und Beschriftungen) */
+export interface MapBase {
+  /** eingefärbtes Kartenbild */
+  image: CanvasImageSource;
+  /** Bildgröße in Pixeln */
+  w: number;
+  h: number;
+  /** Länge/Breite → Bildpixel */
+  geo: (lon: number, lat: number) => [number, number];
+}
+
 export interface MapOpts {
   box: Box;
+  /** Historische Karte als Grundlage (fehlt = schlichte Umrisskarte) */
+  base?: MapBase;
   zoom: MapZoom;
   /** Stationen der Route (in Reihenfolge) */
   route: Row[];
@@ -103,12 +116,43 @@ export function drawMap(rc: RC, o: MapOpts): Proj {
   return proj ?? makeProjection(o.box, computeBounds(o)).proj;
 }
 
+/**
+ * Ausschnitt einer historischen Karte für eine Box: umfasst die gewünschten Grenzen (Länge/Breite), passt sich dem
+ * Seitenverhältnis an und bleibt innerhalb des Kartenblatts (ist er zu groß, wird das ganze Blatt gezeigt).
+ */
+export function baseView(box: Box, b: [number, number, number, number], base: MapBase): { proj: Proj; scale: number; sx: number; sy: number; sw: number; sh: number } {
+  const corners = [base.geo(b[0], b[1]), base.geo(b[0], b[3]), base.geo(b[2], b[1]), base.geo(b[2], b[3])];
+  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+  const x1 = Math.max(...xs), y1 = Math.max(...ys);
+  let x0 = Math.min(...xs), y0 = Math.min(...ys);
+  let w = x1 - x0, h = y1 - y0;
+  const cxp = (x0 + x1) / 2, cyp = (y0 + y1) / 2;
+  const asp = box.w / box.h;
+  if (w / h < asp) w = h * asp;
+  else h = w / asp;
+  if (w > base.w) { w = base.w; h = w / asp; }
+  if (h > base.h) { h = base.h; w = h * asp; }
+  x0 = Math.max(0, Math.min(base.w - w, cxp - w / 2));
+  y0 = Math.max(0, Math.min(base.h - h, cyp - h / 2));
+  const s = box.w / w;
+  // Maßstab in derselben Einheit wie makeProjection (Box-Einheiten pro breitenkorrigiertem Grad), für die Beschriftungslogik
+  const [ax, ay] = base.geo(b[0], (b[1] + b[3]) / 2), [bx, by] = base.geo(b[0] + 1, (b[1] + b[3]) / 2);
+  const kx = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);
+  const scale = (Math.hypot(bx - ax, by - ay) * s) / kx;
+  const proj: Proj = (lon, lat) => {
+    const [px, py] = base.geo(lon, lat);
+    return [box.x + (px - x0) * s, box.y + (py - y0) * s];
+  };
+  return { proj, scale, sx: x0, sy: y0, sw: w, sh: h };
+}
+
 function drawMapInner(rc: RC, o: MapOpts): Proj {
   const { ctx, colors: c } = rc;
   const box = o.box;
   const style = o.style ?? (isDark(c.bg) ? 'dark' : 'clean');
   const bounds = computeBounds(o);
-  const { proj, scale } = makeProjection(box, bounds);
+  const view = o.base ? baseView(box, bounds, o.base) : null;
+  const { proj, scale } = view ?? makeProjection(box, bounds);
   occupyRect(ctx, box.x, box.y, box.w, box.h);
   const spanDeg = box.w / scale; // sichtbare Breite in (breitenkorrigierten) Grad
   const lw = Math.min(box.w, box.h) * 0.004 * (o.lineScale ?? 1);
@@ -130,61 +174,66 @@ function drawMapInner(rc: RC, o: MapOpts): Proj {
   if (o.frame === 'circle') ctx.arc(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) / 2, 0, Math.PI * 2);
   else ctx.rect(box.x, box.y, box.w, box.h);
   ctx.clip();
-  ctx.fillStyle = sea;
-  ctx.fillRect(box.x, box.y, box.w, box.h);
+  if (view && o.base) {
+    // historische Karte: Ausschnitt einpassen, eigene Umrisse und Beschriftungen entfallen
+    ctx.drawImage(o.base.image, view.sx, view.sy, view.sw, view.sh, box.x, box.y, box.w, box.h);
+  } else {
+    ctx.fillStyle = sea;
+    ctx.fillRect(box.x, box.y, box.w, box.h);
 
-  // Meer-Schraffur (zarte Wellenlinien) im klassischen Stil
-  if (style === 'clean' || style === 'sketch') {
-    ctx.strokeStyle = rgba(waterColor(c), style === 'sketch' ? 0.22 : 0.14);
-    ctx.lineWidth = lw * 0.6;
-    const step = Math.min(box.w, box.h) / 22;
-    for (let y = box.y + step / 2; y < box.y + box.h; y += step) {
-      ctx.beginPath();
-      for (let x = box.x; x <= box.x + box.w; x += step / 4) {
-        const yy = y + Math.sin((x - box.x) / step * 1.6 + y) * step * 0.08;
-        if (x === box.x) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    // Meer-Schraffur (zarte Wellenlinien) im klassischen Stil
+    if (style === 'clean' || style === 'sketch') {
+      ctx.strokeStyle = rgba(waterColor(c), style === 'sketch' ? 0.22 : 0.14);
+      ctx.lineWidth = lw * 0.6;
+      const step = Math.min(box.w, box.h) / 22;
+      for (let y = box.y + step / 2; y < box.y + box.h; y += step) {
+        ctx.beginPath();
+        for (let x = box.x; x <= box.x + box.w; x += step / 4) {
+          const yy = y + Math.sin((x - box.x) / step * 1.6 + y) * step * 0.08;
+          if (x === box.x) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
       }
+    }
+
+    ctx.lineJoin = 'round';
+    for (const country of COUNTRIES) {
+      const isIt = country.id === 'ITA' || country.id === 'SMR' || country.id === 'VAT';
+      ctx.beginPath();
+      for (const ring of country.rings) {
+        for (let i = 0; i < ring.length; i += 2) {
+          const [x, y] = proj(ring[i], ring[i + 1]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+      ctx.fillStyle = isIt ? italy : land;
+      ctx.fill();
+      ctx.strokeStyle = isIt ? border : rgba(style === 'dark' ? c.ink : c.ink, style === 'dark' ? 0.2 : 0.25);
+      ctx.lineWidth = isIt ? lw : lw * 0.6;
+      if (style === 'sketch' && isIt) ctx.setLineDash([]);
       ctx.stroke();
     }
-  }
 
-  ctx.lineJoin = 'round';
-  for (const country of COUNTRIES) {
-    const isIt = country.id === 'ITA' || country.id === 'SMR' || country.id === 'VAT';
-    ctx.beginPath();
-    for (const ring of country.rings) {
-      for (let i = 0; i < ring.length; i += 2) {
-        const [x, y] = proj(ring[i], ring[i + 1]);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    // Beschriftungen
+    if (o.showLabels !== false) {
+      for (const l of LABELS) {
+        if (l.kind === 'region' && spanDeg > 7) continue;
+        if (l.kind === 'country' && spanDeg <= 7) continue;
+        const [x, y] = proj(l.lon, l.lat);
+        if (x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h) continue;
+        const size = Math.min(box.w, box.h) * (l.kind === 'sea' ? 0.032 : l.kind === 'country' ? 0.05 : 0.036);
+        const spec = l.kind === 'sea'
+          ? { family: 'Cormorant Garamond', weight: 500, style: 'italic' as const }
+          : { family: 'Josefin Sans', weight: 600, tracking: 0.35, upper: true };
+        const lw2 = measure(ctx, l.text, spec, size) / 2;
+        if (x - lw2 < box.x + size * 0.5 || x + lw2 > box.x + box.w - size * 0.5) continue;
+        if (o.frame === 'circle') {
+          const ccx = box.x + box.w / 2, ccy = box.y + box.h / 2, cr = Math.min(box.w, box.h) / 2 - size * 0.4;
+          if (Math.hypot(x - lw2 - ccx, y - ccy) > cr || Math.hypot(x + lw2 - ccx, y - ccy) > cr) continue;
+        }
+        drawText(ctx, l.text, x, y, spec, size, { decor: true, align: 'center', color: rgba(style === 'mono' ? o.monoColor ?? c.ink : c.ink, l.kind === 'sea' ? 0.6 : 0.5) });
       }
-      ctx.closePath();
-    }
-    ctx.fillStyle = isIt ? italy : land;
-    ctx.fill();
-    ctx.strokeStyle = isIt ? border : rgba(style === 'dark' ? c.ink : c.ink, style === 'dark' ? 0.2 : 0.25);
-    ctx.lineWidth = isIt ? lw : lw * 0.6;
-    if (style === 'sketch' && isIt) ctx.setLineDash([]);
-    ctx.stroke();
-  }
-
-  // Beschriftungen
-  if (o.showLabels !== false) {
-    for (const l of LABELS) {
-      if (l.kind === 'region' && spanDeg > 7) continue;
-      if (l.kind === 'country' && spanDeg <= 7) continue;
-      const [x, y] = proj(l.lon, l.lat);
-      if (x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h) continue;
-      const size = Math.min(box.w, box.h) * (l.kind === 'sea' ? 0.032 : l.kind === 'country' ? 0.05 : 0.036);
-      const spec = l.kind === 'sea'
-        ? { family: 'Cormorant Garamond', weight: 500, style: 'italic' as const }
-        : { family: 'Josefin Sans', weight: 600, tracking: 0.35, upper: true };
-      const lw2 = measure(ctx, l.text, spec, size) / 2;
-      if (x - lw2 < box.x + size * 0.5 || x + lw2 > box.x + box.w - size * 0.5) continue;
-      if (o.frame === 'circle') {
-        const ccx = box.x + box.w / 2, ccy = box.y + box.h / 2, cr = Math.min(box.w, box.h) / 2 - size * 0.4;
-        if (Math.hypot(x - lw2 - ccx, y - ccy) > cr || Math.hypot(x + lw2 - ccx, y - ccy) > cr) continue;
-      }
-      drawText(ctx, l.text, x, y, spec, size, { decor: true, align: 'center', color: rgba(style === 'mono' ? o.monoColor ?? c.ink : c.ink, l.kind === 'sea' ? 0.6 : 0.5) });
     }
   }
 

@@ -1,4 +1,5 @@
 // Test-Ansicht (nur für Entwicklung/Prüfung): #page=3&layout=stempel&dpi=100&w=21&h=28&spread=1&seed=5
+// Übersicht mit historischer Karte: #page=0&ovkarte=italia_chauchard&mapstil=nacht&ovzoom=auto
 import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat, type RouteLineStyle } from './model';
 import { loadMap } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
@@ -64,6 +65,12 @@ export async function runDebug(app: HTMLElement, hash: URLSearchParams): Promise
   if (hash.get('spread')) project.format.spread = true;
   if (hash.get('merge')) project.rows[5].mergeWithPrev = true;
   if (hash.get('fs')) project.rows.forEach((r) => (r.fontSet = hash.get('fs') as FontSetId));
+  if (hash.get('ovkarte')) {
+    project.overview.mapType = hash.get('ovkarte')!;
+    if (hash.get('mapstil')) project.overview.mapStyle = hash.get('mapstil') as MapStyle;
+    if (hash.get('ovzoom')) project.overview.mapZoom = hash.get('ovzoom') as typeof project.overview.mapZoom;
+    await loadMap(project.overview.mapType).catch((e) => console.warn(e));
+  }
   const pages = buildPages(project);
   const pi = hash.get('page')!;
   const page: Page = pi === 'motifs' ? { kind: 'motifs' } : pages[+pi];

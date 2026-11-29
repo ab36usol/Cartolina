@@ -5,6 +5,7 @@ import lucca1720 from '../../assets/maps/lucca1720.jpg?url';
 import genova1766 from '../../assets/maps/genova1766.jpg?url';
 import speziaGolf from '../../assets/maps/spezia_golf.jpg?url';
 import spezia1893 from '../../assets/maps/spezia1893.jpg?url';
+import { REGION_MAP_MAP } from './regions';
 
 export interface CityMap {
   id: string;
@@ -44,6 +45,9 @@ export const CITY_MAPS: CityMap[] = [
 
 export const CITY_MAP_MAP: Record<string, CityMap> = Object.fromEntries(CITY_MAPS.map((m) => [m.id, m]));
 
+/** Stadtpläne und Regionalkarten (für das Laden der Bilder) */
+const ANY_MAP: Record<string, CityMap> = { ...CITY_MAP_MAP, ...REGION_MAP_MAP };
+
 /** Passende Karte zu einem Ortsnamen (erste Übereinstimmung) – sonst die erste Karte. */
 export function mapForPlace(place: string): CityMap {
   const p = place.toLocaleLowerCase('de-DE');
@@ -66,7 +70,7 @@ export function loadMap(id: string): Promise<HTMLImageElement> {
   if (hit) return Promise.resolve(hit);
   let p = pending.get(id);
   if (!p) {
-    const m = CITY_MAP_MAP[id];
+    const m = ANY_MAP[id];
     if (!m) return Promise.reject(new Error('Unbekannte Karte: ' + id));
     p = new Promise<HTMLImageElement>((res, rej) => {
       const img = new Image();

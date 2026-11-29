@@ -169,7 +169,7 @@ Im Detailbereich unter **„Elemente anordnen“** gibt es Schieber für **Grö�
 
 Alle Layouts funktionieren mit jeder Farbpalette und jedem Schrift-Set, im Hoch- und Querformat und als Doppelseite. Jedes Element lässt sich verschieben, skalieren und drehen. Beispiele liegen in `Beispiele/Layout_….webp`.
 
-**Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte.
+**Die Übersichtsseite „Unsere Reise“** ist die erste Zeile mit dem ★. Dort stellst du Titel, Untertitel, Kartenausschnitt und Farben ein. Alle Orte mit Koordinaten erscheinen nummeriert auf der Karte. Unter **Karte → Kartentyp** wählst du statt der schlichten Umrisskarte eine **historische Karte**: einen Kupferstich von Ligurien bis Lucca aus dem 18. Jahrhundert (Chauchard, gemeinfrei). Wie beim Stadtplan gibt es sechs Stile (Original, Kupferstich, Aquarell, Seitenfarben, Blaupause, Nacht & Gold); die Stationen erscheinen an der passenden Stelle der alten Karte.
 
 **Motiv-Übersicht:** Der Knopf über der Vorschau zeigt alle Motive auf einer Seite. Auch diese Seite lässt sich exportieren.
 

@@ -5,7 +5,10 @@ import { fillBg, paperGrain } from '../texture';
 import { drawMotif, trackElement } from '../../motifs/draw';
 import { MOTIF_MAP } from '../../motifs/library';
 import { mix, rgba } from '../../palettes';
-import { drawMap } from '../map';
+import { drawMap, type MapBase } from '../map';
+import { mapImage } from '../../citymaps/catalog';
+import { REGION_MAP_MAP, georef } from '../../citymaps/regions';
+import { styleColors, styledMap } from '../../citymaps/styles';
 import { frameLines, ornament, softInk, textMetrics } from './common';
 import type { Row } from '../../model';
 
@@ -50,8 +53,16 @@ export function renderOverview(rc: RC): void {
 
   // Karte
   trackElement(ctx, 'obj', 'karte', 'Karte mit Stationen', mapBox, () => {
+  // historische Karte als Grundlage (solange das Bild noch lädt: schlichte Karte)
+  const region = ov.mapType ? REGION_MAP_MAP[ov.mapType] : undefined;
+  const img = region ? mapImage(region.id) : null;
+  const mapStyle = ov.mapStyle ?? 'kupferstich';
+  const base: MapBase | undefined = region && img
+    ? { image: styledMap(region, img, mapStyle, c), w: img.naturalWidth, h: img.naturalHeight, geo: georef(region) }
+    : undefined;
   const proj = drawMap(rc, {
     box: mapBox, zoom: ov.mapZoom, route: stations, frame: 'rect', showLabels: true, showFuture: false, noGroup: true,
+    base, routeColor: base ? styleColors(mapStyle, c).ink : undefined,
   });
 
   // Nummern + Motive mit einfacher Kollisionsvermeidung

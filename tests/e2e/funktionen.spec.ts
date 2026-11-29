@@ -347,3 +347,24 @@ test('Rückgängig und Wiederholen für alle Änderungen (Strg+Z / Strg+Y)', asy
   // Tabelle zeigt den wiederhergestellten Stand
   await expect(page.locator('table.plan tbody tr[data-id]')).toHaveCount(11);
 });
+
+test('Übersicht: historische Karte als Kartentyp wählen und Stil wechseln', async ({ page }) => {
+  const fehler: string[] = [];
+  page.on('pageerror', (err) => fehler.push(err.message));
+  await starteNeuesProjekt(page);
+  await page.locator('table.plan tbody tr.overview-row td').first().click();
+  const typ = page.locator('.inspector select[title^="Schlichte Umrisskarte"]');
+  await typ.selectOption('italia_chauchard');
+  expect(await app(page, (a) => a.project.overview.mapType)).toBe('italia_chauchard');
+  await expect(page.locator('.inspector')).toContainText('Bibliothèque nationale de France, gemeinfrei');
+  await page.locator('.inspector .layout-btn', { hasText: 'Nacht & Gold' }).click();
+  expect(await app(page, (a) => a.project.overview.mapStyle)).toBe('nacht');
+  // Karte geladen und gezeichnet: Stationen liegen in der Kartenfläche
+  await warteBis(page, () => (window as any).__cartolina.placements.some((p: any) => p.key.startsWith('karte')));
+  // zurück auf schlicht
+  await typ.selectOption('');
+  expect(await app(page, (a) => 'mapType' in a.project.overview)).toBe(false);
+  // gespeichert wird alles
+  expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
+  expect(fehler).toEqual([]);
+});

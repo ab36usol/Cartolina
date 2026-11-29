@@ -15,6 +15,7 @@ function canvasToBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<B
 export async function renderPageFile(page: Page, project: Project, photos: Map<string, HTMLImageElement>, type: FileType = 'png', dpi = DPI): Promise<{ name: string; data: Bytes; w: number; h: number }> {
   // Historische Karte muss vor dem Zeichnen geladen sein
   if (page.kind === 'day' && page.rows[0].layout === 'stadtplan') await loadMap(cityMapOf(page.rows[0]).mapId);
+  if (page.kind === 'overview' && project.overview.mapType) await loadMap(project.overview.mapType).catch((e) => console.warn(e));
   const { w, h } = pixelSize(pageFormat(page, project), dpi);
   const canvas = document.createElement('canvas');
   canvas.width = w;

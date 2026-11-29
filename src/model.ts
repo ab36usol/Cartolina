@@ -286,6 +286,10 @@ export interface OverviewSettings {
   format?: PageFormat;
   /** Eigene Texte der Übersichtsseite (Kennung → eigener Wert) */
   texts?: Record<string, string>;
+  /** Historische Karte als Grundlage (ID aus citymaps/regions.ts; fehlt = schlichte Umrisskarte) */
+  mapType?: string;
+  /** Kartenstil der historischen Karte (fehlt = Kupferstich) */
+  mapStyle?: MapStyle;
 }
 
 /** Erfolge (Abzeichen) und die zugehörige Fotobuch-Seite */
@@ -549,7 +553,7 @@ export function normalizeProject(raw: any): Project {
     name: typeof raw.name === 'string' ? raw.name : '',
     format: normalizeFormat(raw.format),
     paperTexture: raw.paperTexture ?? true,
-    overview: withTexts(withFormat({ ...d.overview, ...(raw.overview ?? {}) })),
+    overview: withMapType(withTexts(withFormat({ ...d.overview, ...(raw.overview ?? {}) }))),
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
@@ -635,6 +639,13 @@ export function normalizeLayoutTexts(raw: unknown): Row['texts'] | undefined {
     if (t && LAYOUTS.some((l) => l.id === k)) out[k as LayoutId] = t;
   }
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Übersicht: ungültige Angaben zur historischen Karte entfernen (unbekannte Karten zeigt die App schlicht). */
+function withMapType(o: OverviewSettings): OverviewSettings {
+  if (typeof o.mapType !== 'string' || !o.mapType) delete o.mapType;
+  if (typeof o.mapStyle !== 'string' || !o.mapStyle) delete o.mapStyle;
+  return o;
 }
 
 function withTexts<T extends { texts?: Record<string, string> }>(o: T): T {

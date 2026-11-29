@@ -43,6 +43,8 @@ const FAELLE: [name: string, hash: string][] = [
   ...['gestrichelt', 'linie', 'fussspuren'].map((l): [string, string] => [`stadtplan-linie-${l}`, `page=9&layout=stadtplan&karte=lucca1820&linie=${l}&route=1&zoom2=1.6&dpi=${DPI}`]),
   ['stadtplan-route-entwurf', `page=9&layout=stadtplan&karte=spezia1893&route=entwurf&dpi=${DPI}`],
   ...['lucca1720', 'spezia_golf'].map((k): [string, string] => [`stadtplan-karte-${k}`, `page=6&layout=stadtplan&karte=${k}&dpi=${DPI}`]),
+  // Übersicht mit historischer Karte (Chauchard) in drei Stilen
+  ...['kupferstich', 'nacht', 'aquarell'].map((st): [string, string] => [`uebersicht-historisch-${st}`, `page=0&ovkarte=italia_chauchard&mapstil=${st}&dpi=${DPI}`]),
   // einzelne Motive groß
   ['motive-gross', 'zoom=fingerabdruck,qualle,torre_guinigi,haeuser_steilkueste,lanterna,fiat500,pesto_moerser,dudelsackspieler&pal=terracotta'],
 ];

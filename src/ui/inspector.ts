@@ -5,6 +5,8 @@
 import type { App } from './app';
 import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
 import { MOTIFS, MOTIF_MAP } from '../motifs/library';
+import { REGION_MAPS, REGION_MAP_MAP } from '../citymaps/regions';
+import { MAP_STYLES } from '../citymaps/styles';
 import { clear, h } from './dom';
 import { append, section, row2, zoomSelect } from './widgets';
 
@@ -108,6 +110,23 @@ export const inspectorMethods = {
         row2(h('label', {}, 'Untertitel'), h('input', { type: 'text', value: o.subtitle, oninput: (e: Event) => { o.subtitle = (e.target as HTMLInputElement).value; this.changed(); } })),
       ),
       section('Karte',
+        row2(h('label', {}, 'Kartentyp'), h('select', {
+          title: 'Schlichte Umrisskarte oder historische Karte als Grundlage',
+          onchange: (e: Event) => {
+            const v = (e.target as HTMLSelectElement).value;
+            if (v) o.mapType = v;
+            else delete o.mapType;
+            this.changed({ inspector: true });
+          },
+        }, h('option', { value: '', selected: !o.mapType }, 'Schlicht (Umrisse)'),
+        REGION_MAPS.map((m) => h('option', { value: m.id, selected: m.id === o.mapType }, `Historisch · ${m.title} (${m.year})`)))),
+        ...(o.mapType && REGION_MAP_MAP[o.mapType] ? [
+          h('p', { class: 'muted' }, REGION_MAP_MAP[o.mapType].credit),
+          h('div', { class: 'layout-grid' }, MAP_STYLES.map((s) => h('button', {
+            class: 'layout-btn' + (s.id === (o.mapStyle ?? 'kupferstich') ? ' active' : ''), title: s.hint,
+            onclick: () => { o.mapStyle = s.id; this.changed({ inspector: true }); },
+          }, s.name))),
+        ] : []),
         row2(h('label', {}, 'Kartenausschnitt'), zoomSelect(o.mapZoom, (z) => { o.mapZoom = z; this.changed(); })),
         h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.showMotifs, onchange: (e: Event) => { o.showMotifs = (e.target as HTMLInputElement).checked; this.changed(); } }), ' Kleine Motive an den Stationen'),
         h('p', { class: 'muted' }, 'Auf der Karte erscheinen alle Zeilen mit Koordinaten – in der Reihenfolge der Tabelle.'),

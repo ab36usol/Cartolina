@@ -46,3 +46,16 @@ Alle Pläne stammen von Wikimedia Commons und sind **gemeinfrei** (Public Domain
 | spezia_golf.jpg | *Especia (La Spezia)*, Pl. 29, Portulan von Joseph Roux nach Jacques Ayrouard, um 1740 | https://commons.wikimedia.org/wiki/File:Pl._29._Especia_(La_Spezia)._(IA_dr_pl-29-especia-la-spezia-9742031).jpg |
 
 Hinweis: Für La Spezia gibt es auf Commons keinen gemeinfreien Altstadtplan im engeren Sinn; die beiden Karten zeigen die Stadt am Golf mit Portovenere und Lerici.
+
+## Historische Regionalkarte für die Übersichtsseite (`assets/maps/italia_chauchard.jpg`)
+
+| | |
+|---|---|
+| Karte | *Carte de la partie septentrionale de l'Italie*, par M. Chauchard, Capitaine d'Infanterie et Ingénieur Militaire; Paris, chez le S. Dezauche, 18. Jahrhundert (Kupferstich), Blatt 3 von 4 |
+| Urheber | Chauchard (17..–18..), Ingenieur-Geograf; Verleger Jean-Claude Dezauche (1745?–1824) |
+| Bestand | Bibliothèque nationale de France, Département Cartes et plans (btv1b53119255z) |
+| Quelle | https://commons.wikimedia.org/wiki/File:Carte_de_la_partie_septentrionale_de_l%27Italie_-_Par_M._Chauchard_-_btv1b53119255z_(3_of_4).jpg |
+| Lizenz | **Gemeinfrei** (Public Domain): Werk aus dem 18. Jahrhundert, Urheber seit über 100 Jahren verstorben; auf Wikimedia Commons als „Public domain“ gekennzeichnet. Originalgetreue Reproduktionen gemeinfreier Werke sind in der EU nicht geschützt (Art. 14 der Richtlinie (EU) 2019/790, in Deutschland § 68 UrhG). |
+| Bearbeitung | Zuschnitt auf Ligurien bis Lucca/Pisa, verkleinert auf 2800 × 3072 Pixel, Graustufen, Papierton auf Weiß normiert – mit `scripts/build-region-maps.mjs`. Für die Lage der Stationen ist die Karte über 24 Orte georeferenziert (`src/citymaps/regions.ts`). |
+
+Geprüft, aber nicht übernommen: *Carte d'Italie contenant la république de Gênes …* von Guillaume-Nicolas Delahaye (1747, BnF, gemeinfrei) – Lucca liegt knapp jenseits des Kartenrands; *A New Map of Piedmont … and the Republic of Genoa* von John Cary (1799, gemeinfrei) – endet bei Pisa, ebenfalls ohne Lucca.
