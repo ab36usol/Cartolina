@@ -186,9 +186,9 @@ function clone<T>(v: T): T {
 
 /** Tiefe Kopie aller Designfelder einer Zeile (fehlende optionale Felder bleiben weg). */
 export function designDataOf(r: Row): DesignData {
-  const d: any = {};
+  const d: Partial<Record<DesignKey, unknown>> = {};
   for (const k of DESIGN_KEYS) if (r[k] !== undefined) d[k] = clone(r[k]);
-  return d;
+  return d as DesignData;
 }
 
 /** Alle Designs einer Zeile (legt beim ersten Zugriff „Standard“ aus dem aktuellen Stand an). */
@@ -596,7 +596,7 @@ export function normalizeDesignData(raw: any): DesignData {
 }
 
 /** Aufgehobene Anpassungen anderer Layouts prüfen; leere oder ungültige Einträge entfallen. */
-export function normalizeLayoutEdits(raw: any): Row['layoutEdits'] | undefined {
+export function normalizeLayoutEdits(raw: unknown): Row['layoutEdits'] | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Row['layoutEdits'] = {};
   for (const [k, v] of Object.entries(raw)) {
@@ -607,18 +607,19 @@ export function normalizeLayoutEdits(raw: any): Row['layoutEdits'] | undefined {
 }
 
 /** Aufgehobene Paletten anderer Layouts prüfen; Einträge ohne gültige Palette entfallen. */
-export function normalizeLayoutPalettes(raw: any): Row['layoutPalettes'] | undefined {
+export function normalizeLayoutPalettes(raw: unknown): Row['layoutPalettes'] | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Row['layoutPalettes'] = {};
-  for (const [k, v] of Object.entries(raw as Record<string, any>)) {
+  for (const [k, entry] of Object.entries(raw)) {
+    const v = entry as { palette?: unknown; colors?: unknown } | null;
     if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || typeof v.palette !== 'string') continue;
-    out[k as LayoutId] = { palette: v.palette as PaletteId, colors: v.colors && typeof v.colors === 'object' && !Array.isArray(v.colors) ? v.colors : {} };
+    out[k as LayoutId] = { palette: v.palette as PaletteId, colors: v.colors && typeof v.colors === 'object' && !Array.isArray(v.colors) ? v.colors as Partial<Colors> : {} };
   }
   return Object.keys(out).length ? out : undefined;
 }
 
 /** Eigene Texte (Kennung → Wert) prüfen; nur nicht leere Zeichenketten bleiben. */
-export function normalizeTexts(raw: any): Record<string, string> | undefined {
+export function normalizeTexts(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) if (typeof v === 'string' && v !== '') out[k] = v;
@@ -626,7 +627,7 @@ export function normalizeTexts(raw: any): Record<string, string> | undefined {
 }
 
 /** Eigene Texte je Layout prüfen; unbekannte Layouts und leere Einträge entfallen. */
-export function normalizeLayoutTexts(raw: any): Row['texts'] | undefined {
+export function normalizeLayoutTexts(raw: unknown): Row['texts'] | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Row['texts'] = {};
   for (const [k, v] of Object.entries(raw)) {
