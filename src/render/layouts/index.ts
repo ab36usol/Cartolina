@@ -26,6 +26,7 @@ export { renderMotifSheet };
 
 export { renderOverview } from './overview';
 export { renderAchievements } from './erfolge';
+export { renderStudio } from './studio';
 
 export const LAYOUT_RENDERERS: Record<LayoutId, (rc: RC) => void> = {
   postkarte: renderPostkarte,

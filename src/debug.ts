@@ -1,6 +1,6 @@
 // Test-Ansicht (nur für Entwicklung/Prüfung): #page=3&layout=stempel&dpi=100&w=21&h=28&spread=1&seed=5
 // Übersicht mit historischer Karte: #page=0&ovkarte=italia_chauchard&mapstil=nacht&ovzoom=auto
-import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat, type RouteLineStyle } from './model';
+import { buildPages, cityMapOf, defaultProject, type LayoutId, type Page, pageFormat, type RouteLineStyle, studioOf } from './model';
 import { loadMap } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
 import { pixelSize } from './formats';
@@ -73,7 +73,21 @@ export async function runDebug(app: HTMLElement, hash: URLSearchParams): Promise
   }
   const pages = buildPages(project);
   const pi = hash.get('page')!;
-  const page: Page = pi === 'motifs' ? { kind: 'motifs' } : pages[+pi];
+  const page: Page = pi === 'motifs' ? { kind: 'motifs' } : pi === 'studio' ? { kind: 'studio' } : pages[+pi];
+  if (page.kind === 'studio') {
+    // #page=studio&item=badge:0&pal=terracotta&bg=transparent&ratio=4:3&text=Ciao|caveat
+    const st = studioOf(project);
+    const [kind, id] = (hash.get('item') ?? 'motif:lanterna').split(':');
+    st.item = kind === 'badge' ? { kind: 'badge', id: project.achievements.items[+id]?.id ?? '' } : { kind: 'motif', id };
+    if (hash.get('pal')) st.palette = hash.get('pal') as PaletteId;
+    if (hash.get('bg')) st.background = hash.get('bg') as typeof st.background;
+    if (hash.get('ratio')) st.ratio = hash.get('ratio') as typeof st.ratio;
+    for (const t of hash.getAll('text')) {
+      const [text, font = 'playfair', color = '#1d3557'] = t.split('|');
+      st.texts.push({ id: `t${st.texts.length}`, text, font, color, size: 10 });
+    }
+    if (hash.get('dreh')) st.edits[`studiotext-t0#0`] = { dx: 0, dy: -8, s: 1.2, r: -8 };
+  }
   if (page.kind === 'day') {
     if (hash.get('layout')) page.rows[0].layout = hash.get('layout') as LayoutId;
     if (hash.get('seed')) page.rows[0].seed = +hash.get('seed')!;

@@ -25,6 +25,7 @@ export const inspectorMethods = {
     }
     if (this.sel.kind === 'overview') return this.renderOverviewInspector(box);
     if (this.sel.kind === 'achievements') return this.renderAchievementsInspector(box);
+    if (this.sel.kind === 'studio') return this.renderStudioInspector(box);
     const r = this.selectedRow();
     if (!r) return;
     const page = this.currentPage();

@@ -2,12 +2,12 @@
 import { geometry, type PageFormat } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
-import { formatCoords, pageFormat, pageTitle, type MotifEdit, type Page, type Project, type Row } from '../model';
+import { formatCoords, pageFormat, pageTitle, studioOf, type MotifEdit, type Page, type Project, type Row } from '../model';
 import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect, type TextContext } from '../motifs/draw';
 import { MOTIF_MAP } from '../motifs/library';
 import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
-import { LAYOUT_RENDERERS, renderAchievements, renderOverview, renderMotifSheet } from './layouts';
+import { LAYOUT_RENDERERS, renderAchievements, renderOverview, renderMotifSheet, renderStudio } from './layouts';
 
 export interface RenderOpts {
   pxPerMm: number;
@@ -79,6 +79,10 @@ export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Proj
     paletteId = a.palette;
     overrides = a.colors;
     fontSet = a.fontSet;
+  } else if (page.kind === 'studio') {
+    const st = studioOf(project);
+    paletteId = st.palette;
+    overrides = st.colors;
   }
   const info: PageInfo = rows.length
     ? pageInfo(rows)
@@ -104,6 +108,7 @@ export function buildRC(ctx: CanvasRenderingContext2D, page: Page, project: Proj
 export function editsFor(page: Page, project: Project): Record<string, MotifEdit> | null {
   if (page.kind === 'day') return (page.rows[0].motifEdits ??= {});
   if (page.kind === 'overview') return (project.overview.motifEdits ??= {});
+  if (page.kind === 'studio') return (studioOf(project).edits ??= {});
   return null;
 }
 
@@ -125,6 +130,7 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
     if (page.kind === 'overview') renderOverview(rc);
     else if (page.kind === 'motifs') renderMotifSheet(rc);
     else if (page.kind === 'achievements') renderAchievements(rc);
+    else if (page.kind === 'studio') renderStudio(rc);
     else {
       const layout = page.rows[0].layout;
       (LAYOUT_RENDERERS[layout] ?? LAYOUT_RENDERERS.postkarte)(rc);

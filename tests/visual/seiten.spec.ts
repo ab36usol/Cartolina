@@ -47,6 +47,9 @@ const FAELLE: [name: string, hash: string][] = [
   ...['kupferstich', 'nacht', 'aquarell'].map((st): [string, string] => [`uebersicht-historisch-${st}`, `page=0&ovkarte=italia_chauchard&mapstil=${st}&dpi=${DPI}`]),
   // Farbkarten (Kiepert 1883) im voreingestellten Stil „Original“
   ...['pol', 'phys'].map((k): [string, string] => [`uebersicht-kiepert-${k}`, `page=0&ovkarte=italia_kiepert_${k}&dpi=${DPI}`]),
+  // Motiv-Studio: Motiv mit Text, Abzeichen mit gedrehtem Text im Querformat
+  ['studio-motiv-text', `page=studio&item=motif:burg_bagnone&pal=terracotta&text=Bagnone%202026|greatvibes|%237a3b2e&dpi=${DPI}`],
+  ['studio-abzeichen', `page=studio&item=badge:1&bg=white&ratio=4:3&text=Geschafft!|caveat|%231d3557&dreh=1&dpi=${DPI}`],
   // einzelne Motive groß
   ['motive-gross', 'zoom=fingerabdruck,qualle,torre_guinigi,haeuser_steilkueste,lanterna,fiat500,pesto_moerser,dudelsackspieler&pal=terracotta'],
 ];

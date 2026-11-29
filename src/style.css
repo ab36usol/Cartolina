@@ -278,3 +278,17 @@ dialog.style-transfer .st-actions { display: flex; justify-content: flex-end; ga
 .page-grid .grid-badge.info { color: #8a5600; background: #fff4df; }
 .page-grid .grid-badge.warn { color: #fff; background: #d62828; }
 .preview-bar button.grid-btn.active { background: var(--accent, #2f6fdb); color: #fff; border-color: var(--accent, #2f6fdb); }
+
+/* Motiv-Studio */
+.studio-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.studio-current { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+.studio-current img { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+.studio-current span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-badge-select { max-width: 100%; }
+.studio-text { border: 1px solid var(--line); border-radius: 8px; padding: 6px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.studio-text input[type=text] { width: 100%; box-sizing: border-box; }
+.studio-text-row { display: flex; gap: 4px; align-items: center; }
+.studio-text-row select { flex: 1; min-width: 0; }
+.studio-text-row input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); background: none; }
+.studio-size { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.studio-size input { flex: 1; }

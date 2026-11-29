@@ -2,7 +2,7 @@
 import type { Colors, PaletteId } from './palettes';
 import type { FontSetId } from './fonts';
 import { DEFAULT_FORMAT, normalizeFormat, type PageFormat } from './formats';
-import type { Achievement, BadgeStyle } from './achievements/badge';
+import type { Achievement, BadgeStyle, BadgeTint } from './achievements/badge';
 import { defaultAchievements } from './achievements/list';
 import { mapForPlace } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
@@ -344,6 +344,102 @@ export interface Project {
   overview: OverviewSettings;
   achievements: AchievementSettings;
   rows: Row[];
+  /** Motiv-Studio: einzelnes Motiv oder Abzeichen mit eigenen Farben und Texten (fehlt = noch nie geöffnet) */
+  studio?: StudioSettings;
+}
+
+// ---------- Motiv-Studio ----------
+
+/** Seitenverhältnisse des Studio-Bilds */
+export type StudioRatio = '1:1' | '4:3' | '3:4' | '16:9' | '9:16';
+export const STUDIO_RATIOS: StudioRatio[] = ['1:1', '4:3', '3:4', '16:9', '9:16'];
+
+/** Ein eigener Text auf dem Studio-Bild (Lage, Größe und Drehung stehen in StudioSettings.edits) */
+export interface StudioText {
+  id: string;
+  text: string;
+  /** Schrift (ID aus STUDIO_FONTS in render/layouts/studio.ts) */
+  font: string;
+  color: string;
+  /** Schriftgröße in % der kürzeren Bildkante */
+  size: number;
+}
+
+export interface StudioSettings {
+  /** Gezeigtes Element: ein Motiv der Bibliothek oder ein Erfolg (Abzeichen) des Projekts */
+  item: { kind: 'motif' | 'badge'; id: string };
+  palette: PaletteId;
+  colors: Partial<Colors>;
+  /** Abzeichen: Stil und Tönung (fehlt = wie auf der Erfolge-Seite bzw. beim Erfolg) */
+  badgeStyle?: BadgeStyle;
+  badgeTint?: BadgeTint;
+  background: 'palette' | 'white' | 'transparent';
+  ratio: StudioRatio;
+  texts: StudioText[];
+  /** Verschieben, Drehen, Skalieren (wie motifEdits der Seiten) */
+  edits: Record<string, MotifEdit>;
+  /** Download: Pixel der längeren Kante und Dateityp */
+  sizePx: number;
+  fileType: 'png' | 'jpg';
+}
+
+export const STUDIO_SIZES = [512, 1024, 2048, 3000, 4096];
+
+export function defaultStudio(): StudioSettings {
+  return {
+    item: { kind: 'motif', id: 'lanterna' }, palette: 'meer', colors: {}, background: 'palette', ratio: '1:1',
+    texts: [], edits: {}, sizePx: 2048, fileType: 'png',
+  };
+}
+
+/** Einstellungen des Motiv-Studios (beim ersten Öffnen angelegt). */
+export function studioOf(p: Project): StudioSettings {
+  return (p.studio ??= defaultStudio());
+}
+
+/** Objekt mit beliebigen Feldern (für das Prüfen von Dateiinhalten) */
+type Loose = Record<string, unknown>;
+const isLoose = (v: unknown): v is Loose => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Studio-Einstellungen aus einer Datei prüfen; fehlende oder kaputte Werte werden ersetzt. */
+export function normalizeStudio(raw: unknown): StudioSettings | undefined {
+  if (!isLoose(raw)) return undefined;
+  const d = defaultStudio();
+  const it = raw.item;
+  const item: StudioSettings['item'] = isLoose(it) && (it.kind === 'motif' || it.kind === 'badge') && typeof it.id === 'string' ? { kind: it.kind, id: it.id } : d.item;
+  const texts: StudioText[] = Array.isArray(raw.texts)
+    ? raw.texts.filter((t): t is Loose => isLoose(t) && typeof t.text === 'string').map((t) => ({
+      id: typeof t.id === 'string' ? t.id : newId(),
+      text: t.text as string,
+      font: typeof t.font === 'string' ? t.font : 'playfair',
+      color: typeof t.color === 'string' ? t.color : '#1d3557',
+      size: typeof t.size === 'number' && Number.isFinite(t.size) ? Math.max(2, Math.min(60, t.size)) : 10,
+    }))
+    : [];
+  const bg = raw.background;
+  const ratio = raw.ratio;
+  const out: StudioSettings = {
+    item,
+    palette: typeof raw.palette === 'string' ? (raw.palette as PaletteId) : d.palette,
+    colors: isLoose(raw.colors) ? (raw.colors as Partial<Colors>) : {},
+    background: bg === 'palette' || bg === 'white' || bg === 'transparent' ? bg : d.background,
+    ratio: STUDIO_RATIOS.includes(ratio as StudioRatio) ? (ratio as StudioRatio) : d.ratio,
+    texts,
+    edits: isLoose(raw.edits) ? (raw.edits as Record<string, MotifEdit>) : {},
+    sizePx: typeof raw.sizePx === 'number' && Number.isFinite(raw.sizePx) ? Math.max(128, Math.min(8192, Math.round(raw.sizePx))) : d.sizePx,
+    fileType: raw.fileType === 'jpg' ? 'jpg' : 'png',
+  };
+  if (typeof raw.badgeStyle === 'string') out.badgeStyle = raw.badgeStyle as BadgeStyle;
+  if (typeof raw.badgeTint === 'string') out.badgeTint = raw.badgeTint as BadgeTint;
+  return out;
+}
+
+/** Bildformat des Studios: längere Kante 10 cm, ohne Beschnitt. */
+export function studioFormat(st: StudioSettings): PageFormat {
+  const [a, b] = st.ratio.split(':').map(Number);
+  const long = 10;
+  const w = a >= b ? long : (long * a) / b, h = a >= b ? (long * b) / a : long;
+  return { presetId: 'studio', widthCm: w, heightCm: h, spread: false, bleedMm: 0, safeMm: 0, spreadTextSide: 'right' };
 }
 
 let idCounter = 0;
@@ -472,13 +568,18 @@ export interface MotifSheetPage {
 export interface AchievementsPage {
   kind: 'achievements';
 }
-export type Page = DayPage | OverviewPage | MotifSheetPage | AchievementsPage;
+/** Motiv-Studio (gehört nicht zum Fotobuch) */
+export interface StudioPage {
+  kind: 'studio';
+}
+export type Page = DayPage | OverviewPage | MotifSheetPage | AchievementsPage | StudioPage;
 
 /** Format einer Seite: eigenes Format (erste Zeile, Übersicht bzw. Erfolge) oder das Projektformat. */
 export function pageFormat(page: Page, p: Project): PageFormat {
   if (page.kind === 'day') return page.rows[0]?.format ?? p.format;
   if (page.kind === 'overview') return p.overview.format ?? p.format;
   if (page.kind === 'achievements') return p.achievements.format ?? p.format;
+  if (page.kind === 'studio') return studioFormat(studioOf(p));
   return p.format;
 }
 
@@ -570,6 +671,7 @@ export function normalizeProject(raw: any): Project {
     overview: withMapType(withTexts(withFormat({ ...d.overview, approach: undefined, hidden: undefined, ...(raw.overview ?? {}) }))),
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
+    ...(normalizeStudio(raw.studio) ? { studio: normalizeStudio(raw.studio) } : {}),
   };
 }
 
@@ -758,6 +860,7 @@ export function pageTitle(rows: Row[]): string {
 export function pageFileName(page: Page, project: Project): string {
   if (page.kind === 'overview') return `00_${slug(project.overview.title || 'Unsere Reise')}.png`;
   if (page.kind === 'motifs') return 'Motiv-Uebersicht.png';
+  if (page.kind === 'studio') return 'Motiv-Studio.png';
   if (page.kind === 'achievements') return `99_${slug(project.achievements.title || 'Erfolge')}.png`;
   const day = page.rows[0].day;
   return `Tag${String(day).padStart(2, '0')}_${slug(page.rows.map((r) => r.place).join(' '))}.png`;

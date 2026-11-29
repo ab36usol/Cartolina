@@ -20,6 +20,10 @@ export const formatMethods = {
   renderFormat(this: App): void {
     const box = this.formatBox;
     clear(box);
+    if (this.sel.kind === 'studio') {
+      box.append(h('span', { class: 'fmt-label' }, 'Motiv-Studio'), h('span', { class: 'muted' }, 'Bildformat und Auflösung rechts unter „Bild & Download“ – das Projektformat bleibt unverändert.'));
+      return;
+    }
     const own = this.ownFormatOwner();
     const pf = this.project.format;
     const f = own?.format ?? pf;

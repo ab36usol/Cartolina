@@ -33,8 +33,9 @@ import { preflightUiMethods } from './preflight-ui';
 import { styleTransferMethods } from './style-transfer';
 import { pageGridMethods } from './page-grid';
 import { historyMethods } from './history';
+import { studioMethods } from './studio';
 
-export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' };
+export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' } | { kind: 'studio' };
 
 // Mixin-Muster (siehe Ende der Datei): Klasse und gleichnamige Schnittstelle werden bewusst zusammengeführt.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -229,6 +230,7 @@ export class App {
           ' Papierstruktur'),
         h('button', { onclick: () => this.select({ kind: 'achievements' }), title: 'Erfolge als kleine Abzeichen gestalten und exportieren' }, '🏆 Erfolge'),
         h('button', { onclick: () => this.select({ kind: 'motifs' }), title: 'Alle Motive auf einer Seite ansehen' }, 'Motiv-Übersicht'),
+        h('button', { class: 'studio-btn', onclick: () => this.select({ kind: 'studio' }), title: 'Einzelnes Motiv oder Abzeichen mit eigenen Farben und Texten gestalten und herunterladen' }, '🎨 Motiv-Studio'),
       ),
       this.stage,
       (this.pageGrid = h('div', { class: 'page-grid', hidden: true })),
@@ -256,6 +258,7 @@ export class App {
   currentPage(): Page {
     if (this.sel.kind === 'motifs') return { kind: 'motifs' };
     if (this.sel.kind === 'achievements') return { kind: 'achievements' };
+    if (this.sel.kind === 'studio') return { kind: 'studio' };
     if (this.sel.kind === 'overview') return { kind: 'overview' };
     const id = this.sel.id;
     return this.pages.find((p) => p.kind === 'day' && p.rows.some((r) => r.id === id)) ?? { kind: 'overview' };
@@ -314,7 +317,7 @@ export class App {
   step(d: number): void {
     const ids: Sel[] = [{ kind: 'overview' }, ...this.project.rows.map((r) => ({ kind: 'row', id: r.id }) as Sel)];
     const s = this.sel;
-    let idx = s.kind === 'overview' || s.kind === 'motifs' || s.kind === 'achievements' ? 0 : ids.findIndex((x) => x.kind === 'row' && x.id === s.id);
+    let idx = s.kind === 'overview' || s.kind === 'motifs' || s.kind === 'achievements' || s.kind === 'studio' ? 0 : ids.findIndex((x) => x.kind === 'row' && x.id === s.id);
     idx = Math.max(0, Math.min(ids.length - 1, idx + d));
     this.select(ids[idx]);
     const tr = this.tableBody.querySelector('tr.selected');
@@ -352,7 +355,8 @@ export interface App extends
   Methods<typeof preflightUiMethods>,
   Methods<typeof styleTransferMethods>,
   Methods<typeof pageGridMethods>,
-  Methods<typeof historyMethods> {}
+  Methods<typeof historyMethods>,
+  Methods<typeof studioMethods> {}
 
 Object.assign(
   App.prototype,
@@ -376,4 +380,5 @@ Object.assign(
   styleTransferMethods,
   pageGridMethods,
   historyMethods,
+  studioMethods,
 );

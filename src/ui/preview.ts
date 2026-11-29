@@ -2,6 +2,7 @@
  * Vorschau rechts: Seite zeichnen und Auswahl-Rahmen der verschiebbaren Elemente darüberlegen.
  * Methoden der Klasse App (src/ui/app.ts), hier thematisch ausgelagert.
  */
+import { studioPixelSize } from '../export/studio';
 import type { App } from './app';
 import { lastTextSpots } from '../motifs/draw';
 import { pageTitle } from '../model';
@@ -22,9 +23,10 @@ export const previewMethods = {
   updatePageLabel(this: App): void {
     const pages = this.pages;
     const page = this.currentPage();
-    const idx = page.kind === 'motifs' ? -1 : pages.findIndex((p) => p === page || (p.kind === 'day' && page.kind === 'day' && p.rows[0].id === page.rows[0].id) || (p.kind === page.kind && p.kind !== 'day'));
+    const idx = page.kind === 'motifs' || page.kind === 'studio' ? -1 : pages.findIndex((p) => p === page || (p.kind === 'day' && page.kind === 'day' && p.rows[0].id === page.rows[0].id) || (p.kind === page.kind && p.kind !== 'day'));
     const title = page.kind === 'overview' ? this.project.overview.title || 'Übersicht'
       : page.kind === 'motifs' ? 'Motiv-Übersicht'
+      : page.kind === 'studio' ? 'Motiv-Studio'
       : page.kind === 'achievements' ? this.project.achievements.title || 'Erfolge'
       : `Tag ${page.rows[0].day} · ${pageTitle(page.rows) || 'ohne Titel'}`;
     this.pageLabel.textContent = idx >= 0 ? `Seite ${idx + 1} von ${pages.length}: ${title}` : title;
@@ -67,7 +69,10 @@ export const previewMethods = {
     }
     const px = pixelSize(fmt);
     const f = fmt;
-    this.infoLine.textContent =
+    if (page.kind === 'studio') {
+      const sp = studioPixelSize(this.project);
+      this.infoLine.textContent = `Motiv-Studio · Download: ${sp.w} × ${sp.h} px (rechts unter „Bild & Download“) · Motiv und Texte mit der Maus verschieben, skalieren, drehen`;
+    } else this.infoLine.textContent =
       (fmt !== this.project.format ? 'Eigenes Seitenformat · ' : '') +
       `${f.spread ? 'Doppelseite ' : ''}${(g.trimW / 10).toLocaleString('de-DE')} × ${(g.trimH / 10).toLocaleString('de-DE')} cm` +
       ` + ${f.bleedMm.toLocaleString('de-DE')} mm Beschnitt · Export: ${px.w} × ${px.h} px bei 300 dpi` +

@@ -36,7 +36,7 @@ Ein Projekt ist ein **Ordner** mit lesbaren JSON-Dateien. Für jeden Tag gibt es
 
 ```
 Unsere-Reise/
-  cartolina-projekt.json        Format, Übersicht, Erfolge, alle Tage mit Texten und aktivem Design
+  cartolina-projekt.json        Format, Übersicht, Erfolge, Motiv-Studio, alle Tage mit Texten und aktivem Design
   tage/
     Tag02_La-Spezia/
       Standard.json
@@ -184,6 +184,13 @@ So zeichnest du eure Route:
 Wähle den Linienstil (Gestrichelt, Linie, Fußspuren). Gibst du den Stopps unter „Route“ Namen, erscheinen sie als Legende in der Kartusche. **⤢ Auf Route zoomen** passt den Ausschnitt an die Route an. Die Kartusche mit Titel lässt sich wie alle Elemente verschieben.
 
 **🏆 Erfolge:** Der Knopf über der Vorschau öffnet die Erfolge, kleine Abzeichen für besondere Momente (z. B. „Wildschwein überlebt“). Wähle oben einen von vier Stilen: Buchmalerei, Medaille, Wachssiegel oder Majolika-Fliese. Pro Erfolg stellst du Titel, Kurztext (für Schriftband und Siegel), Initiale, Grundfarbe, Motiv und „geschafft“ ein. Die **Initiale** (großer Goldbuchstabe der Buchmalerei) ist standardmäßig leer, dann steht nur das Motiv im Bild. Die Abzeichen sind bewusst schlicht gehalten, damit sie auch klein im Fotobuch klar erkennbar bleiben. Nicht geschaffte Erfolge erscheinen grau mit Schloss. Ein Klick auf ein Abzeichen speichert es als PNG (1200 × 1200 px, transparent), **⬇ Alle Abzeichen als ZIP** speichert alle. Zusätzlich gibt es eine Erfolge-Seite fürs Fotobuch, die beim Export „Alle als ZIP“ mitkommt (abschaltbar).
+
+**🎨 Motiv-Studio:** Der Knopf über der Vorschau öffnet eine eigene Seite für einzelne Motive und Abzeichen, z. B. als Sticker, Einladung oder Handy-Hintergrund. Sie gehört nicht zum Fotobuch und ändert keine Seite.
+- **Motiv oder Erfolg:** Mit ◀ ▶ blätterst du durch alle Motive und danach durch deine Erfolge. „Motiv wählen …“ öffnet die bekannte Auswahl, „Erfolg wählen …“ zeigt einen Erfolg als Abzeichen. Bei Abzeichen wählst du Stil und Tönung nur fürs Studio, der Erfolg selbst bleibt unverändert.
+- **Farbpalette und Hintergrund:** Paletten und eigene Farben funktionieren wie bei den Tagen. Als Hintergrund gibt es die Palette, Weiß oder Transparent (in der Vorschau als Schachbrett; JPG bekommt Weiß, weil JPG keine Transparenz kennt).
+- **Texte:** „＋ Text hinzufügen“ legt einen Text an. Pro Text wählst du Inhalt, Schrift (zwölf eingebettete Schriften, von Playfair bis Schreibschrift), Farbe und Größe. Motiv, Abzeichen und Texte verschiebst, drehst und skalierst du in der Vorschau wie auf den Seiten. „↺ Anordnung zurücksetzen“ stellt die Ausgangslage wieder her.
+- **Bild & Download:** Seitenverhältnis (1:1, 4:3, 3:4, 16:9, 9:16), Auflösung der längeren Kante (512 bis 4096 px) und Dateityp (PNG/JPG). **⬇ Bild herunterladen** speichert z. B. `Motiv_Burg-von-Bagnone.png`.
+Die Einstellungen des Studios werden mit dem Projekt gespeichert.
 
 ---
 

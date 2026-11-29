@@ -46,7 +46,7 @@ function bbox(pts: { x: number; y: number }[]) {
  * @param photo eigenes Foto der Seite (falls verwendet), für die Auflösung
  */
 export function checkPage(page: Page, project: Project, placements: Placement[], spots: TextSpot[], photo?: { width: number; height: number } | null): PreflightIssue[] {
-  if (page.kind === 'motifs') return [];
+  if (page.kind === 'motifs' || page.kind === 'studio') return [];
   const f: PageFormat = pageFormat(page, project);
   const g = geometry(f);
   const s = Math.min(f.safeMm, g.trimW / 4, g.trimH / 4);

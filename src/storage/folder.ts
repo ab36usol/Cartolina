@@ -86,7 +86,7 @@ export async function projectToFiles(p: Project): Promise<FileMap> {
     name: p.name,
     project: {
       version: PROJECT_VERSION, format: p.format, paperTexture: p.paperTexture,
-      overview: p.overview, achievements: p.achievements,
+      overview: p.overview, achievements: p.achievements, ...(p.studio ? { studio: p.studio } : {}),
     },
     rows, photos,
   }));

@@ -19,6 +19,7 @@ function selOf(page: Page): Sel {
   if (page.kind === 'day') return { kind: 'row', id: page.rows[0].id };
   if (page.kind === 'achievements') return { kind: 'achievements' };
   if (page.kind === 'motifs') return { kind: 'motifs' };
+  if (page.kind === 'studio') return { kind: 'studio' };
   return { kind: 'overview' };
 }
 
@@ -26,6 +27,7 @@ function titleOf(page: Page): string {
   if (page.kind === 'overview') return 'Übersicht';
   if (page.kind === 'achievements') return 'Erfolge';
   if (page.kind === 'motifs') return 'Motive';
+  if (page.kind === 'studio') return 'Motiv-Studio';
   return `Tag ${page.rows[0].day} · ${pageTitle(page.rows) || 'ohne Titel'}`;
 }
 
