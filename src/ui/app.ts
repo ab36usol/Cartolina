@@ -34,6 +34,7 @@ import { styleTransferMethods } from './style-transfer';
 import { pageGridMethods } from './page-grid';
 import { historyMethods } from './history';
 import { studioMethods } from './studio';
+import { applyTheme, loadTheme, themeButtonLabel, type Theme } from './theme';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' } | { kind: 'studio' };
 
@@ -78,6 +79,8 @@ export class App {
   /** Große Vorschau: Tabelle und Detailbereich ausgeblendet */
   focusMode = false;
   focusButton!: HTMLButtonElement;
+  theme: Theme = loadTheme();
+  themeButton!: HTMLButtonElement;
   pageGrid!: HTMLElement;
   gridButton: HTMLButtonElement | null = null;
   gridRaf = 0;
@@ -128,6 +131,7 @@ export class App {
     if (this.project.rows[0]) this.sel = { kind: 'row', id: this.project.rows[0].id };
     this.dirty = localStorage.getItem(DIRTY_KEY) === '1';
     this.dirtySince = Date.now();
+    applyTheme(this.theme, false);
     this.build();
     this.loadPhotos();
     this.refreshAll();
@@ -137,6 +141,20 @@ export class App {
   }
 
   // ------------------------------------------------------------------ Grundgerüst
+
+  /** Zwischen hellem und dunklem Erscheinungsbild der Oberfläche wechseln (die Seiten bleiben unverändert). */
+  toggleTheme(): void {
+    this.theme = this.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(this.theme);
+    this.updateThemeButton();
+  }
+
+  updateThemeButton(): void {
+    const l = themeButtonLabel(this.theme);
+    this.themeButton.textContent = l.text;
+    this.themeButton.title = l.title;
+    this.themeButton.setAttribute('aria-pressed', String(this.theme === 'dark'));
+  }
 
   build(): void {
     clear(this.root);
@@ -176,8 +194,10 @@ export class App {
           ),
           fileInput,
         ),
+        (this.themeButton = h('button', { class: 'theme-btn', 'aria-label': 'Erscheinungsbild wechseln', onclick: () => this.toggleTheme() }) as HTMLButtonElement),
       ),
     );
+    this.updateThemeButton();
 
     this.tableBody = h('tbody');
     const table = h('table', { class: 'plan' },

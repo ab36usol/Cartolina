@@ -88,6 +88,8 @@ Ganz oben im Detailbereich steht **Designs**. Damit legst du für einen Tag mehr
 
 **Große Vorschau:** **⛶ Groß** über der Vorschau blendet Tabelle und Detailbereich aus, die Seite bekommt den ganzen Platz. Sie wird dabei immer vollständig und im richtigen Seitenverhältnis gezeigt, freier Platz bleibt neutral grau. Blättern, Verschieben, Drehen und Texte bearbeiten funktionieren weiter. **✕ Verkleinern** oder **Esc** holt den linken Bereich zurück.
 
+**Dunkles Erscheinungsbild:** Der Mond **🌙** rechts oben schaltet die Oberfläche dunkel, die Sonne **☀** wieder hell. Die Wahl merkt sich der Browser. Die Seiten des Fotobuchs behalten in beiden Modi ihre Farben, Vorschau und Export bleiben also gleich.
+
 **Daten aus Fotos:** Lädst du bei einem Tag ein eigenes Foto hoch, liest Cartolina das **Aufnahmedatum** und die **GPS-Position** aus dem Foto (EXIF) und trägt sie ein – aber nur in leere Felder. Das passiert komplett im Browser.
 
 ### Unten im Detailbereich (für die ausgewählte Zeile)
