@@ -292,6 +292,10 @@ export interface OverviewSettings {
   mapStyle?: MapStyle;
   /** An- und Abreiseweg, der von außerhalb in die Karte führt (ID aus data/approach.ts; fehlt = keiner) */
   approach?: string;
+  /** Stationen, die auf der Karte fehlen (Zeilen-IDs; in der Legende stehen sie weiter) */
+  hidden?: string[];
+  /** Motiv der Unterkunft auf der Karte (fehlt = Villa) */
+  homeIcon?: string;
   /** Eigenes Motiv je Station auf Karte und Legende (Zeilen-ID → Motiv-ID; fehlt = Hauptmotiv der Zeile) */
   icons?: Record<string, string>;
 }
@@ -399,6 +403,7 @@ export function defaultRows(): Row[] {
 
 /** Neues Projekt mit der vorausgefüllten Beispielreise. */
 export function defaultProject(): Project {
+  const rows = withExampleDesigns(defaultRows());
   return {
     version: PROJECT_VERSION,
     name: '',
@@ -415,9 +420,11 @@ export function defaultProject(): Project {
       showMotifs: true,
       motifEdits: {},
       approach: 'brenner',
+      // der Kiesstrand liegt dicht bei La Spezia – der Übersicht zuliebe nur in der Legende
+      hidden: rows.filter((r) => r.place === 'Kiesstrand').map((r) => r.id),
     },
     achievements: defaultAchievementSettings(),
-    rows: withExampleDesigns(defaultRows()),
+    rows,
   };
 }
 
@@ -432,6 +439,7 @@ export function emptyProject(): Project {
   p.overview.title = 'Meine Reise';
   p.overview.subtitle = '';
   delete p.overview.approach;
+  delete p.overview.hidden;
   p.achievements.subtitle = '';
   p.achievements.items = [];
   p.rows = [emptyRow(1)];
@@ -559,7 +567,7 @@ export function normalizeProject(raw: any): Project {
     name: typeof raw.name === 'string' ? raw.name : '',
     format: normalizeFormat(raw.format),
     paperTexture: raw.paperTexture ?? true,
-    overview: withMapType(withTexts(withFormat({ ...d.overview, approach: undefined, ...(raw.overview ?? {}) }))),
+    overview: withMapType(withTexts(withFormat({ ...d.overview, approach: undefined, hidden: undefined, ...(raw.overview ?? {}) }))),
     achievements: normalizeAchievements(raw.achievements, d.achievements),
     rows,
   };
@@ -652,6 +660,10 @@ function withMapType(o: OverviewSettings): OverviewSettings {
   if (typeof o.mapType !== 'string' || !o.mapType) delete o.mapType;
   if (typeof o.mapStyle !== 'string' || !o.mapStyle) delete o.mapStyle;
   if (typeof o.approach !== 'string' || !o.approach) delete o.approach;
+  if (typeof o.homeIcon !== 'string' || !o.homeIcon) delete o.homeIcon;
+  const hidden = Array.isArray(o.hidden) ? o.hidden.filter((x): x is string => typeof x === 'string' && !!x) : [];
+  if (hidden.length) o.hidden = hidden;
+  else delete o.hidden;
   const icons: Record<string, string> = {};
   if (o.icons && typeof o.icons === 'object') for (const [k, v] of Object.entries(o.icons)) if (typeof v === 'string' && v) icons[k] = v;
   if (Object.keys(icons).length) o.icons = icons;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeProject } from '../../src/model';
-import { groupByPlace, homeGroup, overviewIcon, spreadBadges } from '../../src/render/layouts/overview';
+import { defaultProject, emptyProject, normalizeProject } from '../../src/model';
+import { DEFAULT_HOME_ICON, groupByPlace, homeGroup, homeIcon, overviewIcon, spreadBadges } from '../../src/render/layouts/overview';
 import { leseJson } from '../helpers/fixtures';
 
 describe('Übersicht: eigenes Motiv je Station', () => {
@@ -55,5 +55,29 @@ describe('Übersicht: Stationen zusammenfassen', () => {
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
       expect(Math.hypot(out[i][0] - out[j][0], out[i][1] - out[j][1])).toBeGreaterThan(R * 2);
     }
+  });
+});
+
+describe('Übersicht: Unterkunft, ausgeblendete Stationen, Anreiseweg', () => {
+  it('Beispielreise: Kiesstrand ausgeblendet, Anreise über den Brenner, Villa als Unterkunft', () => {
+    const p = defaultProject();
+    expect(p.overview.hidden).toEqual([p.rows.find((r) => r.place === 'Kiesstrand')!.id]);
+    expect(p.overview.approach).toBe('brenner');
+    expect(homeIcon(p.overview)).toBe(DEFAULT_HOME_ICON);
+  });
+  it('leeres Projekt und geladene Projekte bekommen nichts davon untergeschoben', () => {
+    const e = emptyProject();
+    expect('hidden' in e.overview || 'approach' in e.overview).toBe(false);
+    const geladen = normalizeProject(leseJson('reiseplan-v3.json'));
+    expect('hidden' in geladen.overview || 'approach' in geladen.overview).toBe(false);
+  });
+  it('Normalisierung: gültige Werte bleiben, kaputte fallen weg', () => {
+    const raw = leseJson('reiseplan-v3.json');
+    raw.overview = { ...(raw.overview ?? {}), hidden: ['a', 3, ''], homeIcon: 'villa_pool', approach: 'brenner' };
+    const o = normalizeProject(raw).overview;
+    expect(o.hidden).toEqual(['a']);
+    expect(o.homeIcon).toBe('villa_pool');
+    expect(o.approach).toBe('brenner');
+    expect(homeIcon({ ...o, homeIcon: 'gibt_es_nicht' })).toBe(DEFAULT_HOME_ICON);
   });
 });

@@ -28,7 +28,8 @@ export function renderOverview(rc: RC): void {
   const rows = project.rows;
   /** Motiv der Station auf Karte und Legende: eigene Wahl auf der Übersicht, sonst das Hauptmotiv der Zeile */
   const iconOf = (r: Row): string | undefined => overviewIcon(ov, r);
-  const stations = rows.filter((r) => r.lat != null && r.lon != null);
+  // Stationen auf der Karte (ausgeblendete stehen nur in der Legende)
+  const stations = rows.filter((r) => r.lat != null && r.lon != null && !ov.hidden?.includes(r.id));
   const area = rc.other ? rc.trim : safe;
   const landscape = area.w / area.h > 1.15;
 
@@ -107,7 +108,7 @@ export function renderOverview(rc: RC): void {
       items: g.map((i) => ({ text: stations[i].place, icon: ov.showMotifs ? iconOf(stations[i]) : undefined })),
     };
   });
-  if (homeP) entries.push({ p: homeP, ring: R * 0.2, items: [{ text: 'Unterkunft' }] });
+  if (homeP) entries.push({ p: homeP, ring: R * 0.2, items: [{ text: 'Unterkunft', icon: ov.showMotifs ? homeIcon(ov) : undefined }] });
   for (const { p: [px, py], ring, items } of entries) {
     const multi = items.length > 1;
     const ns = multi ? nameSize * 0.85 : nameSize;
@@ -447,4 +448,12 @@ function houseBadge(ctx: CanvasRenderingContext2D, x: number, y: number, R: numb
   ctx.fillStyle = fg;
   ctx.fill();
   ctx.restore();
+}
+
+/** Voreingestelltes Motiv der Unterkunft */
+export const DEFAULT_HOME_ICON = 'villa_toskana';
+
+/** Motiv der Unterkunft auf der Übersicht: eigene Wahl (falls es das Motiv gibt), sonst die Villa. */
+export function homeIcon(ov: OverviewSettings): string {
+  return ov.homeIcon && MOTIF_MAP[ov.homeIcon] ? ov.homeIcon : DEFAULT_HOME_ICON;
 }

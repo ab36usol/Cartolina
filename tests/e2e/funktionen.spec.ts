@@ -353,7 +353,7 @@ test('Übersicht: Motiv einer Station rechts ändern und zurücksetzen', async (
   page.on('pageerror', (err) => fehler.push(err.message));
   await starteNeuesProjekt(page);
   await page.locator('table.plan tbody tr.overview-row td').first().click();
-  const zeile = page.locator('.inspector .ov-icon').first();
+  const zeile = page.locator('.inspector .ov-icon', { hasText: 'Anreise' });
   const id = await app(page, (a) => a.project.rows[0].id);
   const motiveVorher = await app(page, (a) => [...a.project.rows[0].motifs]);
   await zeile.locator('.ov-pick').click();
@@ -371,7 +371,7 @@ test('Übersicht: Motiv einer Station rechts ändern und zurücksetzen', async (
   // gespeichert wird die Wahl mit
   expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
   // zurück zum Hauptmotiv
-  await page.locator('.inspector .ov-icon').first().locator('.ov-reset').click();
+  await page.locator('.inspector .ov-icon', { hasText: 'Anreise' }).locator('.ov-reset').click();
   expect(await app(page, (a) => 'icons' in a.project.overview)).toBe(false);
   // An- und Abreiseweg: in der Beispielreise über den Brenner, abschaltbar
   const weg = page.locator('.inspector select[title^="Weg von außerhalb"]');
@@ -379,6 +379,15 @@ test('Übersicht: Motiv einer Station rechts ändern und zurücksetzen', async (
   await weg.selectOption('');
   expect(await app(page, (a) => 'approach' in a.project.overview)).toBe(false);
   await weg.selectOption('brenner');
+  // Kiesstrand ist in der Beispielreise ausgeblendet; per Häkchen wieder auf die Karte
+  const kies = await app(page, (a) => a.project.rows.find((r: { place: string }) => r.place === 'Kiesstrand').id);
+  expect(await app(page, (a) => a.project.overview.hidden)).toEqual([kies]);
+  await page.locator('.inspector .ov-icon', { hasText: 'Kiesstrand' }).locator('.ov-show').check();
+  expect(await app(page, (a) => 'hidden' in a.project.overview)).toBe(false);
+  // Motiv der Unterkunft wählen
+  await page.locator('.inspector .ov-icon', { hasText: 'Unterkunft' }).locator('.ov-pick').click();
+  await page.locator('dialog.picker .pick', { hasText: 'Villa mit Pool' }).first().click();
+  expect(await app(page, (a) => a.project.overview.homeIcon)).toBe('villa_pool');
   expect(await app(page, async (a) => (await a.folderRoundTrip()).diffs)).toEqual([]);
   expect(fehler).toEqual([]);
 });

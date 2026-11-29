@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Motiv-Bibliothek > Inhalt aller Motive (Pfade, Farben, Texte) unverändert 1`] = `"720d9ef7b3ef183ee137a386356074b5434f5696e34eb9d70e3b85132528fd0c"`;
+exports[`Motiv-Bibliothek > Inhalt aller Motive (Pfade, Farben, Texte) unverändert 1`] = `"0d5c097fcf255e0c71365392361b04abcbcfe34904b075422868d0697825a759"`;
 
 exports[`Motiv-Bibliothek > Reihenfolge der Motive und Kategorien 1`] = `
 [
@@ -52,6 +52,10 @@ exports[`Motiv-Bibliothek > Reihenfolge der Motive und Kategorien 1`] = `
   "Orte: stadtmauer",
   "Orte: fahrrad",
   "Orte: anfiteatro",
+  "Unterkunft: villa_toskana",
+  "Unterkunft: landhaus_turm",
+  "Unterkunft: villa_pool",
+  "Unterkunft: steinhaus_lunigiana",
   "Dolce Vita: pool",
   "Dolce Vita: liegestuhl",
   "Dolce Vita: sonnenschirm",
@@ -106,6 +110,7 @@ exports[`Motiv-Bibliothek > Reihenfolge der Motive und Kategorien 2`] = `
   "Meer & Küste",
   "Orte",
   "Natur",
+  "Unterkunft",
   "Dolce Vita",
   "Krimi & Esoterik",
   "Aquarium",

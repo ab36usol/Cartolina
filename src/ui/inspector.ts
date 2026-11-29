@@ -6,7 +6,7 @@ import type { App } from './app';
 import { LAYOUTS, formatCoords, pageFileName, pageTitle } from '../model';
 import { MOTIFS, MOTIF_MAP } from '../motifs/library';
 import { REGION_MAPS, REGION_MAP_MAP, defaultRegionStyle } from '../citymaps/regions';
-import { overviewIcon } from '../render/layouts/overview';
+import { DEFAULT_HOME_ICON, homeIcon, overviewIcon } from '../render/layouts/overview';
 import { APPROACH_ROUTES } from '../data/approach';
 import { MAP_STYLES } from '../citymaps/styles';
 import { clear, h } from './dom';
@@ -104,11 +104,28 @@ export const inspectorMethods = {
   overviewIconsSection(this: App): HTMLElement {
     const o = this.project.overview;
     const look = { palette: o.palette, colors: o.colors };
+    const reset = (title: string, fn: () => void) => h('button', { class: 'ov-reset', title, onclick: () => { fn(); this.changed({ inspector: true }); } }, '↺');
+    // Unterkunft: erscheint, wenn mindestens drei Tage am selben Ort liegen
+    const home = homeIcon(o);
+    const homeRow = h('div', { class: 'ov-icon' },
+      h('span', { class: 'ov-day' }, '⌂'),
+      h('button', {
+        class: 'ov-pick', title: 'Motiv der Unterkunft wählen',
+        onclick: () => this.openMotifChooser(home, (id) => { o.homeIcon = id; this.changed({ inspector: true }); }, {
+          title: 'Motiv der Unterkunft auf der Übersicht',
+          hint: 'Ein Klick wählt das Motiv. Die Unterkunft erscheint, wenn mindestens drei Tage am selben Ort liegen.',
+          first: MOTIFS.filter((m) => m.cat === 'Unterkunft').map((m) => m.id),
+          firstTitle: '★ Unterkünfte',
+          look,
+        }),
+      }, h('img', { src: this.thumb(home, look) }), h('span', {}, 'Unterkunft'), h('span', { class: 'muted' }, MOTIF_MAP[home]?.name ?? home)),
+      o.homeIcon && o.homeIcon !== DEFAULT_HOME_ICON ? reset('Zurück zur Villa', () => { delete o.homeIcon; }) : null);
     return section('Motive der Stationen',
-      h('p', { class: 'muted' }, 'Motiv, das auf Karte und Legende neben der Station erscheint. Die Motive der Tagesseite bleiben unverändert.'),
-      h('div', { class: 'ov-icons' }, this.project.rows.map((r) => {
+      h('p', { class: 'muted' }, 'Motiv, das auf Karte und Legende neben der Station erscheint (die Motive der Tagesseite bleiben unverändert). Ohne Häkchen fehlt die Station auf der Karte und steht nur in der Legende.'),
+      h('div', { class: 'ov-icons' }, homeRow, this.project.rows.map((r) => {
         const icon = overviewIcon(o, r);
         const own = !!(o.icons?.[r.id] && MOTIF_MAP[o.icons[r.id]]);
+        const onMap = !o.hidden?.includes(r.id);
         const pick = () => this.openMotifChooser(icon ?? '', (id) => {
           o.icons = { ...(o.icons ?? {}), [r.id]: id };
           this.changed({ inspector: true });
@@ -119,21 +136,27 @@ export const inspectorMethods = {
           firstTitle: '★ Motive und Vorschläge dieses Tages',
           look,
         });
-        return h('div', { class: 'ov-icon' },
+        return h('div', { class: 'ov-icon' + (onMap ? '' : ' off') },
+          h('input', {
+            type: 'checkbox', class: 'ov-show', checked: onMap, title: 'Auf der Karte zeigen',
+            onchange: (e: Event) => {
+              const show = (e.target as HTMLInputElement).checked;
+              const rest = (o.hidden ?? []).filter((id) => id !== r.id);
+              if (!show) rest.push(r.id);
+              if (rest.length) o.hidden = rest; else delete o.hidden;
+              this.changed({ inspector: true });
+            },
+          }),
           h('span', { class: 'ov-day' }, String(r.day)),
           h('button', { class: 'ov-pick', title: 'Motiv wählen', onclick: pick },
             icon ? h('img', { src: this.thumb(icon, look) }) : h('span', { class: 'ov-none' }, '＋'),
             h('span', {}, r.place || '…'),
             h('span', { class: 'muted' }, icon ? (MOTIF_MAP[icon]?.name ?? icon) + (own ? '' : ' (Hauptmotiv)') : 'kein Motiv')),
-          own ? h('button', {
-            class: 'ov-reset', title: 'Zurück zum Hauptmotiv der Tagesseite',
-            onclick: () => {
-              const rest = { ...(o.icons ?? {}) };
-              delete rest[r.id];
-              if (Object.keys(rest).length) o.icons = rest; else delete o.icons;
-              this.changed({ inspector: true });
-            },
-          }, '↺') : null);
+          own ? reset('Zurück zum Hauptmotiv der Tagesseite', () => {
+            const rest = { ...(o.icons ?? {}) };
+            delete rest[r.id];
+            if (Object.keys(rest).length) o.icons = rest; else delete o.icons;
+          }) : null);
       })));
   },
 

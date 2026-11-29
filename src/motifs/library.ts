@@ -8,6 +8,7 @@ import { KUESTE } from './bibliothek/kueste';
 import { NATUR } from './bibliothek/natur';
 import { ORTE } from './bibliothek/orte';
 import { FREIZEIT } from './bibliothek/freizeit';
+import { UNTERKUNFT } from './bibliothek/unterkunft';
 
 export type FillKey = 'bg' | 'ink' | 'a1' | 'a2' | 'a3' | 'a4' | 'soft' | 'light' | 'leaf' | 'water' | 'water2';
 
@@ -45,7 +46,7 @@ export interface Motif {
 
 // ---------------------------------------------------------------- Bibliothek
 
-export const MOTIFS: Motif[] = [...UNTERWEGS, ...KUESTE, ...NATUR, ...ORTE, ...FREIZEIT];
+export const MOTIFS: Motif[] = [...UNTERWEGS, ...KUESTE, ...NATUR, ...ORTE, ...UNTERKUNFT, ...FREIZEIT];
 
 MOTIFS.push(...EXTRA_MOTIFS, ...ERFOLG_MOTIFS);
 
