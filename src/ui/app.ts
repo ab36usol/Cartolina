@@ -36,6 +36,8 @@ import { historyMethods } from './history';
 import { studioMethods } from './studio';
 import { bindCustomMotifImages, syncCustomMotifs } from '../motifs/custom';
 import { customMotifsMethods } from './custom-motifs';
+import { customLayoutsMethods } from './custom-layouts';
+import { syncCustomLayouts } from '../render/layouts/eigen';
 import { applyTheme, loadTheme, themeButtonLabel, type Theme } from './theme';
 
 export type Sel = { kind: 'overview' } | { kind: 'row'; id: string } | { kind: 'motifs' } | { kind: 'achievements' } | { kind: 'studio' };
@@ -136,6 +138,7 @@ export class App {
     applyTheme(this.theme, false);
     bindCustomMotifImages(this.photos);
     syncCustomMotifs(this.project.customMotifs);
+    syncCustomLayouts(this.project.customLayouts);
     this.build();
     this.loadPhotos();
     this.refreshAll();
@@ -295,6 +298,7 @@ export class App {
   /** Nach jeder Änderung: speichern + Vorschau aktualisieren. */
   changed(opts: { table?: boolean; inspector?: boolean } = {}): void {
     syncCustomMotifs(this.project.customMotifs);
+    syncCustomLayouts(this.project.customLayouts);
     if (opts.table) this.renderTable();
     if (opts.inspector) {
       this.renderInspector();
@@ -313,6 +317,7 @@ export class App {
 
   refreshAll(): void {
     syncCustomMotifs(this.project.customMotifs);
+    syncCustomLayouts(this.project.customLayouts);
     this.renderFormat();
     this.renderTable();
     this.renderInspector();
@@ -387,7 +392,8 @@ export interface App extends
   Methods<typeof pageGridMethods>,
   Methods<typeof historyMethods>,
   Methods<typeof studioMethods>,
-  Methods<typeof customMotifsMethods> {}
+  Methods<typeof customMotifsMethods>,
+  Methods<typeof customLayoutsMethods> {}
 
 Object.assign(
   App.prototype,
@@ -413,4 +419,5 @@ Object.assign(
   historyMethods,
   studioMethods,
   customMotifsMethods,
+  customLayoutsMethods,
 );

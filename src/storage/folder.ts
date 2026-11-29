@@ -6,13 +6,15 @@
 //       Skizzenbuch-warm.json         ein Design = eine Datei
 //     fotos/<id>.jpg
 //     eigene-motive/Strandkorb.png    hochgeladene Bilder als eigene Motive (auch von Hand hineinkopierte werden übernommen)
+//     eigene-layouts/Rahmen.svg       hochgeladene Bilder (PNG/JPG/SVG) als eigene Layouts (ebenso)
 //
 // Geschrieben wird direkt in den Ordner (File System Access API, Chrome/Edge) oder als ZIP mit
 // derselben Struktur (andere Browser). Alles bleibt lokal, es wird nichts hochgeladen.
 import {
   DESIGN_KEYS, PROJECT_VERSION, designsOf, normalizeDesignData, normalizeProject, slug, syncAllDesigns,
-  type CustomMotif, type Project, type RowDesign,
+  type CustomLayout, type CustomLayoutId, type CustomMotif, type Project, type RowDesign,
 } from '../model';
+import { readLayoutFile } from '../svg-layout';
 import { migrateProject } from '../migrate';
 import { loadPhotoBlob } from '../photos';
 import { makeZip } from '../export/binary';
@@ -20,6 +22,8 @@ import { makeZip } from '../export/binary';
 export const MANIFEST = 'cartolina-projekt.json';
 /** Ordner der eigenen Motive im Projektordner */
 export const MOTIF_DIR = 'eigene-motive/';
+/** Ordner der eigenen Layouts im Projektordner */
+export const LAYOUT_DIR = 'eigene-layouts/';
 export const FOLDER_VERSION = 1;
 
 /** Relativer Pfad (mit „/“) → Dateiinhalt */
@@ -27,8 +31,10 @@ export type FileMap = Map<string, Blob>;
 
 const json = (v: unknown): Blob => new Blob([JSON.stringify(v, null, 2) + '\n'], { type: 'application/json' });
 
-const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 const EXT_TYPE: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+/** Dateitypen eigener Layouts */
+const LAYOUT_TYPE: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml' };
 
 function photoIds(p: Project): string[] {
   const ids = new Set<string>();
@@ -95,6 +101,16 @@ export async function projectToFiles(p: Project): Promise<FileMap> {
     files.set(path, b);
   }
 
+  const layoutFiles: Record<string, string> = {};
+  const usedLayout = new Set<string>();
+  for (const cl of p.customLayouts ?? []) {
+    const b = await loadPhotoBlob(cl.id);
+    if (!b) continue;
+    const path = uniquePath(usedLayout, LAYOUT_DIR + (slug(cl.name) || 'Layout'), '.' + (cl.kind === 'svg' ? 'svg' : PHOTO_EXT[b.type] ?? 'png'));
+    layoutFiles[cl.id] = path;
+    files.set(path, b);
+  }
+
   files.set(MANIFEST, json({
     format: 'cartolina-projekt', version: FOLDER_VERSION, app: 'Cartolina', saved: now,
     name: p.name,
@@ -102,9 +118,11 @@ export async function projectToFiles(p: Project): Promise<FileMap> {
       version: PROJECT_VERSION, format: p.format, paperTexture: p.paperTexture,
       overview: p.overview, achievements: p.achievements, ...(p.studio ? { studio: p.studio } : {}),
       ...(p.customMotifs?.length ? { customMotifs: p.customMotifs } : {}),
+      ...(p.customLayouts?.length ? { customLayouts: p.customLayouts } : {}),
     },
     rows, photos,
     ...(Object.keys(motifFiles).length ? { motifFiles } : {}),
+    ...(Object.keys(layoutFiles).length ? { layoutFiles } : {}),
   }));
   return files;
 }
@@ -218,6 +236,37 @@ export async function projectFromFiles(input: FileMap): Promise<LoadedProject> {
   }
   if (added.length) project.customMotifs = [...(project.customMotifs ?? []), ...added];
   for (const cm of project.customMotifs ?? []) if (!photos.has(cm.id)) warnings.push(`Bild des eigenen Motivs „${cm.name}“ fehlt`);
+
+  // eigene Layouts genauso; von Hand hineinkopierte Bilder werden dabei vermessen (SVG-Platzhalter, Seitenverhältnis)
+  const layoutIds = new Map<string, string>();
+  for (const [id, path] of Object.entries(m.layoutFiles ?? {})) if (typeof path === 'string') layoutIds.set(path.toLowerCase(), id);
+  const knownL = new Set<string>((project.customLayouts ?? []).map((c) => c.id));
+  const addedL: CustomLayout[] = [];
+  for (const [path, blob] of files) {
+    if (!path.toLowerCase().startsWith(LAYOUT_DIR) || path.slice(LAYOUT_DIR.length).includes('/')) continue;
+    const base = path.slice(LAYOUT_DIR.length);
+    const dot = base.lastIndexOf('.');
+    const type = dot > 0 ? LAYOUT_TYPE[base.slice(dot + 1).toLowerCase()] : undefined;
+    if (!type) continue;
+    const typed = blob.type === type ? blob : new Blob([blob], { type });
+    let id = layoutIds.get(path.toLowerCase());
+    if (!id || !knownL.has(id)) {
+      const nid = `eigen_layout_datei_${slug(base.slice(0, dot)) || 'layout'}` as CustomLayoutId;
+      if (knownL.has(nid)) continue;
+      try {
+        const { def } = await readLayoutFile(typed, base);
+        addedL.push({ id: nid, ...def });
+        knownL.add(nid);
+        id = nid;
+      } catch (e) {
+        warnings.push(`${path}: ${(e as Error).message}`);
+        continue;
+      }
+    }
+    photos.set(id, typed);
+  }
+  if (addedL.length) project.customLayouts = [...(project.customLayouts ?? []), ...addedL];
+  for (const cl of project.customLayouts ?? []) if (!photos.has(cl.id)) warnings.push(`Bild des eigenen Layouts „${cl.name}“ fehlt`);
   return { project, photos, warnings, saved: typeof m.saved === 'string' ? m.saved : null };
 }
 
@@ -380,8 +429,8 @@ export async function readDirectory(root: DirHandle): Promise<FileMap> {
     for await (const e of dir.values()) {
       const path = prefix + e.name;
       if (e.kind === 'file') {
-        if (path === MANIFEST || path.startsWith('tage/') || path.startsWith('fotos/') || path.startsWith(MOTIF_DIR)) files.set(path, await e.getFile());
-      } else if (depth < 3 && (prefix || e.name === 'tage' || e.name === 'fotos' || e.name + '/' === MOTIF_DIR)) {
+        if (path === MANIFEST || path.startsWith('tage/') || path.startsWith('fotos/') || path.startsWith(MOTIF_DIR) || path.startsWith(LAYOUT_DIR)) files.set(path, await e.getFile());
+      } else if (depth < 3 && (prefix || e.name === 'tage' || e.name === 'fotos' || e.name + '/' === MOTIF_DIR || e.name + '/' === LAYOUT_DIR)) {
         await walk(e, path + '/', depth + 1);
       }
     }
@@ -424,8 +473,9 @@ export async function writeDirectory(root: DirHandle, files: FileMap): Promise<v
   for (const p of Object.values(old.photos ?? {})) if (typeof p === 'string') stale.push(p);
   // gelöschte oder umbenannte eigene Motive (sonst kämen sie beim nächsten Öffnen als neue Bilder zurück)
   for (const p of Object.values(old.motifFiles ?? {})) if (typeof p === 'string') stale.push(p);
+  for (const p of Object.values(old.layoutFiles ?? {})) if (typeof p === 'string') stale.push(p);
   for (const path of stale) {
-    if (keep.has(path.toLowerCase()) || !/^(tage|fotos|eigene-motive)\//.test(path) || path.includes('..')) continue;
+    if (keep.has(path.toLowerCase()) || !/^(tage|fotos|eigene-motive|eigene-layouts)\//.test(path) || path.includes('..')) continue;
     const parts = path.split('/');
     try {
       const dir = await subDir(root, parts.slice(0, -1), false);

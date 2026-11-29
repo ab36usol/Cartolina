@@ -1,5 +1,5 @@
 /** Zuordnung Layout-ID → Zeichenfunktion. */
-import type { LayoutId } from '../../model';
+import type { BuiltinLayoutId } from '../../model';
 import type { RC } from '../core';
 import { renderMotifSheet } from './motifsheet';
 import { renderPostkarte } from './postkarte';
@@ -28,7 +28,7 @@ export { renderOverview } from './overview';
 export { renderAchievements } from './erfolge';
 export { renderStudio } from './studio';
 
-export const LAYOUT_RENDERERS: Record<LayoutId, (rc: RC) => void> = {
+export const LAYOUT_RENDERERS: Record<BuiltinLayoutId, (rc: RC) => void> = {
   postkarte: renderPostkarte,
   grosseZahl: renderGrosseZahl,
   stempel: renderStempel,

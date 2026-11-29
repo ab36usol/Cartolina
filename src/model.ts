@@ -7,7 +7,10 @@ import { defaultAchievements } from './achievements/list';
 import { mapForPlace } from './citymaps/catalog';
 import type { MapStyle } from './citymaps/styles';
 
-export type LayoutId =
+/** Eigenes Layout aus einem hochgeladenen Bild (PNG/JPG/SVG), siehe CustomLayout */
+export type CustomLayoutId = `eigen_${string}`;
+export type LayoutId = BuiltinLayoutId | CustomLayoutId;
+export type BuiltinLayoutId =
   | 'postkarte' | 'grosseZahl' | 'stempel' | 'editorial' | 'skizzenbuch'
   | 'fotoBanner' | 'krimi' | 'unterwasser' | 'roadtrip' | 'stadtplan'
   | 'briefmarke' | 'fahrkarte' | 'polaroid' | 'fliesen' | 'speisekarte' | 'reisefuehrer' | 'wegweiser' | 'kofferlabel' | 'pinnwand';
@@ -348,7 +351,85 @@ export interface Project {
   studio?: StudioSettings;
   /** Eigene Motive aus hochgeladenen Bildern (PNG/JPG); das Bild liegt wie Fotos unter derselben id (fehlt = keine) */
   customMotifs?: CustomMotif[];
+  /** Eigene Layouts aus hochgeladenen Bildern (PNG/JPG/SVG); das Bild liegt wie Fotos unter derselben id (fehlt = keine) */
+  customLayouts?: CustomLayout[];
 }
+
+/** Stellen eines eigenen Layouts, an die Inhalte gesetzt werden (Namen der Platzhalter in der SVG-Datei) */
+export const LAYOUT_SLOTS = ['titel', 'untertitel', 'tag', 'datum', 'koordinaten', 'motiv', 'foto', 'karte'] as const;
+export type LayoutSlot = (typeof LAYOUT_SLOTS)[number];
+
+/** Platzhalter im Bild: Anteile (0–1) von Breite/Höhe des Bilds; optional Farbe und Ausrichtung eines SVG-Texts */
+export interface SlotBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+/** Ein eigenes Layout: Bild als Hintergrund bzw. Rahmen, darauf Titel, Motive, Foto und Karte. */
+export interface CustomLayout {
+  /** beginnt immer mit „eigen_layout_“ */
+  id: CustomLayoutId;
+  name: string;
+  kind: 'raster' | 'svg';
+  /** Seitenverhältnis des Bilds (Breite / Höhe) – damit die Seite auch vor dem Laden des Bilds richtig aufgebaut ist */
+  aspect: number;
+  /** füllen = Seite inkl. Beschnitt bedecken (Ränder werden abgeschnitten), einpassen = ganz sichtbar im Endformat */
+  fit: 'cover' | 'contain';
+  /** Foto des Tages ganzseitig unter das Bild legen (für Rahmen mit durchsichtigen Stellen) */
+  photoUnder?: boolean;
+  /** erkannte Platzhalter (nur SVG); „motiv“ kann mehrfach vorkommen (motiv-1, motiv-2 …) */
+  slots?: Partial<Record<LayoutSlot, SlotBox[]>>;
+}
+
+export const isCustomLayoutId = (id: string): id is CustomLayoutId => id.startsWith('eigen_layout_');
+
+/** Eigene Layouts aus einer Datei prüfen; ungültige oder doppelte Einträge werden übersprungen. */
+export function normalizeCustomLayouts(raw: unknown): CustomLayout[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: CustomLayout[] = [];
+  const num = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
+  for (const l of raw) {
+    if (!l || typeof l !== 'object') continue;
+    const o = l as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !isCustomLayoutId(o.id) || seen.has(o.id)) continue;
+    seen.add(o.id);
+    const slots: Partial<Record<LayoutSlot, SlotBox[]>> = {};
+    if (o.slots && typeof o.slots === 'object') {
+      for (const k of LAYOUT_SLOTS) {
+        const list = (o.slots as Record<string, unknown>)[k];
+        if (!Array.isArray(list)) continue;
+        const boxes: SlotBox[] = [];
+        for (const b of list) {
+          if (!b || typeof b !== 'object') continue;
+          const bb = b as Record<string, unknown>;
+          const x = num(bb.x, -1, 2), y = num(bb.y, -1, 2), w = num(bb.w, 0, 3), h = num(bb.h, 0, 3);
+          if (x == null || y == null || !w || !h) continue;
+          const box: SlotBox = { x, y, w, h };
+          if (typeof bb.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(bb.color)) box.color = bb.color;
+          if (bb.align === 'left' || bb.align === 'center' || bb.align === 'right') box.align = bb.align;
+          boxes.push(box);
+        }
+        if (boxes.length) slots[k] = boxes;
+      }
+    }
+    const c: CustomLayout = {
+      id: o.id, name: typeof o.name === 'string' && o.name.trim() ? o.name.trim() : 'Eigenes Layout',
+      kind: o.kind === 'svg' ? 'svg' : 'raster', aspect: num(o.aspect, 0.05, 20) ?? 4 / 3, fit: o.fit === 'contain' ? 'contain' : 'cover',
+    };
+    if (o.photoUnder === true) c.photoUnder = true;
+    if (Object.keys(slots).length) c.slots = slots;
+    out.push(c);
+  }
+  return out;
+}
+
+/** Ist das eine bekannte Layout-ID? (eigene Layouts gelten immer als bekannt – sie werden erst nach dem Laden eingetragen) */
+export const isLayoutId = (k: string): k is LayoutId => LAYOUTS.some((l) => l.id === k) || isCustomLayoutId(k);
 
 /** Ein eigenes Motiv aus einem hochgeladenen Bild. Im Projektordner liegt das Bild unter eigene-motive/. */
 export interface CustomMotif {
@@ -697,6 +778,7 @@ export function normalizeProject(raw: any): Project {
     rows,
     ...(normalizeStudio(raw.studio) ? { studio: normalizeStudio(raw.studio) } : {}),
     ...(normalizeCustomMotifs(raw.customMotifs).length ? { customMotifs: normalizeCustomMotifs(raw.customMotifs) } : {}),
+    ...(normalizeCustomLayouts(raw.customLayouts).length ? { customLayouts: normalizeCustomLayouts(raw.customLayouts) } : {}),
   };
 }
 
@@ -745,7 +827,7 @@ export function normalizeLayoutEdits(raw: unknown): Row['layoutEdits'] | undefin
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Row['layoutEdits'] = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) continue;
+    if (!isLayoutId(k) || !v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) continue;
     out[k as LayoutId] = v as Record<string, MotifEdit>;
   }
   return Object.keys(out).length ? out : undefined;
@@ -757,7 +839,7 @@ export function normalizeLayoutPalettes(raw: unknown): Row['layoutPalettes'] | u
   const out: Row['layoutPalettes'] = {};
   for (const [k, entry] of Object.entries(raw)) {
     const v = entry as { palette?: unknown; colors?: unknown } | null;
-    if (!LAYOUTS.some((l) => l.id === k) || !v || typeof v !== 'object' || typeof v.palette !== 'string') continue;
+    if (!isLayoutId(k) || !v || typeof v !== 'object' || typeof v.palette !== 'string') continue;
     out[k as LayoutId] = { palette: v.palette as PaletteId, colors: v.colors && typeof v.colors === 'object' && !Array.isArray(v.colors) ? v.colors as Partial<Colors> : {} };
   }
   return Object.keys(out).length ? out : undefined;
@@ -777,7 +859,7 @@ export function normalizeLayoutTexts(raw: unknown): Row['texts'] | undefined {
   const out: Row['texts'] = {};
   for (const [k, v] of Object.entries(raw)) {
     const t = normalizeTexts(v);
-    if (t && LAYOUTS.some((l) => l.id === k)) out[k as LayoutId] = t;
+    if (t && isLayoutId(k)) out[k as LayoutId] = t;
   }
   return Object.keys(out).length ? out : undefined;
 }

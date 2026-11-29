@@ -47,6 +47,8 @@ Unsere-Reise/
     foto_….jpg
   eigene-motive/
     Strandkorb.png              hochgeladene Bilder als eigene Motive
+  eigene-layouts/
+    Rahmen-Toskana.svg          hochgeladene Bilder (PNG/JPG/SVG) als eigene Layouts
 ```
 
 - **💾 Speichern** (oben rechts oder **Strg + S**): Beim ersten Mal gibst du einen Projektnamen ein und wählst einen Ordner. Ist der Ordner nicht leer, legt Cartolina darin einen Unterordner mit dem Projektnamen an. Danach speichert jeder Klick direkt in diesen Ordner.
@@ -197,6 +199,28 @@ Wähle den Linienstil (Gestrichelt, Linie, Fußspuren). Gibst du den Stopps unte
 - **Texte:** „＋ Text hinzufügen“ legt einen Text an. Pro Text wählst du Inhalt, Schrift (zwölf eingebettete Schriften, von Playfair bis Schreibschrift), Farbe und Größe. Motiv, Abzeichen und Texte verschiebst, drehst und skalierst du in der Vorschau wie auf den Seiten. „↺ Anordnung zurücksetzen“ stellt die Ausgangslage wieder her.
 - **Bild & Download:** Seitenverhältnis (1:1, 4:3, 3:4, 16:9, 9:16), Auflösung der längeren Kante (512 bis 4096 px) und Dateityp (PNG/JPG). **⬇ Bild herunterladen** speichert z. B. `Motiv_Burg-von-Bagnone.png`.
 Die Einstellungen des Studios werden mit dem Projekt gespeichert.
+
+### Eigene Layouts
+
+Unter den Layouts lädt **＋ Eigenes Layout hochladen …** ein eigenes Bild als Layout hoch. Es wird sofort für den gewählten Tag übernommen und steht danach wie die mitgelieferten Layouts in der Auswahl und in der Tabelle zur Verfügung. Die App legt das Bild als Hintergrund bzw. Rahmen auf die Seite und setzt Titel, Untertitel, Tag, Motive, Foto und Karte darauf.
+
+- **PNG oder JPG:** Mit jedem Grafikprogramm oder sogar als Foto von gebasteltem Papier. Titel, Motiv und Co. stehen zuerst an Standardplätzen. Du verschiebst, skalierst und drehst sie per Maus wie in jedem Layout. Für den Druck sollte das Bild etwa 3400 × 2550 px haben (28 × 21 cm bei 300 dpi). Bei PNG-Rahmen mit durchsichtigen Stellen setzt **Foto des Tages ganzseitig unter das Bild legen** das Foto dahinter.
+- **SVG (empfohlen):** Vektorgrafik, gestochen scharf in jeder Seitengröße. Benenne in der Datei Elemente (Rechteck, Gruppe oder Text) als Platzhalter, dann setzt die App die Inhalte genau dorthin:
+
+  | Name | Inhalt |
+  |---|---|
+  | `titel` | Ort bzw. Titel |
+  | `untertitel` | Untertitel |
+  | `tag` | „TAG 3“ |
+  | `datum` | Datum |
+  | `koordinaten` | Koordinaten |
+  | `motiv-1`, `motiv-2` … | Motive in ihrer Reihenfolge; weitere setzt die App an freie Stellen |
+  | `foto` | Foto des Tages, auf die Fläche zugeschnitten |
+  | `karte` | Karte der Route |
+
+  Englische Namen gehen auch (`title`, `subtitle`, `day`, `date`, `coords`, `motif-1`, `photo`, `map`). Den Namen vergibst du als **ID** (Inkscape: Objekteigenschaften; Illustrator und Affinity: Ebenenname), Inkscape-Ebenennamen werden ebenfalls erkannt. Platzhalter werden nicht mitgezeichnet. Ist ein Platzhalter ein Text, übernimmt die App seine Farbe und Ausrichtung, die Schriftgröße bestimmt die Höhe. **⬇ Muster-SVG** lädt eine Vorlage mit allen Platzhaltern im Seitenverhältnis der aktuellen Seite. Die gestaltest du einfach weiter.
+
+Unter **Eigenes Layout** stellst du Name, **Seite füllen** (deckt die Seite samt Beschnitt, Ränder werden abgeschnitten) oder **Ganz einpassen** (ganz sichtbar, freie Ränder in der Palettenfarbe) ein. **✕ Layout löschen** entfernt es; Tage damit wechseln auf „Postkarte“. Gespeichert werden eigene Layouts im Projektordner unter `eigene-layouts/`. Dateien, die du selbst dort hineinlegst, erscheinen beim nächsten Öffnen als eigene Layouts. Aus Sicherheitsgründen entfernt die App aus SVG-Dateien Skripte und Verweise auf andere Dateien oder Internetadressen. Schriften in SVG-Dateien zeigt der Browser mit Systemschriften an, wandle besondere Schriften deshalb vorher in Pfade um.
 
 ---
 

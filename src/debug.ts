@@ -10,6 +10,9 @@ import { PALETTES, type PaletteId } from './palettes';
 import type { FontSetId } from './fonts';
 import { BADGE_STYLES, drawBadge, type BadgeStyle } from './achievements/badge';
 import { defaultAchievements } from './achievements/list';
+import { geometry } from './formats';
+import { bindCustomMotifImages } from './motifs/custom';
+import { readLayoutFile, storedImage, templateSvg } from './svg-layout';
 
 export async function runDebug(app: HTMLElement, hash: URLSearchParams): Promise<boolean> {
   if (hash.get('erfolge')) {
@@ -92,6 +95,15 @@ export async function runDebug(app: HTMLElement, hash: URLSearchParams): Promise
     if (hash.get('layout')) page.rows[0].layout = hash.get('layout') as LayoutId;
     if (hash.get('seed')) page.rows[0].seed = +hash.get('seed')!;
     if (hash.get('pal')) page.rows[0].palette = hash.get('pal') as PaletteId;
+    if (hash.get('eigenlayout') === 'muster') {
+      // eigenes Layout aus der Muster-SVG (im Seitenverhältnis der Seite): #page=3&eigenlayout=muster
+      const g = geometry(pageFormat(page, project));
+      const blob = new Blob([templateSvg(g.trimW / g.trimH)], { type: 'image/svg+xml' });
+      const { blob: clean, def } = await readLayoutFile(blob, 'Muster.svg');
+      project.customLayouts = [{ id: 'eigen_layout_muster', ...def }];
+      page.rows[0].layout = 'eigen_layout_muster';
+      bindCustomMotifImages(new Map([['eigen_layout_muster', await storedImage(clean)]]));
+    }
   }
   if (page.kind === 'day' && page.rows[0].layout === 'stadtplan') {
     // #page=8&layout=stadtplan&mapstil=kupferstich&linie=fussspuren&route=1&karte=genova1766

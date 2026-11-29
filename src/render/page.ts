@@ -2,10 +2,11 @@
 import { geometry, type PageFormat } from '../formats';
 import { FONT_SETS } from '../fonts';
 import { resolveColors } from '../palettes';
-import { formatCoords, pageFormat, pageTitle, studioOf, type MotifEdit, type Page, type Project, type Row } from '../model';
+import { formatCoords, isCustomLayoutId, pageFormat, pageTitle, studioOf, type BuiltinLayoutId, type MotifEdit, type Page, type Project, type Row } from '../model';
 import { beginTracking, drawMotif, endTracking, placementRect, registerBase, trackerState, type MotifStyle, type Placement, type Rect, type TextContext } from '../motifs/draw';
 import { MOTIF_MAP } from '../motifs/library';
 import { syncCustomMotifs } from '../motifs/custom';
+import { renderEigenesLayout, syncCustomLayouts } from './layouts/eigen';
 import { mix } from '../palettes';
 import { mulberry32, type Box, type PageInfo, type RC } from './core';
 import { LAYOUT_RENDERERS, renderAchievements, renderOverview, renderMotifSheet, renderStudio } from './layouts';
@@ -119,6 +120,7 @@ export function editsFor(page: Page, project: Project): Record<string, MotifEdit
  */
 export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: Project, o: RenderOpts): Placement[] {
   syncCustomMotifs(project.customMotifs);
+  syncCustomLayouts(project.customLayouts);
   const format = pageFormat(page, project);
   const g = geometry(format);
   ctx.save();
@@ -135,7 +137,9 @@ export function renderPage(ctx: CanvasRenderingContext2D, page: Page, project: P
     else if (page.kind === 'studio') renderStudio(rc);
     else {
       const layout = page.rows[0].layout;
-      (LAYOUT_RENDERERS[layout] ?? LAYOUT_RENDERERS.postkarte)(rc);
+      const own = isCustomLayoutId(layout) ? project.customLayouts?.find((l) => l.id === layout) : undefined;
+      if (own) renderEigenesLayout(rc, own);
+      else (LAYOUT_RENDERERS[layout as BuiltinLayoutId] ?? LAYOUT_RENDERERS.postkarte)(rc);
       // Auf dem Stadtplan stehen keine Motive – die Karte ist das Bild
       if (!o.noExtras && layout !== 'stadtplan') placeExtras(rc, layout);
     }

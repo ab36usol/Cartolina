@@ -6,7 +6,8 @@ import type { App } from './app';
 import { normalizeProject, syncAllDesigns } from '../model';
 import { renderAllZip, renderPageFile } from '../export/exporter';
 import { downloadBlob } from '../export/binary';
-import { blobToDataUrl, blobToImage, dataUrlToBlob, loadPhotoBlob, savePhoto } from '../photos';
+import { blobToDataUrl, dataUrlToBlob, loadPhotoBlob, savePhoto } from '../photos';
+import { storedImage } from '../svg-layout';
 import { toast } from './dom';
 import { migrateProject } from '../migrate';
 
@@ -72,7 +73,7 @@ export const exportMethods = {
           if (typeof url !== 'string' || !url.startsWith('data:image/')) continue;
           const blob = await dataUrlToBlob(url);
           await savePhoto(id, blob);
-          this.photos.set(id, await blobToImage(blob));
+          this.photos.set(id, await storedImage(blob));
         }
       }
       this.dropCustomThumbs();

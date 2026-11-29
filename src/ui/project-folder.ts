@@ -17,7 +17,8 @@ export function readAutosave(): boolean {
   }
 }
 import { downloadBlob } from '../export/binary';
-import { blobToImage, loadPhotoBlob, savePhoto } from '../photos';
+import { loadPhotoBlob, savePhoto } from '../photos';
+import { storedImage } from '../svg-layout';
 import { h, toast } from './dom';
 import {
   ensurePermission, fileListToFiles, filesToZip, hasFolderApi, pickProjectFolder, pickSaveFolder, projectFromFiles, projectToFiles, readDirectory, recentFolder, rememberFolder, writeDirectory, zipToFiles, type DirHandle, type FileMap, folderSavedStamp, filesSavedStamp,
@@ -82,7 +83,7 @@ export const projectFolderMethods = {
 
   photoIds(this: App): string[] {
     // eigene Motive liegen wie Fotos in der Bildablage
-    const ids = new Set<string>((this.project.customMotifs ?? []).map((m) => m.id));
+    const ids = new Set<string>([...(this.project.customMotifs ?? []), ...(this.project.customLayouts ?? [])].map((m) => m.id));
     for (const r of this.project.rows) {
       if (r.photoId) ids.add(r.photoId);
       for (const d of r.designs ?? []) if (d.data.photoId) ids.add(d.data.photoId);
@@ -94,7 +95,7 @@ export const projectFolderMethods = {
     const ids = this.photoIds();
     for (const id of ids) {
       const b = await loadPhotoBlob(id);
-      if (b) this.photos.set(id, await blobToImage(b));
+      if (b) this.photos.set(id, await storedImage(b));
     }
     if (ids.length) {
       this.dropCustomThumbs();
@@ -240,7 +241,7 @@ Trotzdem mit dem Stand aus diesem Tab überschreiben?`)) return;
       const { project, photos, warnings, saved } = await projectFromFiles(files);
       for (const [id, blob] of photos) {
         await savePhoto(id, blob);
-        this.photos.set(id, await blobToImage(blob));
+        this.photos.set(id, await storedImage(blob));
       }
       this.dropCustomThumbs();
       this.project = project;
