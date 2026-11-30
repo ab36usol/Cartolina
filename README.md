@@ -65,10 +65,13 @@ Dieselben Reisetage in anderen Layouts:
 <p>
 <a href="Galerie/Tag02_La-Spezia_Postkarte.webp"><img src="Galerie/Tag02_La-Spezia_Postkarte.webp" width="32%" alt="Tag 2 La Spezia als schlichte Postkarte"></a>
 <a href="Galerie/Tag04_Pool-Tag_Speisekarte.webp"><img src="Galerie/Tag04_Pool-Tag_Speisekarte.webp" width="32%" alt="Tag 4 Pool-Tag als Speisekarte einer Trattoria"></a>
+<a href="Galerie/Tag04_Pool-Tag_GrosseZahl.webp"><img src="Galerie/Tag04_Pool-Tag_GrosseZahl.webp" width="32%" alt="Tag 4 Pool-Tag mit großer Tageszahl"></a>
 <a href="Galerie/Tag05_Carrara_Fliesen.webp"><img src="Galerie/Tag05_Carrara_Fliesen.webp" width="32%" alt="Tag 5 Carrara mit Majolika-Fliesen"></a>
 <a href="Galerie/Tag05_Lucca_Reisefuehrer.webp"><img src="Galerie/Tag05_Lucca_Reisefuehrer.webp" width="32%" alt="Tag 5 Lucca als Seite eines alten Reiseführers"></a>
+<a href="Galerie/Tag06_Fluss-Joggen_FotoBanner.webp"><img src="Galerie/Tag06_Fluss-Joggen_FotoBanner.webp" width="32%" alt="Tag 6 Fluss & Joggen mit gezeichneter Landschaft bei Sonnenaufgang"></a>
 <a href="Galerie/Tag08_Genua_Polaroid.webp"><img src="Galerie/Tag08_Genua_Polaroid.webp" width="32%" alt="Tag 8 Genua als Polaroid-Collage"></a>
 <a href="Galerie/Tag09_Klamm_Wegweiser.webp"><img src="Galerie/Tag09_Klamm_Wegweiser.webp" width="32%" alt="Tag 9 Klamm als Wanderwegweiser mit Höhenprofil"></a>
+<a href="Galerie/Tag10_Kiesstrand_Editorial.webp"><img src="Galerie/Tag10_Kiesstrand_Editorial.webp" width="32%" alt="Tag 10 Kiesstrand im Magazin-Stil mit Mini-Karte"></a>
 </p>
 
 Das Titelbild und die ersten beiden Galeriebilder zeigen Seiten, die mit Cartolina gestaltet und individuell angepasst wurden. Die Seiten in anderen Layouts sind ausgewählte Startvorschläge der App ohne Nacharbeit. Alle Bilder in voller Größe liegen in [`Galerie/`](Galerie/).
