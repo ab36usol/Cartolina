@@ -124,23 +124,28 @@ dist/Cartolina.html  Offline-Einzeldatei (npm run build)
 
 ## Entstehung und Arbeitsweise mit KI
 
-> ✏️ **PLATZHALTER – dieser Abschnitt wird noch von mir geschrieben.** Die Stichpunkte unten sind nur die Gliederung.
+Cartolina ist mit Unterstützung von KI entstanden. Konzept und Funktionsumfang sowie die grundlegenden Entscheidungen zu Design und Architektur habe ich selbst getroffen; die KI hat mich bei der Umsetzung im Code unterstützt.
 
 ### Werkzeuge
 
-> ✏️ PLATZHALTER: Welche KI-Werkzeuge und Modelle wurden wofür eingesetzt?
+Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**.
 
 ### Arbeitsweise
 
-> ✏️ PLATZHALTER: Wie lief die Zusammenarbeit ab (Aufgaben formulieren, Pläne prüfen, kleine Schritte, Commits)?
+- **Iterativ:** Neue Funktionen und Verbesserungen habe ich Schritt für Schritt durchdacht, umgesetzt und weiterentwickelt.
+- **Klare Aufträge:** Jede Aufgabe habe ich als präzisen Prompt formuliert, der das erwartete Ergebnis konkret beschreibt.
+- **Bewusst gewählter Spielraum:** Je nach Aufgabe habe ich die Umsetzung eng vorgegeben oder der KI mehr Freiheit für eigene Lösungswege gelassen.
 
 ### Wie die Ergebnisse geprüft wurden
 
-> ✏️ PLATZHALTER: Manuelle Prüfung, Tests, Referenzbilder, Code-Review …
+- **Manuelle Prüfung:** Ich habe die Software selbst im Browser getestet und die Ergebnisse begutachtet.
+- **Automatisierte Tests:** Unit-Tests, pixelgenaue Referenzbilder und Browser-Tests (siehe [Tests](#tests)) sichern das Verhalten ab und laufen bei jedem Push.
+- **Code-Prüfung:** Den erzeugten Code habe ich gezielt durchgesehen.
 
 ### Wo die KI danebenlag
 
-> ✏️ PLATZHALTER: Konkrete Beispiele für Fehler oder Irrwege und wie sie aufgefallen sind.
+- **Grafik:** Die meisten Abweichungen betrafen die Gestaltung. Elemente überlappten sich, und einige gezeichnete Motive entsprachen nicht meiner Vorstellung.
+- **Technik:** Technisch gab es meist nur wenige Probleme. Sie ließen sich durch gezielte Überarbeitung beheben.
 
 ## Lizenzen
 
