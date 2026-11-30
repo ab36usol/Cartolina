@@ -60,7 +60,18 @@ Ausführliche Anleitung: [ANLEITUNG.md](ANLEITUNG.md).
 <a href="Galerie/Tag05_Lucca.webp"><img src="Galerie/Tag05_Lucca.webp" width="62%" alt="Historischer Stadtplan von Lucca (1820) mit Titelkarte"></a>
 </p>
 
-Das Titelbild und die Galerie zeigen Seiten, die mit Cartolina gestaltet und individuell angepasst wurden. Alle Bilder in voller Größe liegen in [`Galerie/`](Galerie/).
+Dieselben Reisetage in anderen Layouts:
+
+<p>
+<a href="Galerie/Tag02_La-Spezia_Postkarte.webp"><img src="Galerie/Tag02_La-Spezia_Postkarte.webp" width="32%" alt="Tag 2 La Spezia als schlichte Postkarte"></a>
+<a href="Galerie/Tag04_Pool-Tag_Speisekarte.webp"><img src="Galerie/Tag04_Pool-Tag_Speisekarte.webp" width="32%" alt="Tag 4 Pool-Tag als Speisekarte einer Trattoria"></a>
+<a href="Galerie/Tag05_Carrara_Fliesen.webp"><img src="Galerie/Tag05_Carrara_Fliesen.webp" width="32%" alt="Tag 5 Carrara mit Majolika-Fliesen"></a>
+<a href="Galerie/Tag05_Lucca_Reisefuehrer.webp"><img src="Galerie/Tag05_Lucca_Reisefuehrer.webp" width="32%" alt="Tag 5 Lucca als Seite eines alten Reiseführers"></a>
+<a href="Galerie/Tag08_Genua_Polaroid.webp"><img src="Galerie/Tag08_Genua_Polaroid.webp" width="32%" alt="Tag 8 Genua als Polaroid-Collage"></a>
+<a href="Galerie/Tag09_Klamm_Wegweiser.webp"><img src="Galerie/Tag09_Klamm_Wegweiser.webp" width="32%" alt="Tag 9 Klamm als Wanderwegweiser mit Höhenprofil"></a>
+</p>
+
+Das Titelbild und die ersten beiden Galeriebilder zeigen Seiten, die mit Cartolina gestaltet und individuell angepasst wurden. Die Seiten in anderen Layouts sind ausgewählte Startvorschläge der App ohne Nacharbeit. Alle Bilder in voller Größe liegen in [`Galerie/`](Galerie/).
 
 Zum Vergleich erzeugt `npm run previews` die unveränderten Startvorschläge der Beispielreise für alle Layouts in [`Beispiele/`](Beispiele/), dazu die [Motiv-Übersicht](Beispiele/Motiv-Uebersicht.webp). Das ist der Ausgangspunkt vor dem Anpassen.
 
