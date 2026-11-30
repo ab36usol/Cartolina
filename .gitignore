@@ -1,3 +1,7 @@
 node_modules/
 test-results/
 playwright-report/
+# Originale der Galerie-Bilder bleiben lokal; ins Repo kommen nur die verkleinerten WebP-Dateien
+Galerie/*.jpg
+Galerie/*.jpeg
+Galerie/*.png

@@ -4,4 +4,6 @@ Hier liegen die von Hand gestalteten Bilder für die README (Titelbild und Galer
 
 Kein Skript und kein Test greift auf diesen Ordner zu – `npm run previews` schreibt ausschließlich nach `Beispiele/`. Die Bilder hier werden also nie automatisch überschrieben.
 
-Empfehlung: WebP oder PNG, etwa 1600 px breit, sprechende Dateinamen ohne Leerzeichen (z. B. `Titelbild.webp`, `Tag03_Cinque-Terre.webp`).
+Ins Repo kommen nur verkleinerte WebP-Dateien (1600 px breit). Die Originale (JPG/PNG) bleiben lokal in diesem Ordner und sind über `.gitignore` ausgeschlossen, damit das Repo klein bleibt.
+
+`00_Titelbild.webp` ist die Collage oben in der README (Anreise, La Spezia, Cinque Terre, Krimidinner, Genua, Carrara).
