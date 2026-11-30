@@ -149,4 +149,6 @@ Entwickelt habe ich mit **Claude Code** und dem Modell **Claude Opus 5.5**.
 
 ## Lizenzen
 
-Die Schriften kommen von Google Fonts (SIL OFL 1.1, Special Elite unter Apache 2.0). Die Länderumrisse stammen von Natural Earth (Public Domain). Details stehen in [assets/LIZENZEN.md](assets/LIZENZEN.md).
+Der Programmcode von Cartolina steht unter der [MIT-Lizenz](LICENSE). Er darf frei genutzt, verändert und weitergegeben werden, solange der Urheberhinweis erhalten bleibt.
+
+Für die mitgelieferten Schriften und Karten gelten deren eigene Lizenzen: Die Schriften stammen von Google Fonts (SIL OFL 1.1, Special Elite unter Apache 2.0). Die Länderumrisse kommen von Natural Earth (Public Domain). Details stehen in [assets/LIZENZEN.md](assets/LIZENZEN.md).
